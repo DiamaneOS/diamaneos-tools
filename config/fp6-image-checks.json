@@ -4527,7 +4527,7 @@
     },
     {
       "id": "vm-filters-kill-on-user-builds",
-      "why": "User builds kill a protected VM's processes on a system call outside their seccomp filters: crosvm, the VM manager (whose filter every crosvm it starts inherits), and fsvmd for cards and OBB images. Each program carries its user-build action as text, made from the same switch that sets the filter's action, so a build whose filters would only log is refused. Debuggable builds log instead, so that a phone run of every VM use shows a call missing from a list.",
+      "why": "User builds kill a protected VM's processes on a system call outside their seccomp filters: crosvm, the VM manager (whose filter every crosvm it starts inherits) and the early VM manager, fsvmd for cards and OBB images and the fsvmd services that start it. Each program carries its user-build action as text, made from the same switch that sets the filter's action, so a build whose filters would only log is refused. Debuggable builds log instead, so that a phone run of every VM use shows a call missing from a list.",
       "variants": [
         "user"
       ],
@@ -4535,8 +4535,11 @@
       "files": [
         "SYSTEM/apex/com.android.virt.apex!bin/crosvm",
         "SYSTEM/apex/com.android.virt.apex!bin/virtmgr",
+        "SYSTEM/apex/com.android.virt.apex!bin/early_virtmgr",
         "SYSTEM_EXT/bin/fsvmd",
-        "SYSTEM_EXT/bin/fsvmd_obb"
+        "SYSTEM_EXT/bin/fsvmd_obb",
+        "SYSTEM_EXT/bin/fsvmd_launcher",
+        "SYSTEM_EXT/bin/fsvmd_obb_launcher"
       ],
       "patterns": [
         {

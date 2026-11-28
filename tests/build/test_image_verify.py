@@ -2929,7 +2929,8 @@ class RuleTests(unittest.TestCase):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         rule = rules['vm-filters-kill-on-user-builds']
         virt = 'SYSTEM/apex/com.android.virt.apex'
-        self.assertEqual([virt + '!bin/crosvm', virt + '!bin/virtmgr', 'SYSTEM_EXT/bin/fsvmd', 'SYSTEM_EXT/bin/fsvmd_obb'],
+        self.assertEqual([virt + '!bin/crosvm', virt + '!bin/virtmgr', virt + '!bin/early_virtmgr', 'SYSTEM_EXT/bin/fsvmd',
+                          'SYSTEM_EXT/bin/fsvmd_obb', 'SYSTEM_EXT/bin/fsvmd_launcher', 'SYSTEM_EXT/bin/fsvmd_obb_launcher'],
                          rule['files'])
         # User builds only, official or not: debuggable builds log on purpose.
         self.assertTrue(subject.rule_applies(rule, 'user', True))
@@ -2947,21 +2948,24 @@ class RuleTests(unittest.TestCase):
             return buffer.getvalue()
         erofs = apex(1024, bytes.fromhex('e2e1f5e0'))
 
-        def fsck(crosvm=elf(kill), virtmgr=elf(kill)):
+        def fsck(crosvm=elf(kill), virtmgr=elf(kill), early_virtmgr=elf(kill)):
             def run(args):
                 # fsck.erofs --extract=DIR IMAGE writes the payload's tree into DIR.
                 self.assertEqual('apex_payload.img', Path(args[1]).name)
                 out = Path(str(args[0]).removeprefix('--extract='))
                 (out / 'bin').mkdir(parents=True)
-                for name, data in (('crosvm', crosvm), ('virtmgr', virtmgr)):
+                for name, data in (('crosvm', crosvm), ('virtmgr', virtmgr), ('early_virtmgr', early_virtmgr)):
                     if data is not None:
                         (out / 'bin' / name).write_bytes(data)
                 return ''
             return FakeTools({('fsck.erofs',): run})
 
-        def check(crosvm=elf(kill), virtmgr=elf(kill), fsvmd=elf(kill), fsvmd_obb=elf(kill), container=erofs):
-            v = self.harness({virt: container, 'SYSTEM_EXT/bin/fsvmd': fsvmd, 'SYSTEM_EXT/bin/fsvmd_obb': fsvmd_obb},
-                             tools=fsck(crosvm, virtmgr))
+        def check(crosvm=elf(kill), virtmgr=elf(kill), early_virtmgr=elf(kill), fsvmd=elf(kill), fsvmd_obb=elf(kill),
+                  fsvmd_launcher=elf(kill), fsvmd_obb_launcher=elf(kill), container=erofs):
+            v = self.harness({virt: container, 'SYSTEM_EXT/bin/fsvmd': fsvmd, 'SYSTEM_EXT/bin/fsvmd_obb': fsvmd_obb,
+                              'SYSTEM_EXT/bin/fsvmd_launcher': fsvmd_launcher,
+                              'SYSTEM_EXT/bin/fsvmd_obb_launcher': fsvmd_obb_launcher},
+                             tools=fsck(crosvm, virtmgr, early_virtmgr))
             return subject.rule_binary_count(rule, v)
 
         self.assertEqual((True, ''), check())
@@ -2975,7 +2979,14 @@ class RuleTests(unittest.TestCase):
                 ("SYSTEM_EXT/bin/fsvmd: 'DiamaneOS seccomp filter: user builds kill' found 0 times",
                  {'fsvmd': elf(b'seccomp filter on')}),
                 ("SYSTEM_EXT/bin/fsvmd_obb: 'DiamaneOS seccomp filter: user builds log' found 1 times",
-                 {'fsvmd_obb': elf(log)})]:
+                 {'fsvmd_obb': elf(log)}),
+                # The early VM manager and the fsvmd services: a build of either without its filter has no action text.
+                (virt + "!bin/early_virtmgr: 'DiamaneOS seccomp filter: user builds kill' found 0 times",
+                 {'early_virtmgr': elf(b'early_virtmgr')}),
+                ("SYSTEM_EXT/bin/fsvmd_launcher: 'DiamaneOS seccomp filter: user builds kill' found 0 times",
+                 {'fsvmd_launcher': elf(b'fsvmd service ready')}),
+                ("SYSTEM_EXT/bin/fsvmd_obb_launcher: 'DiamaneOS seccomp filter: user builds log' found 1 times",
+                 {'fsvmd_obb_launcher': elf(log)})]:
             with self.subTest(detail=detail):
                 ok, found = check(**change)
                 self.assertFalse(ok)
