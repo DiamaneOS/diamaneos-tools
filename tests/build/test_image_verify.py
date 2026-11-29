@@ -2346,6 +2346,23 @@ class RuleTests(unittest.TestCase):
         self.assertIn('alloc-ranges', detail)
         self.assertIn('/soc still has ramoops_region', detail)
 
+    def test_gunyah_boundary_page_stays_reserved(self):
+        rules = json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']
+        guard = next(r for r in rules if r['id'] == 'gunyah-4g-boundary-guard')
+        node = '/reserved-memory/gunyah-4g-boundary-guard@fffff000'
+        tree = {'/': {}, '/reserved-memory': {}, node: {'reg': cells(0, 0xfffff000, 0, 0x1000), 'no-map': b''}}
+        (self.root / 'dtbs').mkdir()
+        (self.root / 'dtbs/fp6.dtb').write_bytes(dtb(tree))
+        v = self.harness({}, kernel=self.root)
+        self.assertEqual((True, ''), subject.rule_devicetree(guard, v))
+        # A device tree without the node, with the page mapped, or on another page lends it to a VM.
+        for broken in ({'/': {}, '/reserved-memory': {}},
+                       {'/': {}, '/reserved-memory': {}, node: {'reg': cells(0, 0xfffff000, 0, 0x1000)}},
+                       {'/': {}, '/reserved-memory': {}, node: {'reg': cells(0, 0xffffe000, 0, 0x1000), 'no-map': b''}},
+                       {'/': {}, '/reserved-memory': {}, node: {'reg': cells(0, 0xfffff000, 0, 0x2000), 'no-map': b''}}):
+            (self.root / 'dtbs/fp6.dtb').write_bytes(dtb(broken))
+            self.assertFalse(subject.rule_devicetree(guard, self.harness({}, kernel=self.root))[0])
+
     def test_usb_controller_takes_no_eud_extcon(self):
         rules = json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']
         usb = [r for r in rules if r['id'].startswith('usb-events-from-ucsi')]

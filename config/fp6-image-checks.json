@@ -5582,6 +5582,28 @@
       "optional": true
     },
     {
+      "id": "gunyah-4g-boundary-guard",
+      "why": "The resource manager of firmware 16.115.0 refuses to start a protected VM whose lent memory includes the last 4 KiB page below 4 GiB. The FP6 device tree keeps that page out of Linux as a no-map reserved region, so no VM memory ever includes it.",
+      "type": "devicetree",
+      "file": "kernel:dtbs/fp6.dtb",
+      "checks": [
+        {
+          "node": "/reserved-memory/gunyah-4g-boundary-guard@fffff000",
+          "property": "reg",
+          "cells": [
+            0,
+            4294963200,
+            0,
+            4096
+          ]
+        },
+        {
+          "node": "/reserved-memory/gunyah-4g-boundary-guard@fffff000",
+          "property": "no-map"
+        }
+      ]
+    },
+    {
       "id": "ramoops",
       "why": "pstore/ramoops is in the FP6 device tree as a fixed 4 MiB region at 0x9fe000000, naturally aligned, where the 6.1 kernel placed it. 6.18 no longer places a ramoops region dynamically. /soc has no ramoops node.",
       "type": "devicetree",
