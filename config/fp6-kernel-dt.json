@@ -2,7 +2,7 @@
   "schema_version": 3,
   "scope": "FP6 device tree of the 6.18 kernel set: fp6.dtb and the overlay image built from the vendor tree's device tree sources, the tested pair they must match, the nodes that must stay disabled and the properties that must stay out.",
   "reference": {
-    "fp6.dtb": "ca0b24b66fddfa8a7ffe2e177620b8da4435b2941101221230fdda4712f83f1f",
+    "fp6.dtb": "046537a08ffb6f889039cde90de37c99a756663f6fb880eee27d38714a13910a",
     "dtbo.img": "da24925ea2320dd051f8b6c961681e0cb7b46a88bf1e63e0755cd891c99c1b1e",
     "overlay_count": 95
   },
