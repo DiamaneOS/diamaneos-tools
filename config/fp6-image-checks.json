@@ -1523,6 +1523,27 @@
       ]
     },
     {
+      "id": "vm-pool-counter-labels",
+      "why": "Every counter of the protected VM pool has a label of its own, and the two writable maximums (vm_pieces_max, vm_l3_max) the one the write neverallow covers, instead of the generic sysfs label.",
+      "type": "text",
+      "files": [
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil"
+      ],
+      "lines": [
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/size_bytes\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/free_bytes\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/reserved_bytes\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/lost_bytes\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/ordinary_lost_bytes\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_pieces\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_pieces_uncertain\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_pieces_max\" (u object_r sysfs_gunyah_vm_pool_max ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_l3_tables\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_l3_uncertain\" (u object_r sysfs_gunyah_vm_pool ((s0) (s0))))",
+        "(genfscon sysfs \"/devices/virtual/misc/gunyah_vm_pool/vm_l3_max\" (u object_r sysfs_gunyah_vm_pool_max ((s0) (s0))))"
+      ]
+    },
+    {
       "id": "fsvmd-vsock-timeouts",
       "why": "fsvmd may set the timeouts of the vsock connection to its VM. Without it the SD card VM cannot be reached (found on the user build tests of 2026-11-18).",
       "type": "sepolicy_allows",

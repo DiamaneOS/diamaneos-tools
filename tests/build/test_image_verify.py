@@ -1062,6 +1062,28 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(subject.rule_text(rules['no-display-colour-policy'], self.harness(
             dict(policy, **{'VENDOR/etc/selinux/vendor_sepolicy.cil': b'(type vendor_hal_display_color_default)\n'})))[0])
 
+    def test_vm_pool_counters_have_their_own_labels(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        rule = rules['vm-pool-counter-labels']
+        plain = ('size_bytes', 'free_bytes', 'reserved_bytes', 'lost_bytes', 'ordinary_lost_bytes', 'vm_pieces',
+                 'vm_pieces_uncertain', 'vm_l3_tables', 'vm_l3_uncertain')
+        maximums = ('vm_pieces_max', 'vm_l3_max')
+        line = '(genfscon sysfs "/devices/virtual/misc/gunyah_vm_pool/%s" (u object_r %s ((s0) (s0))))\n'
+        lines = {n: line % (n, 'sysfs_gunyah_vm_pool') for n in plain}
+        lines.update({n: line % (n, 'sysfs_gunyah_vm_pool_max') for n in maximums})
+        check = lambda text: subject.rule_text(rule, self.harness(
+            {'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': text.encode()}))[0]
+        self.assertTrue(check(''.join(lines.values())))
+        for name, text in lines.items():
+            others = ''.join(t for n, t in lines.items() if n != name)
+            # A counter without its own label is the generic sysfs one, which no neverallow of the pool covers.
+            self.assertFalse(check(others), name)
+        # The two maximums are the ones root writes: the label the write neverallow names.
+        for name in maximums:
+            self.assertFalse(check(''.join(lines.values()).replace(lines[name], line % (name, 'sysfs_gunyah_vm_pool'))))
+        self.assertFalse(check(''.join(lines.values()).replace(
+            lines['free_bytes'], line % ('free_bytes', 'sysfs_gunyah_vm_pool_max'))))
+
     def test_wifi_wake_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         ini = 'VENDOR/etc/wifi/qca6750/WCNSS_qcom_cfg.ini'
