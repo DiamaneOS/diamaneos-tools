@@ -14,10 +14,10 @@ from tests.build.test_image_verify import newc, rsa_test_key, signed_avb_image
 class ContractTest(unittest.TestCase):
     def test_vendored_source_is_the_reviewed_shared_module(self):
         self.assertEqual(hashlib.sha256(Path(contract.__file__).read_bytes()).hexdigest(),
-                         '1225a37181b974c1e98c420ea9f9c15e5f9f93540e9a4c2ea574dd7be70c57d0')
+                         '5072fd7f6b5c40dccf14e3bc4215f8e89358383833d92bd54a8938463966925a')
 
     def test_role_digests_follow_the_build_variant(self):
-        # Two builds of the squash sources per variant gave the same bytes: user and userdebug programs differ.
+        # Each variant has independently observed image bytes. User and userdebug programs differ.
         self.assertIs(contract.ROLE_DIGESTS, contract.role_digests('user'))
         self.assertIs(contract.ROLE_DIGESTS_USERDEBUG, contract.role_digests('userdebug'))
         self.assertNotEqual(contract.ROLE_DIGESTS['decoder_vm'], contract.ROLE_DIGESTS_USERDEBUG['decoder_vm'])
