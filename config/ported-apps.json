@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
   "about": "LineageOS lineage-24.0 code carried in GrapheneOS app forks. Each commit is the LineageOS commit the port matches. The lineage-deskclock and lineage-calculator sources in config/forks.json read it as their pin.",
-  "deskclock": {"commit": "bab0cdeafd94c39d98aea553947782b9c68c5e53"},
+  "deskclock": {"commit": "1ecb2d712df706066438973c82c2312695c5cb00"},
   "calculator": {"commit": "f76cfbe2428de5744c0e0c4b74fb77708fb15b95"}
 }
