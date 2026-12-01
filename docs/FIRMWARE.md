@@ -139,11 +139,12 @@ next to the OS. A locked phone cannot be flashed, so this is how it gets firmwar
 
 The bootloader keeps 32 AVB rollback index locations and enforces them while locked.
 
-- Stock chains recovery, vbmeta_system, boot and init_boot at locations 1 to 4.
+- Stock chains recovery, vbmeta_system and boot at locations 1 to 3, and vbmeta_system holds the
+  hash of init_boot. Earlier stock releases chained init_boot at location 4.
 
-  Once a locked phone boots a stock release, locations 2 to 4 hold that release's index (the
-  security patch date as Unix time, `avb_rollback_index` in the inventory). Images with a lower
-  index then no longer boot locked.
+  Once a locked phone boots a stock release, locations 2 and 3 (and 4 after an earlier release)
+  hold that release's index (the security patch date as Unix time, `avb_rollback_index` in the
+  inventory). Images with a lower index then no longer boot locked.
 - DiamaneOS chains the same partitions at 28 to 31, and every index is the platform security patch
   date. `build verify` and the signing verifier refuse an official or release-keys set with index 0.
 - The top-level vbmeta uses location 0, as on stock, where stock stores 0. A return to stock after a

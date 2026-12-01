@@ -710,8 +710,8 @@
         "VENDOR/lib64/libshsc.so"
       ],
       "not_stock": {
-        "VENDOR/lib64/libnicm.so": "d4946a64c95c6b3e7deefbb232f8d62391c6936394b36ccf3c767dbeb5adaf77",
-        "VENDOR/lib64/libnicm_dsi.so": "1831dcec6f72b20d0843f900009a35f9e8678b4bfa5ab30dc782b7fd3598fbda"
+        "VENDOR/lib64/libnicm.so": "9d8801cd90ec2005a3d3b1274cc878a745050d432cf1c292eae8f043ce3c2842",
+        "VENDOR/lib64/libnicm_dsi.so": "5d3accbd35dbbfc1536e308ee600d4ab1fa3c051a4aae19d72414f8a02878cd7"
       }
     },
     {
@@ -3977,10 +3977,10 @@
     },
     {
       "id": "wifi-hostapd-source-built",
-      "why": "hostapd is AOSP's source build, not stock's (FP6.QREL.16.115.0).",
+      "why": "hostapd is AOSP's source build, not stock's (FP6.QREL.17.43.0).",
       "type": "files_not_stock",
       "files": {
-        "VENDOR/bin/hw/hostapd": "0fd9a00c37bd103e158e53780a88e77c794087c37332b5bd1d7894063b5de87f"
+        "VENDOR/bin/hw/hostapd": "31933e77dea78dcf10822988717631101a4113f7bd327e855a109295a5d2572f"
       }
     },
     {
@@ -6178,10 +6178,10 @@
         "VENDOR/bin/hw/android.hardware.gnss-aidl-service-qti": "206e2a535385841ca9024b328c7f39210b16164f590ed20bb7943463c16066a2",
         "VENDOR/lib64/hw/android.hardware.gnss-aidl-impl-qti.so": "fb6937bd0a588565c1c3e9adc157280b4846d477b061c17f23bc5c378959fdd2",
         "VENDOR/lib64/liblocation_api.so": "73ed45ca84277bd9de28256969b73c9b10c1f1eabd30565d8d7920a9a772428c",
-        "VENDOR/lib64/libgnss.so": "dd44b0c01c4a312956cebdd4400fde9305bbde8ca762603518c95da1ac39ae29",
+        "VENDOR/lib64/libgnss.so": "6fa93323c5e712d508a53a36f049d4cc592466d59a519a5124b6aa9609b2f1c7",
         "VENDOR/lib64/libloc_core.so": "78db5b8f773b6f19742e3c138ac61f065b456cd991a108feb358480fe090ccfb",
-        "VENDOR/lib64/libgps.utils.so": "2be12115c43c8fc129a1a18fdb7d5be8fe6bfed2a0ce1006f661279d2a623bca",
-        "VENDOR/lib64/libloc_api_v02.so": "a3f4d7f3c26d5e93a70b65df9a4a0088f41e3bb25d4129a0306d1db1f63a0eb5",
+        "VENDOR/lib64/libgps.utils.so": "4b8ceae757b3ca0f0c22e53364246c13cb2e2fbfb167192459ee17bf40d7a78d",
+        "VENDOR/lib64/libloc_api_v02.so": "a859b29b3d8e45a6631eec24817fd132a5b26983706ad775e199d3674cae3fa4",
         "VENDOR/lib64/libqti_vndfwk_detect_vendor.so": "0197b7e827e745ba81fc101b1dc4f902bc41ef958e3c3459459ce6234e419258"
       }
     },

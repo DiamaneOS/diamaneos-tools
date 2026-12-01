@@ -1644,7 +1644,7 @@ class RuleTests(unittest.TestCase):
         recipe = json.loads((ROOT / 'config/fp6-minimal/vendor-files.json').read_text())
         stock = json.loads((ROOT / 'config/build-environment-fp6.json').read_text())['device_inputs']['selected_stock_build']
         self.assertEqual(stock, recipe['stock_build'])
-        name = 'de.diamaneos.fairphone_camera.apk_3b271af8fac2df22'
+        name = 'de.diamaneos.fairphone_camera.apk_ae8ebfd8191c2946'
         generated = vendor_product.camera_apk_feature_file(vendor_product.camera_apk_feature(recipe))
         generic = 'VENDOR/etc/permissions/de.diamaneos.fairphone_camera.xml'
         # The device's own feature is not an APK feature, and a comment declares nothing.
@@ -1659,7 +1659,7 @@ class RuleTests(unittest.TestCase):
         passed = (True, name + ' for the app of ' + stock)
         self.assertEqual(passed, check(good))
         self.assertEqual(passed, subject.RULES[rule['type']](rule, self.harness(good, record={'stock_build': stock})))
-        other = generated.replace(b'3b271af8fac2df22', b'0123456789abcdef')
+        other = generated.replace(b'ae8ebfd8191c2946', b'0123456789abcdef')
         entry = b'<config><%s name="' + name.encode() + b'" /></config>'
         for change, problem in [
                 # An image from before the vendor step wrote the feature.
@@ -4449,7 +4449,7 @@ class GenericCheckTests(unittest.TestCase):
             v = self.harness(members, tools=FakeTools({('debugfs_static',): debugfs}))
             return subject.check_firmware_release_table(v)
         member = 'VENDOR/etc/diamaneos/firmware-releases.txt'
-        self.assertEqual((True, 'releases 16.100.0, 16.111.0, 16.115.0'), check({member: table}))
+        self.assertEqual((True, 'releases 16.100.0, 16.111.0, 16.115.0, 17.43.0'), check({member: table}))
         ok, detail = check({member: stale})
         self.assertFalse(ok)
         self.assertIn(member + ' differs', detail)
@@ -4683,7 +4683,7 @@ class ConfigTests(unittest.TestCase):
         data[-1] = 1
         self.assertEqual(config['wipe']['images']['frp']['sha256'], hashlib.sha256(bytes(data)).hexdigest())
         inventory = json.loads((ROOT / 'config/fp6-firmware-inventory.json').read_text())
-        wipe = inventory['releases']['FP6.QREL.16.115.0']['images']['wipe']
+        wipe = inventory['releases']['FP6.QREL.17.43.0']['images']['wipe']
         self.assertEqual(wipe['frp_for_factory.img']['sha256'], config['wipe']['images']['frp']['sha256'])
         self.assertEqual(wipe['userdata.img']['bytes'], config['wipe']['images']['userdata']['bytes'])
 

@@ -234,14 +234,14 @@ STOCK_APPS = {
 }
 # JNI libraries of the stock apps and the platform libraries they link.
 STOCK_JNI = {
- 'system_ext/lib64/libimscamera_jni.so':['libc++', 'libc', 'libcutils', 'libdl', 'liblog', 'libm', 'libnativehelper', 'libutils'],
+ 'system_ext/lib64/libSurfaceUtil_jni.so':['libbinder', 'libc++', 'libc', 'libdl', 'libgui', 'libm', 'libnativehelper', 'libutils'],
  'system_ext/lib64/libimsmedia_jni.so':['libandroid', 'libbinder', 'libc++', 'libc', 'libcutils', 'libdl', 'libgui', 'liblog', 'libm', 'libnativehelper', 'libutils'],
  # Fairphone Camera (App Store, FP6): the JNI library the app declares (public.libraries-tct.txt) and the
  # algorithm service interface it links. Stock installs the interface library in /system/lib64. Here it is
  # read from there and installed next to the JNI library.
  'system_ext/lib64/libtctcameraalgo_jni.tct.so':['android.hardware.graphics.allocator-V2-ndk',
      'android.hardware.graphics.allocator@2.0', 'android.hardware.graphics.allocator@3.0',
-     'android.hardware.graphics.allocator@4.0', 'android.hardware.graphics.common-V6-ndk',
+     'android.hardware.graphics.allocator@4.0', 'android.hardware.graphics.common-V7-ndk',
      'android.hardware.graphics.mapper@2.0', 'android.hardware.graphics.mapper@3.0',
      'android.hardware.graphics.mapper@4.0', 'fp6_stock_system_ext_lib64_vendor.tcl.camera.algoservice-V2-ndk',
      'libandroid_runtime', 'libbase', 'libbinder_ndk', 'libc', 'libc++', 'libcamera_client', 'libcamera_metadata',
@@ -358,9 +358,6 @@ RUNTIME_EDGE = 'selected-stock-runtime'
 # skipped, and the vendor library is installed as its own package, so both
 # versions are on the device as in stock.
 RUNTIME_ONLY_AIDL = {'android.hardware.graphics.allocator-V1-ndk'}
-# The same for the stock JNI libraries in system_ext: the Fairphone Camera's JNI library links graphics.common
-# V6, the platform libui V7. The link is dropped, the ELF check skipped and the system V6 library installed.
-STOCK_JNI_RUNTIME_ONLY_AIDL = {'android.hardware.graphics.common-V6-ndk'}
 # Stock blobs built against the NDK import libnativewindow's AHardwareBuffer
 # functions with the symbol version LIBNATIVEWINDOW. The vendor variant of
 # libnativewindow (an LLNDK stub) has no symbol versions, so Soong's ELF check
@@ -383,8 +380,8 @@ VERSIONED_LLNDK_IMPORTS = {
 NEEDED_REWRITES = {
  'vendor/lib64/libsnapdragoncolor-manager.so': {
   'needed': 'libtinyxml2.so', 'replacement': 'libtxml2v34.so', 'module': 'libtxml2v34',
-  'source_sha256': 'e66febb064b81332eaf79525f1dd7a3e531dd28ac46e430495e484c71611c52e',
-  'sha256': 'd75f85d85ac41a1f79617cc374dc144626f6b7d34e8285be8f484bc433e4e03a',
+  'source_sha256': '4dc7d62f31fe382e134e658cbcec27cc2d78a70d2078db1edd3747236440d4fe',
+  'sha256': 'c740a6d64a06e21619e23c2371790bb9845e43de4bb2f920fcf96a169e6aafaf',
   'reason': 'Use the Android 14 tinyxml2 ABI (libtxml2v34) instead of libtinyxml2.so'},
  'vendor/bin/hw/vendor.qti.camera.provider-service_64': {
   'needed': 'libhardware.so', 'replacement': 'libcamxjail.so', 'module': 'libcamxjail',
@@ -577,8 +574,8 @@ SYMBOL_RENAMES = {'GRAPHICBUFFER_V34_SYMBOLS': GRAPHICBUFFER_V34_SYMBOLS,
 IMPORT_REDIRECTS = {
  'system_ext/lib64/libtctcameraalgo_jni.tct.so': {
   'from': 'AServiceManager_getService', 'to': 'AServiceManager_waitForService',
-  'source_sha256': 'cf11874249bb599ec51f744eb0b23dc8858278dc5c74ae4672042fd125ca1566',
-  'sha256': 'df226def5f9c6f98cc1e587dc1b66f50f01bcda3c0de89a9c68bc33398911a38',
+  'source_sha256': '3be8ea3c7196c1161363498aa5866d079f2a3a9ef8f6fbd782dd3511deed1f66',
+  'sha256': '47903fdd63341b7d0c77c70a7d1fc40ac2c32db20388fed96e3014c1472fdc80',
   'reason': 'Start the lazy TCL algorithm service on the app\'s first lookup '
             '(AServiceManager_waitForService in place of AServiceManager_getService)'},
 }
@@ -598,12 +595,12 @@ STRING_REWRITES = {
   'source_sha256': source, 'sha256': result,
   'reason': 'Open the OpenCL runtime as fpcOpenCL.so, which only the algorithm service looks for'}
  for camera, source, result in [
-  ('front_main', '39c3bc03767a27c486070b57e285510e2799f345b15dbd85e854371fcd0f0e47',
-   'e2a9f2dea7e40ca2bf5b9bcbd129cf4a0e34abd931b51e54ffc3720e2f4d8ddd'),
-  ('rear_main', 'e2aa7f73369f70ad3132f1d7d7c82b44d506299ef208b733b79e0297cfdc6cbc',
-   '121fd82482e51f5bf4333b13920b36577451ddcd7f7a3bcb5f8253d8194df569'),
-  ('rear_uw', '9e8a8b37d192e2919e3ff90cdb6156a060938eb45d49d8200ad70e11fff6e049',
-   'f03fe6f67ba0ff938b5a093eabc739d3e2ad57f7c504404f95a7d48702b5ba4c')]}
+  ('front_main', 'dc519c827a9a91264f9db36c2631a69ef2998543e887cb8c8e07587e5cae1728',
+   '7edbb222a763b641718946633a0388b37429e00f00ae06852214d3e7ef2fb6ff'),
+  ('rear_main', '4f9267fdac530c35b5da4cd1908ca6758e4f7e33da64059565a94c154a0ff04a',
+   '5d646b35c2cf2ac2db0f7eb01fd98f3d52e1c9180414b6f0c4310ccbb1ea39ef'),
+  ('rear_uw', '6d0459c35c83a43a92275e3971ff6b437c92dda4594b9873c1a43a401778c74c',
+   '8a53f0abbdffc46766affb81c94f840436fbd66df8d76b2f1d2a1c0e9f36c02d')]}
 # The OpenCL runtime's install path (its SONAME stays libOpenCL.so, so Soong's
 # ELF check, which compares it with the file name, is skipped for it).
 OPENCL_RUNTIME = 'vendor/lib64/fpcOpenCL.so'
@@ -962,7 +959,6 @@ def render(recipe, selection, notice_kind):
     kept = reachable(selection)
     names, consumed = [], set(elfs) - kept
     runtime_only = set()
-    system_runtime_only = set()
     for path in sorted(elfs):
         if path not in kept:
             continue
@@ -1060,11 +1056,6 @@ def render(recipe, selection, notice_kind):
                    'stem': Path(path).name.removesuffix('.so'), 'strip': {'none': True},
                    'shared_libs': STOCK_JNI[path], 'system_shared_libs': [],
                    'licenses': [notice_license(partition)]}
-            dropped = STOCK_JNI_RUNTIME_ONLY_AIDL.intersection(STOCK_JNI[path])
-            if dropped:
-                jni['shared_libs'] = [d for d in STOCK_JNI[path] if d not in dropped]
-                jni['check_elf_files'] = False
-                system_runtime_only.update(dropped)
             text += blueprint('cc_prebuilt_library_shared', jni)
         elif path not in STOCK_DATA or (path in STOCK_LIBRARIES and STOCK_LIBRARIES[path] not in rows):
             raise VendorError('unclassified Android installation input')
@@ -1101,8 +1092,6 @@ def render(recipe, selection, notice_kind):
     make = '# Generated from the authenticated selection.\nPRODUCT_PACKAGES += ' + ' '.join(names)
     if runtime_only:
         make += '\nPRODUCT_PACKAGES += ' + ' '.join(sorted(d + '.vendor' for d in runtime_only))
-    if system_runtime_only:
-        make += '\nPRODUCT_PACKAGES += ' + ' '.join(sorted(system_runtime_only))
     make += '\nPRODUCT_VENDOR_PROPERTIES += ro.hardware.egl=adreno ro.hardware.vulkan=adreno\n'
     for path in sorted(set(rows) - consumed):
         partition = path.split('/')[0]
@@ -1255,8 +1244,8 @@ def catalog_app_feature(recipe, app, prefix):
 
 
 def camera_apk_feature(recipe):
-    """de.diamaneos.fairphone_camera.apk_3b271af8fac2df22 for the stock camera APK whose SHA-256
-    starts with 3b271af8fac2df22. None when the recipe pins no camera APK."""
+    """de.diamaneos.fairphone_camera.apk_ae8ebfd8191c2946 for the stock camera APK whose SHA-256
+    starts with ae8ebfd8191c2946. None when the recipe pins no camera APK."""
     feature = catalog_app_feature(recipe, CAMERA_APK, CAMERA_APK_FEATURE)
     if feature and not any(row['path'] == CAMERA_SERVICE for row in recipe['files']):
         raise VendorError('the stock camera APK is pinned without the algorithm service it calls')
@@ -1295,8 +1284,8 @@ AUDIO_CONFIG_REWRITES = {
         'sha256': 'e507aa16508f03f8550b49e11ec7440bf32b68e1c29648a28bd27bd3f00d0f5e',
         'reason': 'Disable context detection and remove deferred sound-trigger/model configuration'},
     'vendor/etc/audio/sku_volcano/audio_policy_configuration.xml': {
-        'source_sha256': '3bf77c8f71e1ad1186e226b177c0c4cc9881c9ed9bad91cf848b632b7f039219',
-        'sha256': '58f18291d9a66fefa43e4f46593b502fb074464617fcd6e4ef3b716494a429ec',
+        'source_sha256': '93d04bc932eedd93062169d6bc098e04c3336993fe7b14dd83f5d2bdbdae7b49',
+        'sha256': 'cb1cd057830e8ef17f98e7d2b208a15c4622917c930316b2be93e1b6014d1239',
         'reason': 'Route Bluetooth A2DP and LE audio through the AOSP software Bluetooth audio module instead of DSP '
                   'offload, decode compressed music in the sandboxed software codecs instead of the DSP, and play '
                   'USB audio devices and headsets through the AOSP USB audio module instead of DSP offload'},
@@ -1375,8 +1364,8 @@ CAMERA_CONFIG_REWRITES = {
                   'cam_event_inject fault-injection chown; add class cameraWatchdog so init restarts the '
                   'provider with cameraserver'},
     'vendor/etc/camera/camxoverridesettings.txt': {
-        'source_sha256': '620b6aeb7fc0e57cb19971f0c64796563ccfb9439dba2ddb4151cd314d9ad3af',
-        'sha256': 'ce093a922922fd98360fb93aefe436971adf24e1c46b23e0b6dedff2172891ee',
+        'source_sha256': '000b95e0c922c63cbc0f5466178cad054c99916ec1f4b1dcf66a90f9e564a694',
+        'sha256': '3cbd02a4d24994f05dbf0bf92fffb7f3b32b50fb5d2de75ec43b2585b332060e',
         'reason': 'Turn off CamX camera core dumps (text, binary and their offline logging): they keep '
                   'camera state, metadata and logs in /data/vendor/camera/coredump, and writing one after '
                   'a recovery can hang the provider'},
@@ -1620,8 +1609,8 @@ MEDIA_HW_DECODERS = ('c2.qti.avc.decoder', 'c2.qti.hevc.decoder', 'c2.qti.vp9.de
 MEDIA_HWDEC_COPIES = {
     'vendor/etc/media_codecs_volcano_v1_hwdec.xml': {
         'from': 'vendor/etc/media_codecs_volcano_v1.xml',
-        'source_sha256': '19704733060e7eaabc8d1cdd5b3101e9b6111af1fa379ef52c6f4f7370f68b9f',
-        'sha256': 'deff1af8eb87870e4f90556cdbd86dace357e696c7ce8617f91be9f0369562a5',
+        'source_sha256': 'f908ff1aad55132f6838cd8e959f3f13734e3ffae25695151cdd54bbd91c5fb9',
+        'sha256': '0f3b4943389ce3928bec0601ed96787e6d44eebcc917359ec22e960b0fea98d3',
         'reason': 'Codec list with hardware decoding for all video: the hardware encoders and the three '
                   'non-secure hardware decoders'},
     'vendor/etc/media_volcano_v1_hwdec/video_system_specs.json': {
@@ -1633,8 +1622,8 @@ MEDIA_HWDEC_COPIES = {
 }
 MEDIA_CONFIG_REWRITES = {
     'vendor/etc/media_codecs_volcano_v1.xml': {
-        'source_sha256': '19704733060e7eaabc8d1cdd5b3101e9b6111af1fa379ef52c6f4f7370f68b9f',
-        'sha256': 'f3bab56928d262ef354814d4a77bbace55cd80c4c0ed56965a3e496c852090b5',
+        'source_sha256': 'f908ff1aad55132f6838cd8e959f3f13734e3ffae25695151cdd54bbd91c5fb9',
+        'sha256': '373025d07ee15041c225bc9e9d883c3074b65b99fc36c5d21a5b7d46f6af899a',
         'reason': 'Drop the hardware decoder section from the codec list; decoding stays in the software codecs'},
     'vendor/etc/media_volcano_v1/video_system_specs.json': {
         'source_sha256': '994abc6e26e3225e3ee64cd6b460817036624a17b78d7a3a9bcb4930e96ccc09',

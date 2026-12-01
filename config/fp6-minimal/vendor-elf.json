@@ -42,8 +42,8 @@
     },
     {
       "path": "vendor/bin/nicmd",
-      "sha256": "82ac7808bf29313701c3867d1155ceb1454febfb6dcfbff7d31038adc0236c59",
-      "bytes": 28704
+      "sha256": "4e164bd1dff7606612186c284affff71c4e684e77278b2c36367ad29777e078a",
+      "bytes": 20232
     },
     {
       "path": "vendor/bin/pm-proxy",
@@ -62,8 +62,8 @@
     },
     {
       "path": "vendor/bin/rmt_storage",
-      "sha256": "eb556dc8fa4b2c6a42f1a99eeaf6e0920f7f22eaf1fe5b69f90f1cc24bd60531",
-      "bytes": 42360
+      "sha256": "975ed17f25d92677b20d5823cb54bf4471f9b08d54143cae04e11a225bf64367",
+      "bytes": 50800
     },
     {
       "path": "vendor/bin/sscrpcd",
@@ -77,8 +77,8 @@
     },
     {
       "path": "vendor/bin/thermal-engine-v2",
-      "sha256": "5d072239a5f07000a1a067aafea80eb992566b4d0ea2804c825651e603aa0da4",
-      "bytes": 4216256
+      "sha256": "152db7b987cabdb18cd5a84f23f7c9569c1e0c075d60bf9231085333f607343a",
+      "bytes": 4322752
     },
     {
       "path": "vendor/lib64/android.hardware.bluetooth@1.0.so",
@@ -382,7 +382,7 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.hdr10pgen.so",
-      "sha256": "f232124babd87e05fc22e1da4d4072dfec01faa8290a893ba7d08086c9ca4771",
+      "sha256": "21927adccce97dfc57e780ffa3ba892089e73ba8d2f488668fc3a6a55c8bf868",
       "bytes": 176480
     },
     {
@@ -397,7 +397,7 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.ml.so",
-      "sha256": "fd71ddd7a6989f54081b2e5fea6d99635cdbe3439654defe192dd9d95065c5ee",
+      "sha256": "b0eb7c52b3004be26f2f946ff99cb72b1beea274c8acc79aa059b93d67e38557",
       "bytes": 155376
     },
     {
@@ -412,17 +412,17 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.seg.so",
-      "sha256": "b7e0520137f40a036303d1234ef9f731e7e47c1f4679b4dac8964dcab62d5e7e",
+      "sha256": "4644b030a52bb83fa4e9f8a571e86973edcd836f95169834ca2823cc837a6fac",
       "bytes": 265464
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swaidenoiser.so",
-      "sha256": "e8811fba3b7b1c0bbb6e84e4ecac01c25b24d962c0ea14d92d7e38046abca48f",
+      "sha256": "acf842752e52dc222a86bbc54abaad037951bd9102fc6ebd68839f84f78ea859",
       "bytes": 159416
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swbestats.so",
-      "sha256": "55ae15c6608ce842419d7e4ca14a87542960d51f70fa5c714255b6197f822e77",
+      "sha256": "77dba13ffb8e19258f940acff1a9e714376f07b8c080ff62732489639d544d0d",
       "bytes": 179976
     },
     {
@@ -437,32 +437,32 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swfusion.so",
-      "sha256": "57d16e3a56c3ea7d3e38b8e097bcac1eaa358f6b552cbe9c2c76df6e256487a8",
+      "sha256": "140e7edbcd686476bf9346845b77884cd0e08a0ccda7fea0bcb13096467a4910",
       "bytes": 194248
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swhme.so",
-      "sha256": "f0182667b9a43b3a89c352be97678707c3783c501642d2efe5511b9434936e38",
+      "sha256": "2d3d0c3fb512528d392ba7f872413ea7cfab0486ac76cab01f246744472c94e8",
       "bytes": 192440
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swlsc.so",
-      "sha256": "85827ab105807a46298d69318abb7dc664eca270c47a3d4046d72a693cf83afa",
+      "sha256": "6c504bce14c4b0eb81adcee8befff925a38707f9b4438a906422fdd7adb79c4c",
       "bytes": 163584
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swmctf.so",
-      "sha256": "0c3100cb995e59488ae5654b1eefcb31c781fd38f871c1795886e512f99b19a9",
+      "sha256": "e6b9a1ff5c2ad5004f4d08981c94d1007e6b70bf744a311ee4c44b97ea90225b",
       "bytes": 184216
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swmfnr.so",
-      "sha256": "f4294f29ecffcae5661a6c993455f54743bd5c54a12c469a2e48435fb8423c37",
+      "sha256": "56075e66bc064e127038b3f2055c2da3bccecc1d1a1300714d4f99d22bfea00a",
       "bytes": 184440
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swmlremosaic.so",
-      "sha256": "556cae274d1d686124b033d6ceea7f0ba8c0da8057714356d8af42ae254a5aba",
+      "sha256": "3641c9ad40b9689b7dfa637f542446e9fa31c593536facd8d83bf4d8a008cc26",
       "bytes": 176024
     },
     {
@@ -482,12 +482,12 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.node.swvrt.so",
-      "sha256": "35bdc1c315e17e5e06bc432a0069fb08da7c6a99edc84b80f28d4769d3e50c6c",
+      "sha256": "1757d0c47e6b0f1994993d0886f4331a6aef49a8e0e47f7849ba00b38084bd8d",
       "bytes": 126304
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.aec.so",
-      "sha256": "c589e014a6a2c9726447805beb5bf1c9f303c0d308be1368aca5c890d7d90cd4",
+      "sha256": "0b77b7c5677f2e5aeb754361b046badd481b99202c6e5ab7e91939e0dd9db9df",
       "bytes": 519720
     },
     {
@@ -497,22 +497,22 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.aecxcore.so",
-      "sha256": "6fc35fe9d915e9c75a19a9824f3148623b7e7dfddb5b8d95543ffc2f188d97c2",
+      "sha256": "befd387f527a754e41290d75f51617f701045c052e31067e4301a7297a51e6c4",
       "bytes": 688504
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.af.so",
-      "sha256": "596763648c853f287d933ecdfcd8516e2fe80ba524425569e02ed6a3cc683ba7",
+      "sha256": "aa0f45fbadfb922a4aa2ae5e8fbfbc5117672b51de3dc0eb8143251cd8ceb596",
       "bytes": 408320
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.afc.so",
-      "sha256": "aa5845fb28573a09c0712d1109aaa9319377f5ed2cd652467f1dfd208727b1af",
+      "sha256": "341eddb447362f5a5adf64c25958faaae2021b1e5de9902762c22bbc25c9670a",
       "bytes": 335632
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.afd.so",
-      "sha256": "af7252a64b283d89bd8df04cdb97db62a7be6b5ada8d50db19c78b336f5bee60",
+      "sha256": "b5bd1a87f9ec464dcef92df22bb803512db598955fef775fd479d92491f22ccf",
       "bytes": 315264
     },
     {
@@ -522,17 +522,17 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.asd.so",
-      "sha256": "d3edb9f1adb8f152b4d0e511f0d16566da436289c897bd0e7775ad5feb8a65f3",
+      "sha256": "07bdf2ca2963d6444f8a60cf757046828abb10bd94cff32af36cfc214046b2cb",
       "bytes": 130328
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.awb.so",
-      "sha256": "73376650f533be7f4f41aa65c61a93a92edd9a0d5474847c6145a3513d257c56",
+      "sha256": "1f2d3acf8d0aed0b26ae7273606e3940350b567b7ce4591d87d8d42fd6ee9760",
       "bytes": 5599040
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.awbr.so",
-      "sha256": "1ec3f65ba5c271496fc38664b7d396da035862602b021e109e6e3d5cb4b595df",
+      "sha256": "388b936c01917ca301216c05450dadf8d50ac626cbb51db63b3832bf5c474158",
       "bytes": 208720
     },
     {
@@ -542,7 +542,7 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.cnndriver.so",
-      "sha256": "f82f215f80f6dba62b71a982dd5f0e3b729866c8a66e30c19903846b8c292b16",
+      "sha256": "4d3b760f23bd612327795b4114db5908702cb5b34d42cd9f2e84bd6a43ee0ebd",
       "bytes": 200512
     },
     {
@@ -582,7 +582,7 @@
     },
     {
       "path": "vendor/lib64/camera/components/com.qti.stats.roimixerlib.so",
-      "sha256": "97eaf2d8bc172cdc1594d8532deeecda97a6a56af3b0d1dac38b6a772443fcbf",
+      "sha256": "042f8211eba874e98bb03660124fd7a3a0c9c0e343807f75136889ba19e99a39",
       "bytes": 105368
     },
     {
@@ -622,8 +622,8 @@
     },
     {
       "path": "vendor/lib64/camx.provider-impl.so",
-      "sha256": "04626959aab70b52a6c5490ffb3442db143299616eb1cc4a830f30fcf5fb5bc7",
-      "bytes": 299312
+      "sha256": "4d29d48174ae7349df2dd711826d0834ef26808390cc1d20b94fc5aa4107e8e2",
+      "bytes": 299304
     },
     {
       "path": "vendor/lib64/com.qti.camx.chiiqutils.so",
@@ -632,132 +632,132 @@
     },
     {
       "path": "vendor/lib64/com.qti.chiusecaseselector.so",
-      "sha256": "b6ca621a95549d68cbcabd6e66ae3c3f894fc5febb437392e3b62a6f9957c5a2",
-      "bytes": 662704
+      "sha256": "69ee14f31aaa0cab0216122fe0051b7462d5f096305265195c7afe47596b4238",
+      "bytes": 680816
     },
     {
       "path": "vendor/lib64/com.qti.feature2.afbrckt.so",
-      "sha256": "b5fce112bb601b404faa04f370c8b8a2c159512e8e387a59b563869eda8282ce",
+      "sha256": "ef7c28f8400790ca0b16322acdaa5f6902d9c82a7b7584f78b9f135932938fb4",
       "bytes": 423376
     },
     {
       "path": "vendor/lib64/com.qti.feature2.anchorsync.so",
-      "sha256": "58e513b8fa4c8604753de583cfdfed3bbe427886361094d4bca0f689fe5bc0f5",
+      "sha256": "8a6821db0da6329bec6b8837eccbd10f9442e879131b9bb06bf513dce8970eac",
       "bytes": 472824
     },
     {
       "path": "vendor/lib64/com.qti.feature2.demux.so",
-      "sha256": "c27b91558ab84bdf7c67f69515b02003b054043a198661de8cede1d28be6b9dc",
+      "sha256": "3e706071b5232b3f54b4c4337dfab2971f9dbc22302e6e9ff1439fc2f7fb2d32",
       "bytes": 412960
     },
     {
       "path": "vendor/lib64/com.qti.feature2.derivedoffline.so",
-      "sha256": "6f7aaf9100e66380205a3a6f31eb2abbe2adaffabf4563da352dbf43c0af1b51",
+      "sha256": "81bfcd86e9daf8cea4f00c6066fc8799831c507b1a97721a1a845c2d95c3e8d5",
       "bytes": 365648
     },
     {
       "path": "vendor/lib64/com.qti.feature2.fusion.so",
-      "sha256": "cde10921ef4620fbeb68e98d4aec62244d9fb14f0c7f8e810cc134128e811e57",
+      "sha256": "877144e5cb51df5ada4398554153cf9ae28054d7adf1fcb50a331ca2228a34d0",
       "bytes": 456616
     },
     {
       "path": "vendor/lib64/com.qti.feature2.generic.so",
-      "sha256": "19b06a94dd05d8a3afb52da825eaa8b50091b9d9ffda9c2d9bd10a1a097c5b3d",
+      "sha256": "ac7bb56b1fba27b8ea369992a58a7020f4fd9afee04cffe40d2edcdc78c6f13d",
       "bytes": 930016
     },
     {
       "path": "vendor/lib64/com.qti.feature2.gs.milos.so",
-      "sha256": "b9415852e6ac925e670eed6d258e76ef42988a7ffec7501b440e76406d335059",
-      "bytes": 1337976
+      "sha256": "07605a6c3d4972af8f157a2e0fd7b351de15a17db8c571539bd08d90d6647ed8",
+      "bytes": 1337984
     },
     {
       "path": "vendor/lib64/com.qti.feature2.hdr.so",
-      "sha256": "c4c4a21c34e68dd2b62d4f188c6d4c5a9529675f6d9a3a4aaf6670011a1c4e1b",
+      "sha256": "75ac6fc1d3cb35d887c400d57b746002660695f05a3dce64bb48ff28f220078c",
       "bytes": 497048
     },
     {
       "path": "vendor/lib64/com.qti.feature2.mcreprocrt.so",
-      "sha256": "848d1d44d5e592e253713a08e92ce0d0d36f773605b7c507b1aa98dbbacfcdb3",
+      "sha256": "6ab64d75b313093fe33d1d7534a5e70520a1e0f97aedea5c1f607c22a980a65a",
       "bytes": 631176
     },
     {
       "path": "vendor/lib64/com.qti.feature2.memcpy.so",
-      "sha256": "d26e96855769518725a4b9b50d644ddf993301d964e44bbb94a03ed99bbc9d40",
+      "sha256": "2c6225f3a47e9f6dfa6554776b4aceb05224e47c3f1445880082a7761f099da7",
       "bytes": 379672
     },
     {
       "path": "vendor/lib64/com.qti.feature2.metadataserializer.so",
-      "sha256": "079091b39eab7a88835e3bf982f3e585d8bf6d3abfd7a679cccd54f8f8a2b914",
+      "sha256": "191b723df6042af0468fc4c0529de6d406a1edb793f8013afa12bff8cd9d4e19",
       "bytes": 379536
     },
     {
       "path": "vendor/lib64/com.qti.feature2.mfsr.milos.so",
-      "sha256": "9a7e8962e3d3f9f1d6c356f01c03a8f8474fb6b60f1d1a6e1f91ba64730f0193",
+      "sha256": "ed30b94781026e0357812402d7f3052bcebaf3af27cf41cc3cc523a370951f07",
       "bytes": 618032
     },
     {
       "path": "vendor/lib64/com.qti.feature2.mfsr.so",
-      "sha256": "f829101af8e2c111c935ce1be2ad4b744d7d77dd5388dd0fad5d64d68d5a7d94",
+      "sha256": "d3047dc53f0a27ddc2b780f5d07d2bd31553a24818683b649f7961497081ae74",
       "bytes": 619152
     },
     {
       "path": "vendor/lib64/com.qti.feature2.ml.so",
-      "sha256": "6070550171eb863f611bb30c93f035d80d90608571ed2e34db9cb60de9d8bc8f",
+      "sha256": "7dfdc0de11dfbfb5341d107ab2ea606e10e279f3d0f1a209d12ce712fcaffa9f",
       "bytes": 422008
     },
     {
       "path": "vendor/lib64/com.qti.feature2.mux.so",
-      "sha256": "0c528147ef9fb5de1d2be3e984ca0a9742f0c6c001f02295995394284dc1dc7d",
+      "sha256": "88db11f16bf09bec391ba5ed104a696f413b7ae4b51dd2b74271839a680eefa3",
       "bytes": 420040
     },
     {
       "path": "vendor/lib64/com.qti.feature2.qcfa.so",
-      "sha256": "a1d4c2ae696c5660f80956379532e654fc16d24e63ce723422d4acb4e5b6628a",
+      "sha256": "6f98de2eeabdc18e1654c4dc70f344671397fa50f630204954d49bd49566c55c",
       "bytes": 361560
     },
     {
       "path": "vendor/lib64/com.qti.feature2.rawhdr.so",
-      "sha256": "536626d590cde40c129ee53a4fbc1d2993190716af3090eb4733f01da6a4ca3c",
+      "sha256": "bbb6976801ee715dfd63a06f5af9cd0a65070a93dbd0abcd35ee67c2f67359cc",
       "bytes": 388928
     },
     {
       "path": "vendor/lib64/com.qti.feature2.realtimeserializer.so",
-      "sha256": "756ee31e3f209cea8701154121c0b5751c836ef7e8d393d73a43a4577caa8955",
+      "sha256": "d9dde477083d15f129d7e4456b23bb1d583c75b8f5c80a82f55447302100661e",
       "bytes": 426168
     },
     {
       "path": "vendor/lib64/com.qti.feature2.rt.so",
-      "sha256": "8261a156787268d3e3f5dff059df2f145b898ea6bbd339b35bc861e2075d92f9",
-      "bytes": 702832
+      "sha256": "01012f4ed8955a6fd94fcb3a906b5d672c928f12f744b9f32adc0bbe9b9abc8e",
+      "bytes": 702840
     },
     {
       "path": "vendor/lib64/com.qti.feature2.rtmcx.so",
-      "sha256": "7fac273dceb67fade447ce31918f9f2f648014f8411576985115de4aac5c8808",
+      "sha256": "c94fef70568a73822d50c482c92155d9eb088394e56c02341225623647ce6286",
       "bytes": 888576
     },
     {
       "path": "vendor/lib64/com.qti.feature2.serializer.so",
-      "sha256": "3433e8bcc83b3f7453d9a33feec61d323e80d1e4ac81cb50e97190fc4d2ad91c",
+      "sha256": "52a23ff756602a9469bedc4ed14d1776d29349fa7fd07b31fc6d4b04abd23378",
       "bytes": 408824
     },
     {
       "path": "vendor/lib64/com.qti.feature2.statsregeneration.so",
-      "sha256": "2697af123806deece60d4de9876a8c9a30ca96f36bc00506f03e338bc9ea5845",
+      "sha256": "ba2c058496f4c3a31ea65611e4a487984ae3a7c868fe510e10d6c0d36f81b134",
       "bytes": 426504
     },
     {
       "path": "vendor/lib64/com.qti.feature2.stub.so",
-      "sha256": "2665b78f91ab7d1bf5104bb9d2c0b4590775c3fa0e9d18cc9412f48d7e6ce3a8",
+      "sha256": "97273191679b5a22aea57581541067ead734d855e9dfd519008c722913a3cfd8",
       "bytes": 365744
     },
     {
       "path": "vendor/lib64/com.qti.feature2.swmf.so",
-      "sha256": "956a80076f42fe32adb9582f46f421826348479ad174b3500b60ef09d9402c75",
+      "sha256": "1f42c95181ee17f5568a3120ee14e4098006d38b52fbafc9c8da60702ea17029",
       "bytes": 389976
     },
     {
       "path": "vendor/lib64/com.qti.settings.milos.so",
-      "sha256": "b519b10d51bb03d17c534cd117ee2e1a733dba04456226eff89a0fec6acdf7af",
+      "sha256": "d3b65671597154b16a92071d25e4992b769db161b2318283cfd0f53f9a9eb7a0",
       "bytes": 208320
     },
     {
@@ -782,12 +782,12 @@
     },
     {
       "path": "vendor/lib64/com.qualcomm.mcx.policy.mfl.so",
-      "sha256": "89944b3cf72df556ed67958a33c0d7db25a95d65ccff192cb414caec0fc3ed08",
-      "bytes": 427240
+      "sha256": "d5634b9f998dd07af0ca841d4f24c8dcb830f156d2f3f3f52da233cef6b7a662",
+      "bytes": 427248
     },
     {
       "path": "vendor/lib64/com.qualcomm.qti.mcx.usecase.extension.so",
-      "sha256": "4eee4879436c89cdad3641c82a26f1660741de03d9ead852c349ddeb16c25774",
+      "sha256": "8be6b22291655dffced52df576088661c9862801c5d5160878dc8fcb167892b4",
       "bytes": 352752
     },
     {
@@ -832,7 +832,7 @@
     },
     {
       "path": "vendor/lib64/com.tct.cameraalgo.rawfusion.so",
-      "sha256": "3cf96cabc3198f851c50268b9a3b0fc5fdd6c3d8ae2dd6e4389053b5c62bb673",
+      "sha256": "93488681b22880f81d4afb45e6c652acd83ff1342751dda87b9f8e5a4b8df0f4",
       "bytes": 53576
     },
     {
@@ -852,23 +852,23 @@
     },
     {
       "path": "vendor/lib64/egl/eglSubDriverAndroid.so",
-      "sha256": "22c7f5a35323e6b4bbb857384f9751143d8333d9e4463b4491ab4305a1f61856",
-      "bytes": 105168
+      "sha256": "22f6890ac0753e085a86a9df10e40ee7c1318da93f264cd26f9f7fbfbff1f0b8",
+      "bytes": 113808
     },
     {
       "path": "vendor/lib64/egl/libEGL_adreno.so",
-      "sha256": "3c21c0c28f260bf520310b56659b3717ba03e6dfec07548c4838ce9a28975e97",
+      "sha256": "e82dfdfc03ac151bd45eb6b2df067fdd5afdfaeb139b8c8ba80283dad1a59b40",
       "bytes": 48104
     },
     {
       "path": "vendor/lib64/egl/libGLESv1_CM_adreno.so",
-      "sha256": "c204670b5b27368af7dd3ebf7fe0e0ad9fb967b10514f701a88423b92792aa81",
+      "sha256": "06fdfe35a1e8de91072b14b2606f7b44ba1ad7e7111d0b40ae39acaa56b682de",
       "bytes": 262424
     },
     {
       "path": "vendor/lib64/egl/libGLESv2_adreno.so",
-      "sha256": "9eea365e4f702a450f63eba2e2ce75363139bfc74e2adee12dbef3b9026a644f",
-      "bytes": 4698216
+      "sha256": "db9b7db948d185a183c679f4c7ebaf0b1d54d591e135c6000ef164748e04f8a5",
+      "bytes": 4707704
     },
     {
       "path": "vendor/lib64/fpcOpenCL.so",
@@ -877,8 +877,8 @@
     },
     {
       "path": "vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so",
-      "sha256": "f91da3edef6b66fd761785c3308828fbcf610c1471ba4ee86919515e4e5c9310",
-      "bytes": 751304
+      "sha256": "422c7843c24b80effd7da062491cb71c1d31e2bfa7cbc1f7516c3390b497895d",
+      "bytes": 759696
     },
     {
       "path": "vendor/lib64/hw/android.hardware.bluetooth@1.1-impl-qti.so",
@@ -887,23 +887,23 @@
     },
     {
       "path": "vendor/lib64/hw/camera.qcom.milos.so",
-      "sha256": "392d226d21e7e12c5b2e52c67b0312cb03b37f79b23d0920ddbe5028c81f8ba8",
-      "bytes": 20320744
+      "sha256": "cc67b701ea74274d06a0b44796ba781aee465bdac5e4381f830fbe616e51c8ba",
+      "bytes": 20337016
     },
     {
       "path": "vendor/lib64/hw/camera.qcom.so",
-      "sha256": "7661b7b3acb1850bfc6a86e24175910adbd921a552bf6c9be121e81df2488a81",
-      "bytes": 33358592
+      "sha256": "1c89709b6e2cfd0ab8bd88b7a9ac6ac84315ecad39e81eccbfe6de8b0c478fe9",
+      "bytes": 33362800
     },
     {
       "path": "vendor/lib64/hw/com.qti.chi.offline.so",
-      "sha256": "2dd654c35019c372244787f1602ec304e45dfa068577c8693dd5307aec3a0782",
+      "sha256": "c09e31cc1e1698f9f47b1250f0c3cd516d4c30ae69556bfc9208acbc16f519ee",
       "bytes": 559952
     },
     {
       "path": "vendor/lib64/hw/com.qti.chi.override.so",
-      "sha256": "86e485b80db5e66e1a6c9ca6a8903af2588efa11548a36f038659d4f1073c6d3",
-      "bytes": 5322752
+      "sha256": "bf91d2c9ee98dab1a1735be773ee3dc6fcd2c0d6f5aa52c76e23f8fc4135e803",
+      "bytes": 5326816
     },
     {
       "path": "vendor/lib64/hw/libfingerprint.default.so",
@@ -912,7 +912,7 @@
     },
     {
       "path": "vendor/lib64/hw/libqtigatekeeper.so",
-      "sha256": "e5aa6cd54c70e2c3d6c685a10c34999f122c62a1fe64c324cca1c642a92d6d73",
+      "sha256": "696ccbee34ad8b405b3b5445a025aef9c68195cf074867d5a6fcc85ee642db9f",
       "bytes": 70720
     },
     {
@@ -922,13 +922,13 @@
     },
     {
       "path": "vendor/lib64/hw/vulkan.adreno.so",
-      "sha256": "13d73565d240d735aae3f02d9d6432b2d4a8846b5d1657a65804b1ff26e1afbc",
-      "bytes": 3652088
+      "sha256": "8e932782ff16bb5ac037dbf891cf39c908d845be691365e7f0a4d8cfdcb437e4",
+      "bytes": 3661080
     },
     {
       "path": "vendor/lib64/libCB.so",
-      "sha256": "2fb7c8660132c7e381523d38fc37b47415cac297356a08103da644b9a495aa46",
-      "bytes": 9940536
+      "sha256": "4f63572c76759ed24645508e69ed009367cf0733816e8e96aae80f1e0dbdff48",
+      "bytes": 9940656
     },
     {
       "path": "vendor/lib64/libGPreqcancel.so",
@@ -987,12 +987,12 @@
     },
     {
       "path": "vendor/lib64/libadreno_compiler_cl.so",
-      "sha256": "08e09ff4f03d9a5cd2cc8e9aba3254827038eca0a1857c9fd8235c817493f839",
-      "bytes": 33796528
+      "sha256": "7c9fcb1eeffa4c37b23d7f1adedc2f74bc173663c9831bc03187c5d06d564374",
+      "bytes": 33796512
     },
     {
       "path": "vendor/lib64/libadreno_utils.so",
-      "sha256": "0fcbaf48e07eb0aa549a6102ccaa041da1863ce10b83a4b27a58307b031fc5f6",
+      "sha256": "5dc1010463f1987c5de11a925705330768beba40d96e16c46bf8563215f3c8d8",
       "bytes": 102008
     },
     {
@@ -1002,8 +1002,8 @@
     },
     {
       "path": "vendor/lib64/libadsprpc.so",
-      "sha256": "b35202b47b90821083f5722a3b6d835605a42a3eeec496b74ce16686e913d981",
-      "bytes": 467600
+      "sha256": "7686ed87d22a7d1a9dbbd36995a12de616dd2ada222e440dcb54c82ef30e17d0",
+      "bytes": 467592
     },
     {
       "path": "vendor/lib64/libaidenoiser.so",
@@ -1017,18 +1017,18 @@
     },
     {
       "path": "vendor/lib64/libanc_hdr_adapter_front_main.so",
-      "sha256": "39c3bc03767a27c486070b57e285510e2799f345b15dbd85e854371fcd0f0e47",
-      "bytes": 21461144
+      "sha256": "dc519c827a9a91264f9db36c2631a69ef2998543e887cb8c8e07587e5cae1728",
+      "bytes": 21461896
     },
     {
       "path": "vendor/lib64/libanc_hdr_adapter_rear_main.so",
-      "sha256": "e2aa7f73369f70ad3132f1d7d7c82b44d506299ef208b733b79e0297cfdc6cbc",
-      "bytes": 21703696
+      "sha256": "4f9267fdac530c35b5da4cd1908ca6758e4f7e33da64059565a94c154a0ff04a",
+      "bytes": 21704464
     },
     {
       "path": "vendor/lib64/libanc_hdr_adapter_rear_uw.so",
-      "sha256": "9e8a8b37d192e2919e3ff90cdb6156a060938eb45d49d8200ad70e11fff6e049",
-      "bytes": 21553176
+      "sha256": "6d0459c35c83a43a92275e3971ff6b437c92dda4594b9873c1a43a401778c74c",
+      "bytes": 21553848
     },
     {
       "path": "vendor/lib64/libanc_hdr_check_nothing.so",
@@ -1052,7 +1052,7 @@
     },
     {
       "path": "vendor/lib64/libats.so",
-      "sha256": "8a8cdb4a2e5012bfcf11ede0479856ec875a964cc3d53f355c83e60970402f4d",
+      "sha256": "52d84c9c9f2df51cb1a49aef51aaccdd83950ab396b3540ed1191452dfca7e01",
       "bytes": 142472
     },
     {
@@ -1067,7 +1067,7 @@
     },
     {
       "path": "vendor/lib64/libbitmlenginev2.so",
-      "sha256": "7fb796e90d636cdb2d06374f63386d1b61ba0e77b20f8911c551001d40e8dfa1",
+      "sha256": "94786c5f2583c39de8b6d90033bbef8d2d57e097f58ecb5cb61438f4c39d93f9",
       "bytes": 243976
     },
     {
@@ -1087,12 +1087,12 @@
     },
     {
       "path": "vendor/lib64/libcamerapostproc.so",
-      "sha256": "cfb28f49b634c9e0f038edaf4bbe10edfa8b5b604f4f03d85a6dc0bcd6fce501",
+      "sha256": "c4c51ba97506b052a3563829940301d47dbb712308943274cbb717337c512168",
       "bytes": 207200
     },
     {
       "path": "vendor/lib64/libcamxcommonutils.so",
-      "sha256": "ca33d3c0fd1e5fdbac69074d6abd3c25d8fc870402b8af777f79b0132533e24f",
+      "sha256": "73f8fbb0fbfcfff4ad826a121a33c54a7a63dd433d6e1fb2e8195d0b00a32b5e",
       "bytes": 303480
     },
     {
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "vendor/lib64/libcamxswispiqmodule.so",
-      "sha256": "966ed446aa2c4e2e097371af58dfefd374f2da6b69516b58ba230bbaa09da73b",
+      "sha256": "3336dc8d7534a7f2e7095f28e2df1bf0613c7c704c5ea821e0d4f89e6509b38e",
       "bytes": 296592
     },
     {
@@ -1157,13 +1157,13 @@
     },
     {
       "path": "vendor/lib64/libcdsprpc.so",
-      "sha256": "4cd5bd9a8942e4c92b6228bd9092eed8d4b5e3a89f270d2653baf781c1da7fcb",
-      "bytes": 467592
+      "sha256": "c72eec9c1cd8c17d41cc5095b59d21a03bb0db358c1ad05c7f602f1f9f8fb85e",
+      "bytes": 467600
     },
     {
       "path": "vendor/lib64/libchifeature2.so",
-      "sha256": "16e190622b83b41ec56071e84142a94136720c49bf945979b210466d4320698a",
-      "bytes": 5322752
+      "sha256": "586982c4017c63712ab03ef21a9c96ee299f61c5e58afec3bd48dae240e6d0b6",
+      "bytes": 5326816
     },
     {
       "path": "vendor/lib64/libchilog.so",
@@ -1217,13 +1217,13 @@
     },
     {
       "path": "vendor/lib64/libconfigdb.so",
-      "sha256": "702093ca9d442ae398f11d4b97849be870601f57d7173dd6e4fc9583b86624ba",
+      "sha256": "76ccd81d0f58b1388f8bcf58c68ab705e21e106b2f91ff79beecfb5ceff780d2",
       "bytes": 24176
     },
     {
       "path": "vendor/lib64/libdiag.so",
-      "sha256": "b5e346d5aa56da5c2c0af4064653c396e5ba71bb7c382cc52feefe9dcf81cc0e",
-      "bytes": 326616
+      "sha256": "dc27eb6a5336450055dde5e55088fff212065e334c60761015198448d9bcd762",
+      "bytes": 330736
     },
     {
       "path": "vendor/lib64/libdigital-dimming.so",
@@ -1267,17 +1267,17 @@
     },
     {
       "path": "vendor/lib64/libdrmutils.so",
-      "sha256": "d90216215e1443e86493a768a99491f0fd03fd5ea0c8da4957b0a57e2fbc6031",
+      "sha256": "8b5b9e8b16b0c6417b799b0b58c235ce4254e28e0cbca2661ed7aa8b07971f09",
       "bytes": 19920
     },
     {
       "path": "vendor/lib64/libdsi_netctrl.so",
-      "sha256": "2ee1b335f19d8cea81de3cb5a0dd49c49bd47010df07b63d75852909a0aa838f",
+      "sha256": "1532ce6938c3365e7f0dea072692041f17f92569df386336bc26649cfe7d8766",
       "bytes": 712152
     },
     {
       "path": "vendor/lib64/libdsutils.so",
-      "sha256": "0611dd9201b3be966fb318fea077f9fa2e622104220201e0178ae6daa70feda3",
+      "sha256": "0f4178dc72c372852861d80578fa287f0b2c2c9e5d286ef7ab48d74df97d67a8",
       "bytes": 124568
     },
     {
@@ -1312,12 +1312,12 @@
     },
     {
       "path": "vendor/lib64/libgrallocutils.so",
-      "sha256": "52a1a8f61d553886f6b486b28314b68e6ba5b8110e76e2245f6233c3e07ac269",
-      "bytes": 142136
+      "sha256": "62e1274b0327eb403e1c06bca50344bd27063e65fc7ddc011e84e924163faca9",
+      "bytes": 142192
     },
     {
       "path": "vendor/lib64/libgsl.so",
-      "sha256": "b7e923726ad0f8600d5764fb58228f9ff634ae8f9d7a9b05dbf4e85265cd386f",
+      "sha256": "6f8d86ca768bfb52a801ddd28b7d3e8681f511b95b1a7a8442f3ceb478a53224",
       "bytes": 2280600
     },
     {
@@ -1342,7 +1342,7 @@
     },
     {
       "path": "vendor/lib64/libhme.so",
-      "sha256": "756137b3875002a9002bd9d32970b36fe81c501d27e9f11cd30fc26e3f7500eb",
+      "sha256": "eaa737722d9dc7467cd5a0024d4494d8495a8f8b11facf220427b8bab7a00770",
       "bytes": 170168
     },
     {
@@ -1357,22 +1357,22 @@
     },
     {
       "path": "vendor/lib64/libipebpsstriping.so",
-      "sha256": "9ea26f04755a8f61eda0e0c8b4258bf6ea704c5bba2dc7ea7a0b3bd8dba0c5e2",
+      "sha256": "63c8e9fad8d275c165ee877d1df26c26ea2ae0731ad4e0849bb015c0a7f475a0",
       "bytes": 569224
     },
     {
       "path": "vendor/lib64/libipebpsstriping170.so",
-      "sha256": "aeb4449351a92d97bc73021110d34b7593b0e80c4df4472b4234e5dde295c920",
+      "sha256": "c425853a8a511c1568b36f47b4fc5482ad2e697985dde0faae7c7ff1885e62ed",
       "bytes": 577416
     },
     {
       "path": "vendor/lib64/libipebpsstriping480.so",
-      "sha256": "453b3be5e6ab4405d2ba86cbf7c4c1d8a46ddd2c23b5db4c4831f18bd983b53d",
+      "sha256": "3bc3cd31e7d3a51f17d1b7aa6bfac60f8d3d9b00fb909a4de15ea6df1700ecd0",
       "bytes": 577416
     },
     {
       "path": "vendor/lib64/libisphwsetting.so",
-      "sha256": "99e8e2f8a0360291e53d2f1851a0e49785f8f30aa3f98ca202efce7ec9e2cb98",
+      "sha256": "22ba29ecf92912c0290f38c529934e3f25055675e9a8dda4572e7faa0acdf667",
       "bytes": 709360
     },
     {
@@ -1407,18 +1407,18 @@
     },
     {
       "path": "vendor/lib64/libllvm-glnext.so",
-      "sha256": "92e4793f85781209bc712ac8c2c66798985997caf98be0d79f6c4bf98fcf65ce",
-      "bytes": 2501128
+      "sha256": "59aa16ccc9188c75300f9cfdb5bce22d4e5bfeece97612e0eb88d903c66a2c33",
+      "bytes": 2505016
     },
     {
       "path": "vendor/lib64/libllvm-qcom.so",
-      "sha256": "cea310b138ad5f0025ba68dea93c430468a34254e3a16cfef33b0dae4c3e7434",
+      "sha256": "6b805f6bcb6abeb4f18194f113a4c0c53b662f7e1d426459dc5a7faae114236e",
       "bytes": 290264
     },
     {
       "path": "vendor/lib64/libllvm-qgl.so",
-      "sha256": "88d3099ab4815f143b73f1fc9a079d88228f20f613efad7166c02c6cd02d7511",
-      "bytes": 23864248
+      "sha256": "34be502a83c1084b1fdb2dbadfd8a9c1be63d8fcc21ceea6edeed85535dbca8c",
+      "bytes": 23867072
     },
     {
       "path": "vendor/lib64/liblx-ar_util.so",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "vendor/lib64/liblx-osal.so",
-      "sha256": "c44711b5e71e9fd64f3e40e8aff77631a7bb817e49eb567cba05aed64be991d2",
+      "sha256": "03b2d17f201421e2ab426de96c105bdd5e65c0ab43e2544b784b9d2570988c7e",
       "bytes": 78592
     },
     {
@@ -1457,8 +1457,8 @@
     },
     {
       "path": "vendor/lib64/libminksocket_vendor.so",
-      "sha256": "0845592eda7f7efe13da64c17779a6e483f2ec4a7f3943f15a2662830edd605f",
-      "bytes": 120944
+      "sha256": "6c2cca59f1075e92ac3b28dd2c1cbc29b159ea1ad8afbeff79f91dfaf1df9301",
+      "bytes": 120960
     },
     {
       "path": "vendor/lib64/libmlremosaicsnapshot.so",
@@ -1492,28 +1492,28 @@
     },
     {
       "path": "vendor/lib64/libnicm.so",
-      "sha256": "d4946a64c95c6b3e7deefbb232f8d62391c6936394b36ccf3c767dbeb5adaf77",
+      "sha256": "9d8801cd90ec2005a3d3b1274cc878a745050d432cf1c292eae8f043ce3c2842",
       "bytes": 37264
     },
     {
       "path": "vendor/lib64/libnicm_dsi.so",
-      "sha256": "1831dcec6f72b20d0843f900009a35f9e8678b4bfa5ab30dc782b7fd3598fbda",
+      "sha256": "5d3accbd35dbbfc1536e308ee600d4ab1fa3c051a4aae19d72414f8a02878cd7",
       "bytes": 33824
     },
     {
       "path": "vendor/lib64/libnicm_internal.so",
-      "sha256": "572aef7b04b9fdc34bf430e8c099a5c348973c1b6d8c57b33dc86b88c827a42c",
-      "bytes": 676360
+      "sha256": "0b97a997b117690fab32c9ce8789d45b2d56b9bb6f1039748c660f69855f8ca9",
+      "bytes": 724088
     },
     {
       "path": "vendor/lib64/libnicm_modemproxy.so",
-      "sha256": "c2d5da5076f8fbf312d93a9705e5dcefaaf8a92b6b12e1be5f4dc61cb3e6056b",
-      "bytes": 305728
+      "sha256": "3f2815ce1a16b43140d4091c2f3c2baa1264342d37c6a1f37dc7cf7023ad3443",
+      "bytes": 357536
     },
     {
       "path": "vendor/lib64/libnicm_netlink.so",
-      "sha256": "a78a49818c5f10c26b87b30f0bf4d3ead5f36dde31bc12b94bba96f1689e3f8c",
-      "bytes": 87056
+      "sha256": "bfa09eca9b70589c3fde52bcad55546ec6e9f307989f69875d5fa5995f39382c",
+      "bytes": 87064
     },
     {
       "path": "vendor/lib64/libnicm_recovery.so",
@@ -1522,8 +1522,8 @@
     },
     {
       "path": "vendor/lib64/libnicm_utils.so",
-      "sha256": "c7b8532b9e2bd4b4b14d227dde07f991e18744990ac20b85c99a4be8f44336c3",
-      "bytes": 255264
+      "sha256": "33482c572c944edaaa499097d7079f7383017a00b48d612b6716fd7dac646b2e",
+      "bytes": 263544
     },
     {
       "path": "vendor/lib64/libopencv.so",
@@ -1597,22 +1597,22 @@
     },
     {
       "path": "vendor/lib64/libqcodec2_base.so",
-      "sha256": "1a58890d7ad5f2be1c8e21f15c9f838e30c413ed0a8f7636a11e0865c81c412d",
+      "sha256": "ced2b284e4ff9c4e84f34855a3b03044e13fc3793c2406a547c00fd822195964",
       "bytes": 39568
     },
     {
       "path": "vendor/lib64/libqcodec2_basecodec.so",
-      "sha256": "6428a9e34de50e62309759a561114821ba5debbe568968b76ce1bc0eff11a853",
+      "sha256": "ff1e5dcb2c03be8b9ff32848178c356ef5ead907bd7123699ba6864182c3eb1b",
       "bytes": 443856
     },
     {
       "path": "vendor/lib64/libqcodec2_core.so",
-      "sha256": "b9ccb00c0b5588b7dc6e03cbb5325442d4c5eca11826b753049d0f9907ec99c9",
+      "sha256": "6c9794581ddf2c5ad7dc2c8bf0f6e9070a5979e4ba38476f2ca3f8e008319a2c",
       "bytes": 396136
     },
     {
       "path": "vendor/lib64/libqcodec2_filterbase.so",
-      "sha256": "813a17dee36247b72fc9c39a23ff96973722bd252a2e1eaf4ed9e44be9390321",
+      "sha256": "7c55fe414f00dac1367db6e4806ad3fffd406a2a39badea68776d8ec15352e68",
       "bytes": 324304
     },
     {
@@ -1622,23 +1622,23 @@
     },
     {
       "path": "vendor/lib64/libqcodec2_imgtxrfilter.so",
-      "sha256": "53f8f83d5634e90e366758437e17df7ecc6e853092aa39a04ed663364b1e0c75",
+      "sha256": "88bed19924475da317de589516c3e91dd180e54868165a87cc8e429035fd6f8c",
       "bytes": 348848
     },
     {
       "path": "vendor/lib64/libqcodec2_platform.so",
-      "sha256": "48a3c1832cb1eb980c97f0994b3e605b29c327d988adaa871dfb90581cc5d0eb",
+      "sha256": "dbf37165d51c9cf455cf7c668dde6fd1ec33a9896836746b516ea0330ef6720d",
       "bytes": 151992
     },
     {
       "path": "vendor/lib64/libqcodec2_utils.so",
-      "sha256": "165c41bca8e1c2222269ff4d05ecc0f7405f6d3f3667e9cbfeb8d8371a61401b",
+      "sha256": "c7823f8545844b79160e77eb9907abddc62636a68f6129627a3a3f07a82ccd20",
       "bytes": 479216
     },
     {
       "path": "vendor/lib64/libqcodec2_v4l2codec.so",
-      "sha256": "e3a2bec4902ae948fe1e8ca99d91ab9a5d678a494f004e48743ca7a0578391d7",
-      "bytes": 1876872
+      "sha256": "dc19df4346ca7996d4020cde50e7bceb5cf11f3cf6e75106a63c41ad7da7631f",
+      "bytes": 1889656
     },
     {
       "path": "vendor/lib64/libqcomisphidl.so",
@@ -1647,13 +1647,13 @@
     },
     {
       "path": "vendor/lib64/libqcrilDataModule.so",
-      "sha256": "6d634ef10258e5ff675de631f82c7ee9d78b749095ff2bfc0886dd20c3e11db9",
-      "bytes": 2644800
+      "sha256": "033160a2cfe58c76fc885d4f0973d1a58c10259c5b3c1d18f61ee134845b2ee8",
+      "bytes": 2644792
     },
     {
       "path": "vendor/lib64/libqcrilNr.so",
-      "sha256": "ca564588eafccd97eece1e5b283c3cb17d2310c1aa8c18cccc6af21fe1824fe8",
-      "bytes": 4984848
+      "sha256": "8bd78e86c3ffae67d66adbe3af450ae51a763605ec378e36a8f2fb67121e412d",
+      "bytes": 4984632
     },
     {
       "path": "vendor/lib64/libqcrilNrCellInfoModule.so",
@@ -1667,12 +1667,12 @@
     },
     {
       "path": "vendor/lib64/libqcrilNrImsModule.so",
-      "sha256": "9a535b92f7b3d27d4968521ae0e070b31110df5f4ba38e306a071e9b2ec28ce7",
-      "bytes": 648952
+      "sha256": "f0654e2e342e72a50601c4d0883c3a78f642e9097b1bf32b7fd2d57fafacad04",
+      "bytes": 653320
     },
     {
       "path": "vendor/lib64/libqcrilNrLogger.so",
-      "sha256": "8bea4e117d14e1f475531a544a87a1742b408476867c02725c2b211ba7685ce4",
+      "sha256": "ddebbc80d0e78b29c0ee9b053ce6f706d53cfdfbd2ccacf94447ef3f7a843049",
       "bytes": 51584
     },
     {
@@ -1692,7 +1692,7 @@
     },
     {
       "path": "vendor/lib64/libqcrilNrSmsModule.so",
-      "sha256": "9b5cb1074a1cd12745c4f7288bf019e554467f9c57f325661857efc71d4712da",
+      "sha256": "216136fe78bea827c2d1e8fd078581a372244630217a069a969e1e24dfd2a312",
       "bytes": 458152
     },
     {
@@ -1712,12 +1712,12 @@
     },
     {
       "path": "vendor/lib64/libqdi.so",
-      "sha256": "12c0b05109d1050cb24cda5016d1c639fa724c77706cac4576bae48ad24b502e",
+      "sha256": "96671cd0f73bc5fac5282299332bf0e1c335ded44c0170508b201d45671aa9e6",
       "bytes": 186696
     },
     {
       "path": "vendor/lib64/libqdpr.so",
-      "sha256": "b021870066601483984d8590aaa84fe3feb17fc9f7bb3a4241864650cac2dc09",
+      "sha256": "5edbeee05322782d249b3c9c38e1bc19d8e5c82332e4ba9ab7c9e37604a760ab",
       "bytes": 363232
     },
     {
@@ -1727,12 +1727,12 @@
     },
     {
       "path": "vendor/lib64/libqll.so",
-      "sha256": "a1b94df197f8625d9c6b89c3f00d861e24bd3b791cbf673847b9a5e3dd489ffe",
+      "sha256": "44126de99295ae9c911ed2807f271f7531535bf1c6548d41f274c8fb4c7ba2ec",
       "bytes": 155712
     },
     {
       "path": "vendor/lib64/libqllengine.so",
-      "sha256": "aade838040b7947e29ce759a2879ce01ee9ab8cc37856b66ae24361cb4362b8d",
+      "sha256": "41e06bd0d9b559bcc6a7c92f4326e48a4538d706c31b43b9265d4e4e7a20b96f",
       "bytes": 93128
     },
     {
@@ -1747,12 +1747,12 @@
     },
     {
       "path": "vendor/lib64/libqmi_client_helper.so",
-      "sha256": "42f65be928ce7e4b82d142403cfd8852ed324483e38d29e33ead7ca031633f0b",
+      "sha256": "4be31dbba0e90bc24eb25abf89ea2696f0ed18f8d8fce55c448cc9b7f69d03e2",
       "bytes": 26072
     },
     {
       "path": "vendor/lib64/libqmi_client_qmux.so",
-      "sha256": "2de1aa270ef629f21d913c0f91c82ec0b43a4e5ebce21b8cd5f89ffa69465d5e",
+      "sha256": "64ac218bf93b044c2066c7602da6cc6f4963d3963cc5f6c96e78ee5e5c91b067",
       "bytes": 56112
     },
     {
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "vendor/lib64/libqmiservices.so",
-      "sha256": "652fb5fc15bba25b4be157b29d01ad11e2c9793c589027ef06baf18ff0ea821f",
-      "bytes": 173536
+      "sha256": "d4c08d93a27d7e3de394f28dbbd7edbc79dea52a0bec378d1d321847d0c9bc9b",
+      "bytes": 178736
     },
     {
       "path": "vendor/lib64/libqrtr.so",
@@ -1807,7 +1807,7 @@
     },
     {
       "path": "vendor/lib64/libqtikeymint.so",
-      "sha256": "8622854af89d0cbc2a0271b98a05d7f780848cb85d006e44259ecb3cc469457f",
+      "sha256": "fa1c01327e3925cbaf974b2b4a8ddccc6ee64a3d2a2b8ffa21a4e03350f46285",
       "bytes": 304464
     },
     {
@@ -1867,7 +1867,7 @@
     },
     {
       "path": "vendor/lib64/libsdedrm.so",
-      "sha256": "a8b0d28bbec958986b6365991222dc33b91e23b18a4a2b20f67c636b54037639",
+      "sha256": "65d79050c6e431310a6b3abe6ab350348fd3f882f046a1cb16d76c4c46a20dce",
       "bytes": 490968
     },
     {
@@ -1887,17 +1887,17 @@
     },
     {
       "path": "vendor/lib64/libsdmcore.so",
-      "sha256": "174134a415e4de07a52eac65dd32652b47d493abc866f189f42456de093adaf2",
-      "bytes": 691408
+      "sha256": "e390d8d7f34f398615c3c1a0e2eccadb70057ae1b730ffb2126a56a0eaa0bc5d",
+      "bytes": 692360
     },
     {
       "path": "vendor/lib64/libsdmdal.so",
-      "sha256": "5cc0ec2c56b64219072e557d137894b9bb4651d8bafc370ed8eed62f4f574b8c",
-      "bytes": 413640
+      "sha256": "a1a2bc92cc2954d3b9bc2446fe3f408101fdc09185e512d8c0dfb8bb87e38fd1",
+      "bytes": 417744
     },
     {
       "path": "vendor/lib64/libsdmextension.so",
-      "sha256": "fa0eba207960de3a94063ab14d22a655e2fa9a64c64a76be9848de5808a43c41",
+      "sha256": "9f90b2a71f76845b40c9ce7922b70d628227b5a28f9df48a1bf7fd4c12288863",
       "bytes": 2395096
     },
     {
@@ -1907,7 +1907,7 @@
     },
     {
       "path": "vendor/lib64/libsdsprpc.so",
-      "sha256": "1c27360c61a78d20d1134056ce8c4de5cfbdfbf4791ad83e381e46afabf4fdcd",
+      "sha256": "14c4fa88d69ac183a99ccdac6265cda113ff6aa1e9e308c6aa56a60d3eee3d8d",
       "bytes": 467592
     },
     {
@@ -1927,7 +1927,7 @@
     },
     {
       "path": "vendor/lib64/libsnapdragoncolor-manager.so",
-      "sha256": "e66febb064b81332eaf79525f1dd7a3e531dd28ac46e430495e484c71611c52e",
+      "sha256": "4dc7d62f31fe382e134e658cbcec27cc2d78a70d2078db1edd3747236440d4fe",
       "bytes": 205672
     },
     {
@@ -1947,7 +1947,7 @@
     },
     {
       "path": "vendor/lib64/libsnsdiaglog.so",
-      "sha256": "f6d5090370c9bd9ae4da72bb302dc3ad17085520ddc7d0d5747a29788bcf9784",
+      "sha256": "9560f270fe6fdaf06403401feee0ffe8d2597f8876c6d882caba6cfacdd81ef4",
       "bytes": 41064
     },
     {
@@ -1957,7 +1957,7 @@
     },
     {
       "path": "vendor/lib64/libsoc_helper.so",
-      "sha256": "4a1a47f491b6d8653d4946eb95b6edc2f60a25ffd583bc30fe63d701c0400d7e",
+      "sha256": "5afa8c4c5c68b97d8eade6743507af96082e7a75827fbe20df9777dbaa734b4e",
       "bytes": 15104
     },
     {
@@ -1992,7 +1992,7 @@
     },
     {
       "path": "vendor/lib64/libsynx.so",
-      "sha256": "afa2ce495a085d7f707a87c116777488e0ac8a4daea2f5cdbcf3133502589ea5",
+      "sha256": "ec81f19331f181924e5384b9f685e8f79c9e47970603186d8151e42e72445cf7",
       "bytes": 49136
     },
     {
@@ -2082,7 +2082,7 @@
     },
     {
       "path": "vendor/lib64/libvmmem.so",
-      "sha256": "4bb557b7b98df520f33ba3f633a78ba1ace34fe8ca4f2e3afcfd168265510c57",
+      "sha256": "3f98e73d1f1620516e5f104c6e8d737c61af271240b625594240f5cb4afb9398",
       "bytes": 40832
     },
     {
@@ -2117,7 +2117,7 @@
     },
     {
       "path": "vendor/lib64/qcrilNrQmiModule.so",
-      "sha256": "97f9fd895d220bfe9a1304613065584bafe67cb59557548a7ac77c4f3ebb6135",
+      "sha256": "363780f139bfd27889fe0a02275788f708d74b5f4fd05d87b92b41d916ce9baa",
       "bytes": 491856
     },
     {
@@ -2217,7 +2217,7 @@
     },
     {
       "path": "vendor/lib64/qtiril-utils.so",
-      "sha256": "838e98912c35a2822a9e7d2ecfae2b74eea82a1ef935128ba6c54429bf7d82b9",
+      "sha256": "27077d0e9a4ec24beaa3ba6550355f3355e1976747de3f8e6adfe42497b667ca",
       "bytes": 76760
     },
     {
@@ -2247,7 +2247,7 @@
     },
     {
       "path": "vendor/lib64/vendor.qti.hardware.camera.offlinecamera-service-impl.so",
-      "sha256": "cd6ce570f24d398f5998ccde065447a88ed454cf1a8d1439c9431bb3e902c0a7",
+      "sha256": "a34f8f48bb69f5fc3eb1694d1a026265789c63edc3a7316b51cd5c7950eceb8a",
       "bytes": 140448
     },
     {
@@ -31899,6 +31899,14 @@
     },
     {
       "consumer": "vendor/lib64/libminksocket_vendor.so",
+      "needed": "libdmabufheap.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libminksocket_vendor.so",
       "needed": "liblog.so",
       "kind": "platform-or-vndk34",
       "export_lists": [
@@ -32927,12 +32935,6 @@
     },
     {
       "consumer": "vendor/lib64/libnicm_internal.so",
-      "needed": "libnicm_modemproxy.so",
-      "kind": "selected-stock",
-      "provider": "vendor/lib64/libnicm_modemproxy.so"
-    },
-    {
-      "consumer": "vendor/lib64/libnicm_internal.so",
       "needed": "libnicm_netlink.so",
       "kind": "selected-stock",
       "provider": "vendor/lib64/libnicm_netlink.so"
@@ -32954,6 +32956,12 @@
       "needed": "libqmi_cci.so",
       "kind": "selected-stock",
       "provider": "vendor/lib64/libqmi_cci.so"
+    },
+    {
+      "consumer": "vendor/lib64/libnicm_internal.so",
+      "needed": "libqmi_common_so.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libqmi_common_so.so"
     },
     {
       "consumer": "vendor/lib64/libnicm_internal.so",
@@ -33038,6 +33046,12 @@
       "export_lists": [
         "/etc/vndkcore.libraries.34.txt"
       ]
+    },
+    {
+      "consumer": "vendor/lib64/libnicm_modemproxy.so",
+      "needed": "libnicm_internal.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libnicm_internal.so"
     },
     {
       "consumer": "vendor/lib64/libnicm_modemproxy.so",
@@ -48289,14 +48303,14 @@
     },
     {
       "path": "vendor/firmware/gen80300_gmu.bin",
-      "sha256": "6adcbf43b162fb4bdc00154824f44c5f96d82a223cfbe7012d5904098f5bf2fc",
-      "bytes": 88708,
+      "sha256": "d7247274128ab7ee717e49a603d3220bb074967175c6593a304db6f49dd3ee19",
+      "bytes": 88980,
       "consumer": "qcom,adreno-gpu-gen8-3-0",
       "source": "vendor/qcom/opensource/graphics-kernel/adreno-gpulist.h:adreno_gpu_core_gen8_3_0"
     },
     {
       "path": "vendor/firmware/gen80300_zap.mbn",
-      "sha256": "d67e9bb6397718d1398882785a76282ee2ffb38f0d389a5e010650caf18d598a",
+      "sha256": "b07b06b10cbfd8146836d4c76aa9577705604cafd45ada6db6d3be544eb93c76",
       "bytes": 12088,
       "consumer": "qcom,adreno-gpu-gen8-3-0",
       "source": "vendor/qcom/opensource/graphics-kernel/adreno-gpulist.h:adreno_gpu_core_gen8_3_0"
@@ -48310,14 +48324,14 @@
     },
     {
       "path": "vendor/firmware/CAMERA_ICP.mbn",
-      "sha256": "7687bf7e33d1b044d7cdfc98f2489ef6ac5f8e5e8c19fa9f0747b888b665eedb",
+      "sha256": "8a643769ffa0738048ac4b3b510424f1627267e0322d213c7f3b69adb32ebc90",
       "bytes": 516760,
       "consumer": "qcom,cam-icp (camera.ko, cam_icp_v2 secure PIL)",
       "source": "kernel_qcom_camera drivers/cam_icp/icp_hw/icp_proc/icp_v2_hw/cam_icp_v2_core.c __load_firmware (\"%s.mbn\")"
     },
     {
       "path": "vendor/firmware/sec_s3nrn4v_firmware.bin",
-      "sha256": "407a4d07e712397d72b178c93198f83ec55eb3f3afe006be1ef9c42534281e83",
+      "sha256": "5a16131edbb6d023a8b679f842a63b02a08c6c22f94f6ea22cc7cc1fdf04d5a0",
       "bytes": 184620,
       "consumer": "Samsung S3NRN4V NFC controller, loaded by the stock NFC HAL over /dev/sec-nfc",
       "source": "FP6 exact EU stock NFC firmware named by libnfc-sec-vendor.conf FW_FILE_NAME"
@@ -48338,8 +48352,8 @@
     },
     {
       "path": "vendor/firmware/vpu20_2v.mbn",
-      "sha256": "9f0de8f608c3962f42d54141403a10046fafc7fdea073e7a8343cadcee2c7de4",
-      "bytes": 2036328,
+      "sha256": "cf95f9072aa7e1be7d1858915299643b6ea8e6dff3cdd9172edc779f48df4e14",
+      "bytes": 2040424,
       "consumer": "qcom,volcano-vidc (msm_video.ko, Iris video core)",
       "source": "kernel_qcom_video driver/platform/volcano/src/msm_vidc_volcano.c .fwname \"vpu20_2v\"; driver/vidc/src/firmware.c request_firmware(\"%s.mbn\")"
     }

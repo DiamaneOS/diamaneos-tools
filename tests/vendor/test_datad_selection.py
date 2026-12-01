@@ -153,12 +153,12 @@ class RealRecipeTests(unittest.TestCase):
     def test_the_pair_is_the_device_files_after_the_transformation(self):
         self.assertEqual(subject.transform(*self.base), self.datad)
 
-    def test_twelve_files_and_eighty_six_edges_leave(self):
+    def test_twelve_files_and_eighty_seven_edges_leave(self):
         (r0, s0), (r1, s1) = self.base, self.datad
         self.assertEqual(set(subject.DROPPED), {r['path'] for r in r0['files']} - {r['path'] for r in r1['files']})
         self.assertEqual(12, len(r0['files']) - len(r1['files']))
         self.assertEqual(10, len(s0['files']) - len(s1['files']))
-        self.assertEqual(86, len(s0['edges']) - len(s1['edges']))
+        self.assertEqual(87, len(s0['edges']) - len(s1['edges']))
         self.assertEqual(len(r0['notices']), len(r1['notices']))
         self.assertEqual([subject.ROOT], sorted(set(s0['roots']) - set(s1['roots'])))
         # the one library that only the dropped files used stops being installed
