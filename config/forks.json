@@ -49,7 +49,7 @@
      "upstream": {"url": "https://gerrit-public.fairphone.software/platform/vendor/qcom-opensource/vibrator", "ref": "odm/public-build/target/16/fp6", "kind": "branch"},
      "newer": {"branches": "^odm/public-build/target/([0-9]+)/fp6$"}},
     {"id": "display-hal", "slug": "hardware_qcom_display", "path": "hardware/qcom/display", "branch": "android17",
-     "upstream": {"url": "https://git.codelinaro.org/clo/la/platform/hardware/qcom/display", "ref": "DISPLAY.LA.4.0.r2-09500-lanai.0", "kind": "tag"},
+     "upstream": {"url": "https://git.codelinaro.org/clo/la/platform/hardware/qcom/display", "ref": "DISPLAY.LA.4.0.r2-10200-lanai.0", "kind": "tag"},
      "newer": {"tags": "^DISPLAY\\.LA\\.4\\.0\\.r2-([0-9]+)-lanai\\.0$"}, "reviewed": "DISPLAY.LA.4.0.r2-10400-lanai.0"},
     {"id": "telephony-framework", "slug": "platform_frameworks_opt_telephony", "path": "frameworks/opt/telephony", "branch": "android17", "follow_note": "GrapheneOS telephony framework. Rebase with each GrapheneOS release tag.",
      "reviewed": "2026110800",
