@@ -4525,16 +4525,20 @@ class GenericCheckTests(unittest.TestCase):
         wipe = v.config['wipe']['images']
         (self.root / 'userdata.img').write_bytes(bytes(wipe['userdata']['bytes']))
         (self.root / 'frp.img').write_bytes(bytes(wipe['frp']['bytes'] - 1) + b'\1')
-        (self.root / 'misc.img').write_bytes(bytes(wipe['misc']['bytes']))
+        misc = bytearray(wipe['misc']['bytes'])
+        misc[2048:2048 + 32] = b'DiamaneOS bootloader after wipe\0'
+        (self.root / 'misc.img').write_bytes(bytes(misc))
         raw = bytearray(8192)
         struct.pack_into('<I', raw, 1024, subject.F2FS_MAGIC)
         raw[1024 + 0x7c:1024 + 0x7c + 16] = 'metadata'.encode('utf-16le')
         (self.root / 'metadata.img').write_bytes(bytes(raw))
         self.assertEqual((True, ''), subject.check_wipe(v))
-        (self.root / 'misc.img').write_bytes(b'\1' + bytes(wipe['misc']['bytes'] - 1))
-        ok, detail = subject.check_wipe(v)
-        self.assertFalse(ok)
-        self.assertIn('misc image is not the declared zeros', detail)
+        # A misc image without the request, or with anything else set, is refused.
+        for changed in (bytes(wipe['misc']['bytes']), b'\1' + bytes(misc[1:])):
+            (self.root / 'misc.img').write_bytes(changed)
+            ok, detail = subject.check_wipe(v)
+            self.assertFalse(ok)
+            self.assertIn('misc image is not the declared zeros and request', detail)
 
 
 class FirmwareCheckTests(unittest.TestCase):

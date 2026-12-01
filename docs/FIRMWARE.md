@@ -90,7 +90,7 @@ script, with the reasons in the `firmware` block of `config/fp6-build.json`:
 | OS images on both slots | Slot a only |
 | `super` from the bootloader | `super_empty.img`, then each logical image to slot a, from fastbootd |
 | `userdata`, `metadata`, `frp` | With a wipe, and an FRP image identical to stock |
-| `erase misc` | Zeros, with a wipe only, because misc holds the OS's boot messages |
+| `erase misc` | Zeros and one recovery request, with a wipe only, because misc holds the OS's boot messages |
 | `erase modemst1`, `modemst2` | Zeros over both whole partitions, right after the firmware, whenever firmware is written |
 | `--set-active=a` | Same |
 | `oem reset-rollback` | Dropped, because it weakens rollback protection. Before a requested lock of a test build, the printed steps ask for it |

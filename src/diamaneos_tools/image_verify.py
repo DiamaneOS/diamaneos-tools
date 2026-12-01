@@ -2871,6 +2871,7 @@ def check_adb_keys(v):
 
 
 def check_wipe(v):
+    from .image_package import misc_image
     images = v.config['wipe']['images']
     problems = []
     for name, image in images.items():
@@ -2878,6 +2879,9 @@ def check_wipe(v):
             data = (v.images / image['image']).read_bytes()
             if len(data) != image['bytes'] or data.count(0) != len(data):
                 problems.append(f'{name} image is not the declared zeros')
+        elif image['kind'] == 'misc':
+            if (v.images / image['image']).read_bytes() != misc_image(image):
+                problems.append(f'{name} image is not the declared zeros and request')
     if bw.sha_file(v.images / images['frp']['image']) != images['frp']['sha256']:
         problems.append('FRP image differs from the stock factory image')
     raw = sparse_to_raw((v.images / images['metadata']['image']).read_bytes(), limit=4096)

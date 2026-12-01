@@ -130,6 +130,15 @@ def zeros(path: Path, size: int) -> None:
         stream.truncate(size)
 
 
+def misc_image(image: dict) -> bytes:
+    """Zeros of the declared size with the declared request (its text and a NUL) at its offset."""
+    request = image['request']
+    text = request['text'].encode('ascii') + b'\0'
+    data = bytearray(image['bytes'])
+    data[request['offset']:request['offset'] + len(text)] = text
+    return bytes(data)
+
+
 def frp_image(path: Path, size: int) -> None:
     """Stock frp_for_factory.img: zeros, last byte 1 (OEM unlocking allowed)."""
     data = bytearray(size)
@@ -300,6 +309,8 @@ def plan(ctx):
         for name, image in images.items():
             if image['kind'] == 'zeros':
                 zeros(state['partial'] / image['image'], image['bytes'])
+            elif image['kind'] == 'misc':
+                (state['partial'] / image['image']).write_bytes(misc_image(image))
         factory = factory_package(ws)
         checked = {}
         for name, image in images.items():

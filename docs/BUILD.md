@@ -409,7 +409,7 @@ cleared with `fastboot erase`:
 | `userdata.img` | 4 MiB of zeros. First boot formats `/data` with the phone's own size and settings. |
 | `metadata.img` | An empty f2fs filesystem of the partition's size, made with a fixed UUID, time and seed. |
 | `frp.img` | The stock `frp_for_factory.img`: factory reset protection cleared, OEM unlocking still allowed. |
-| `misc.img` | Zeros of the stock misc partition's size. |
+| `misc.img` | Zeros of the stock misc partition's size, with one request at offset 2048. After the next wipe the bootloader asks for, such as the one after `fastboot flashing lock_critical`, the recovery clears it and restarts into the bootloader instead of Android. |
 
 `config/fp6-build.json` declares each one with its reason. While `wipe.validated` there is false, the
 printed flash steps say that the wipe has not been tested on a phone.
@@ -495,11 +495,11 @@ boot images.
 Then they restart into fastbootd for the logical partitions and return to the bootloader for the
 wipe images.
 
-Before fastbootd they write the empty misc image. An unlock leaves an erase request there, which
+Before fastbootd they write the misc image. An unlock leaves an erase request there, which
 recovery would run instead of starting fastbootd.
 
-The wipe erases everything on the phone. It flashes empty userdata, metadata and misc images and the
-stock FRP image. Together with the firmware, it also writes the stock empty `logfs` and `vm-persist`
+The wipe erases everything on the phone. It flashes empty userdata and metadata images, the misc image and
+the stock FRP image. Together with the firmware, it also writes the stock empty `logfs` and `vm-persist`
 images.
 
 ### Printed flash steps

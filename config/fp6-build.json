@@ -158,10 +158,14 @@
       },
       "misc": {
         "image": "misc.img",
-        "kind": "zeros",
+        "kind": "misc",
         "bytes": 1048576,
         "partition_label": "misc",
-        "reason": "Zeros over the whole of misc (the bootloader message, such as a pending recovery command), where Fairphone's factory flash uses fastboot erase. The size, 256 sectors of 4096 bytes, is the stock partition table's in FP6.QREL.16.111.0. Build package checks it against the factory package's."
+        "request": {
+          "offset": 2048,
+          "text": "DiamaneOS bootloader after wipe"
+        },
+        "reason": "Zeros over the whole of misc (the bootloader message, such as a pending recovery command), where Fairphone's factory flash uses fastboot erase. The size, 256 sectors of 4096 bytes, is the stock partition table's in FP6.QREL.16.111.0. Build package checks it against the factory package's. One exception to the zeros: the request at the start of the vendor space (offset 2048), the text and a NUL. DiamaneOS's recovery clears it at its next start and, when that start is the wipe the bootloader asks for after a lock or unlock, restarts into the bootloader instead of Android. So the lock_critical after an install comes back to the bootloader for the final lock."
       }
     }
   },

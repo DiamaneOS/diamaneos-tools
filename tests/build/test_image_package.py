@@ -343,7 +343,7 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(image_package.BuildStepError, 'built official images, but the source record'):
             packaged(4, official_with_deviations)
 
-    def test_misc_is_zeros_sized_from_the_stock_partition_table(self):
+    def test_misc_is_sized_from_the_stock_partition_table_and_carries_the_request(self):
         factory = self.root / 'factory.zip'
         table = ('<data><zeroout start_sector="9544" num_partition_sectors="256" label="misc" SECTOR_SIZE_IN_BYTES="4096"/>'
                  '<program start_sector="9544" num_partition_sectors="256" filename="" label="misc" SECTOR_SIZE_IN_BYTES="4096"/>'
@@ -355,7 +355,11 @@ class PackageTests(unittest.TestCase):
         # The fixture's factory package gives misc 256 sectors of 4096 bytes.
         outputs = run_plan(self.ctx, image_package.plan(self.ctx))
         directory = self.ctx.workspace.root / outputs['directory']
-        self.assertEqual(bytes(1048576), (directory / 'misc.img').read_bytes())
+        misc = (directory / 'misc.img').read_bytes()
+        self.assertEqual(1048576, len(misc))
+        # Zeros, but for the request at the start of the vendor space, which the recovery reads.
+        self.assertEqual(b'DiamaneOS bootloader after wipe\0', misc[2048:2048 + 32])
+        self.assertEqual(len(misc) - 31, misc.count(0))
         record = json.loads((directory / 'build.json').read_text())
         self.assertEqual({'misc': True}, record['wipe']['partition_table_checked'])
         self.assertIn('misc', record['wipe']['images'])
