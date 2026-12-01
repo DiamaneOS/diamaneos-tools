@@ -8,13 +8,13 @@
   },
   "upstream": {
     "manifest_url": "https://github.com/GrapheneOS/platform_manifest.git",
-    "release_tag": "2026111300",
-    "release_ref": "refs/tags/2026111300",
-    "tag_object": "15faca816e655ce62879f063de75d144be9064d3",
-    "peeled_commit": "e7f42d175b7456f5e829e75a3b66cdd1da615d92",
-    "default_manifest_sha256": "c0e3bf9a8c59d3a5cf8c613000ac47e6b509748bc266fc57908bcc0de7c22702",
-    "project_count": 1056,
-    "project_map_sha256": "363163257181a5f47c41f42109c64db0d992085b57c057784b4b70e4788ae3f9",
+    "release_tag": "2026113000",
+    "release_ref": "refs/tags/2026113000",
+    "tag_object": "7364c5c419056930df6573acd237f7de848d0cc1",
+    "peeled_commit": "49eb8ef10e398710a7ca75c56b416e4a774bc0f4",
+    "default_manifest_sha256": "3220728e2e468215e7cc574d4b1f6b6e25b9da04d7891c3db5f431e6a815d1ad",
+    "project_count": 1057,
+    "project_map_sha256": "29cee954a06b4b30d4b3248c4772ed5899263938547ab57b1a3bc7985ce3f65c",
     "project_map_format": "UTF-8 lines sorted bytewise: path TAB name TAB remote TAB 40-lowercase-hex-revision LF; missing path uses name and missing remote uses manifest default remote",
     "allowed_signers_url": "https://grapheneos.org/allowed_signers",
     "allowed_signers_sha256": "344f59c6f058699e63fea68e35953b341c14e3bf1fbc1256f6baa84aa2aca1d0",
@@ -28,7 +28,7 @@
       "verification": "repo-launcher-gpg-required"
     },
     "release_scope": "stable; explicitly listed for emulator, generic and other targets",
-    "verified_on": "2026-11-14"
+    "verified_on": "2026-12-02"
   },
   "host": {
     "architecture": "x86_64",
