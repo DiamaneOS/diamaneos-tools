@@ -15,7 +15,9 @@ names the same commits with and without the series, and the series is checked
 from the index alone, with no state file to trust.
 
 apply: build the patched tree in a temporary index, check every step against
-the pins, then stage it in the checkout.
+the pins, then stage it in the checkout. A project that still holds an
+earlier series, as a plain "repo sync" leaves it, has that one taken off
+first, recognised by its pins in the patch project's history.
 reset: take the series off again. "build sync" does it before "repo sync",
 which would otherwise stop at a patched file that changed upstream.
 status: say for each project whether the series is applied.
@@ -42,6 +44,7 @@ MAX_SERIES_BYTES = 16 * 1024 * 1024
 MAX_PATCH_BYTES = 64 * 1024 * 1024
 MAX_PATCHES = 2000
 MAX_FILES = 20000
+MAX_EARLIER = 100  # earlier versions of series.json looked through for one a project still holds
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
 SOURCE_PATH = re.compile(r'[A-Za-z0-9._+@/-]{1,1024}')
 SHA256 = re.compile(r'[0-9a-f]{64}')
@@ -337,19 +340,107 @@ def _refresh(repo):
     git(repo, 'update-index', '-q', '--refresh', check=False)
 
 
-def apply(source: Path, rows, echo=print, allow_modified=False, mtimes=None):
+def _take_off(repo, path, group) -> dict:
+    """Unstage GROUP, which REPO holds exactly. Returns path -> (pin, modification time) of its patched files."""
+    stamps = {}
+    for name, (_before, after) in cumulative(group).items():
+        target = repo / name
+        if after is not None and (target.is_file() or target.is_symlink()):
+            stamps[name] = (after, target.lstat().st_mtime_ns)
+    result = git(repo, 'read-tree', '-m', '-u', text(git(repo, 'write-tree')), 'HEAD', check=False)
+    if result.returncode != 0:
+        raise PatchError(f'{path}: cannot take the patches off, local changes are in the way: '
+                         + result.stderr.decode(errors='replace').strip()[:1000])
+    return stamps
+
+
+class Earlier:
+    """The series the patch project held before its current one, newest first, read from its git history.
+
+    A plain "repo sync" brings a new series while the projects still hold the
+    one applied before. Those staged changes are recognised by their pins
+    alone: a project's index is taken off only when it holds exactly the
+    patches an earlier series gives that project. ``recorded`` is the patches
+    commit the last recorded sync applied, looked at first. It is a hint, as
+    is every commit here, never something trusted.
+    """
+
+    def __init__(self, directory: Path, recorded=None):
+        self.directory = Path(directory)
+        self.recorded = recorded if isinstance(recorded, str) and re.fullmatch(r'[0-9a-f]{40}', recorded) else None
+        self._candidates = None
+        self._loaded = []
+
+    def _blob(self, commit):
+        found = git(self.directory, 'rev-parse', '-q', '--verify', f'{commit}:{SERIES}', check=False)
+        return text(found) if found.returncode == 0 else None
+
+    def _list(self):
+        if self._candidates is None:
+            commits = [self.recorded] if self.recorded else []
+            log = git(self.directory, 'log', '--format=%H', f'-n{MAX_EARLIER}', 'HEAD', '--', SERIES, check=False)
+            if log.returncode == 0:
+                commits += text(log).split()
+            seen, self._candidates = {self._blob('HEAD')}, []
+            for commit in commits:
+                blob = self._blob(commit)
+                if blob is not None and blob not in seen:
+                    seen.add(blob)
+                    self._candidates.append((commit, blob))
+        return self._candidates
+
+    def series(self):
+        """(commit, entries) of each earlier series git still has, newest first. Invalid ones are left out."""
+        for index, (commit, blob) in enumerate(self._list()):
+            if index == len(self._loaded):
+                raw = git(self.directory, 'cat-file', 'blob', blob, check=False).stdout
+                try:
+                    entries = validate(json.loads(raw, object_pairs_hook=_unique)) \
+                        if len(raw) <= MAX_SERIES_BYTES else None
+                except (ValueError, RecursionError, PatchError):
+                    entries = None
+                self._loaded.append((commit, entries))
+            if self._loaded[index][1] is not None:
+                yield self._loaded[index]
+
+    def take_off(self, repo, path, echo):
+        """Take an earlier series off a project that holds exactly that series. The stamps, or None for no match."""
+        for commit, entries in self.series():
+            group = by_project(entries).get(path)
+            try:
+                if not group or state(repo, group) != 'applied':
+                    continue
+            except PatchError:
+                continue
+            stamps = _take_off(repo, path, group)
+            echo(f'    {path}: took off {len(group)} patch(es) of the earlier series {commit[:12]}')
+            return stamps
+        return None
+
+    def last(self):
+        """The earlier series a dropped project most likely still holds: the recorded one, else the newest."""
+        return next(self.series(), (None, None))
+
+
+def apply(source: Path, rows, echo=print, allow_modified=False, mtimes=None, recorded=None):
     """Stage the series in every project it names. Returns the record, or None without a series.
 
     ``mtimes`` is what reset returned just before: a file that gets the same
     contents back keeps its old modification time, so a sync that changed
-    nothing under the patches causes no rebuild.
+    nothing under the patches causes no rebuild. A project that still holds
+    an earlier series (after a plain "repo sync") has it taken off first
+    (see Earlier), and so does a project only that series named.
+    ``recorded`` is the patches commit of the last recorded sync.
     """
     loaded = series_of(source, rows, allow_modified)
     if loaded is None:
         return None
     entries, digest, commit = loaded
     directory, projects = Path(source) / PROJECT, {}
-    for path, group in sorted(by_project(entries).items()):
+    earlier = Earlier(directory, recorded)
+    mtimes = dict(mtimes or {})
+    groups = by_project(entries)
+    for path, group in sorted(groups.items()):
         repo = Path(source) / path
         if not (repo / '.git').exists():
             raise PatchError(f'source project is missing: {path}')
@@ -357,8 +448,12 @@ def apply(source: Path, rows, echo=print, allow_modified=False, mtimes=None):
         _refresh(repo)
         current = state(repo, group)
         if current == 'other':
-            raise PatchError(f'{path} has staged changes that are not the patch series. Unstage them, or drop '
-                             f'them with "git -C {path} reset --hard"')
+            stamps = earlier.take_off(repo, path, echo)
+            if stamps is None:
+                raise PatchError(f'{path} has staged changes that are not the patch series. Unstage them, or drop '
+                                 f'them with "git -C {path} reset --hard"')
+            mtimes[path] = {**stamps, **(mtimes.get(path) or {})}
+            current = state(repo, group)
         if current == 'unpatched':
             tree = build_tree(repo, group, directory)
             moved = git(repo, 'read-tree', '-m', '-u', 'HEAD', tree, check=False)
@@ -375,6 +470,15 @@ def apply(source: Path, rows, echo=print, allow_modified=False, mtimes=None):
             echo(f'    {path}: applied {len(group)} patch(es) to {len(total)} file(s)'
                  + (f', {kept} unchanged since the last time' if kept else ''))
         projects[path] = _project_record(repo, group)
+    _, last = earlier.last()
+    for path, group in sorted(by_project(last or []).items()):
+        repo = Path(source) / path
+        if path in groups or not (repo / '.git').exists():
+            continue
+        _refresh(repo)
+        if staged(repo) and state(repo, group) == 'applied':
+            _take_off(repo, path, group)
+            echo(f'    {path}: took off {len(group)} patch(es) the series no longer has')
     return _record(digest, commit, projects)
 
 
@@ -405,19 +509,21 @@ def verify(source: Path, rows, allow_modified=False):
     return inspect(source, rows, allow_modified)[0]
 
 
-def reset(source: Path, echo=print, strict=True) -> dict:
+def reset(source: Path, echo=print, strict=True, recorded=None) -> dict:
     """Take the series off every project that holds it.
 
     Works from the patch project as it is checked out, so it undoes the
-    series that was applied before a sync brings a new one. Returns, per
-    project, path -> (pin, modification time) of the patched files, for
-    apply. A project with other staged changes is an error when ``strict``
-    and is left alone otherwise.
+    series that was applied before a sync brings a new one. A project that
+    still holds an earlier series has that one taken off (see Earlier, and
+    ``recorded`` there). Returns, per project, path -> (pin, modification
+    time) of the patched files, for apply. A project with other staged
+    changes is an error when ``strict`` and is left alone otherwise.
     """
     directory = Path(source) / PROJECT
     if not (directory / SERIES).is_file():
         return {}
     entries, _digest = load_series(directory)
+    earlier = Earlier(directory, recorded)
     saved = {}
     for path, group in sorted(by_project(entries).items()):
         repo = Path(source) / path
@@ -428,19 +534,15 @@ def reset(source: Path, echo=print, strict=True) -> dict:
         if current == 'unpatched':
             continue
         if current == 'other':
+            stamps = earlier.take_off(repo, path, echo)
+            if stamps is not None:
+                saved[path] = stamps
+                continue
             if strict:
                 raise PatchError(f'{path} has staged changes that are not the patch series')
             echo(f'    {path}: staged changes that are not the patch series, left as they are')
             continue
-        stamps = {}
-        for name, (_before, after) in cumulative(group).items():
-            target = repo / name
-            if after is not None and (target.is_file() or target.is_symlink()):
-                stamps[name] = (after, target.lstat().st_mtime_ns)
-        result = git(repo, 'read-tree', '-m', '-u', text(git(repo, 'write-tree')), 'HEAD', check=False)
-        if result.returncode != 0:
-            raise PatchError(f'{path}: cannot take the patches off, local changes are in the way: '
-                             + result.stderr.decode(errors='replace').strip()[:1000])
+        stamps = _take_off(repo, path, group)
         echo(f'    {path}: {len(group)} patch(es) taken off')
         saved[path] = stamps
     return saved

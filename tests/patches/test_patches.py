@@ -337,6 +337,78 @@ class ApplyTests(SeriesCase):
             self.apply()
 
 
+class EarlierSeriesTests(SeriesCase):
+    """A plain "repo sync" brings a new series while the projects still hold the one applied before."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = self.project('lib/b', {'notes.txt': 'notes\n'})
+        self.first = self.entry('0001', {'code.c': LINES.replace('line 5\n', 'line five\n')})
+        self.entry('0002', {'notes.txt': 'notes, patched\n'}, project='lib/b')
+        self.publish()
+        self.lines = []
+        patches.apply(self.source, self.rows(), echo=self.lines.append)
+        self.earlier = self.revisions[patches.PROJECT]
+
+    def new_series(self):
+        """The next series, as a sync delivers it: lib/a gets a second patch, lib/b's patch is dropped."""
+        self.entries = [self.first]
+        self.entry('0003', {'tool.sh': '#!/bin/sh\necho two\n'})
+        self.publish()
+
+    def apply_logged(self, **options):
+        self.lines = []
+        return patches.apply(self.source, self.rows(), echo=self.lines.append, **options)
+
+    def test_the_earlier_series_comes_off_and_the_new_one_goes_on(self):
+        old = 1_600_000_000_000_000_000
+        os.utime(self.lib / 'code.c', ns=(old, old))
+        self.new_series()
+        self.assertEqual(patches.status(self.source, self.rows()), [('lib/a', 'other', 2)])
+        record = self.apply_logged()
+        self.assertEqual(record['projects']['lib/a']['patches'], ['0001', '0003'])
+        self.assertEqual(patches.status(self.source, self.rows()), [('lib/a', 'applied', 2)])
+        self.assertIn(f'    lib/a: took off 1 patch(es) of the earlier series {self.earlier[:12]}', self.lines)
+        # The patch both series share leaves its file as it was, so nothing rebuilds for it.
+        self.assertEqual((self.lib / 'code.c').stat().st_mtime_ns, old)
+        # lib/b's patch is no longer in the series: it comes off too.
+        self.assertIn('    lib/b: took off 1 patch(es) the series no longer has', self.lines)
+        self.assertEqual(run(self.other, 'status', '--porcelain'), '')
+        self.assertEqual(patches.verify(self.source, self.rows())['projects'].keys(), {'lib/a'})
+
+    def test_reset_before_a_sync_takes_the_earlier_series_off_too(self):
+        self.new_series()
+        saved = patches.reset(self.source, echo=self.lines.append)
+        self.assertEqual(list(saved), ['lib/a'])
+        self.assertEqual(run(self.lib, 'status', '--porcelain'), '')
+
+    def test_anything_more_than_an_earlier_series_is_left_to_the_user(self):
+        self.new_series()
+        (self.lib / 'extra.txt').write_text('mine\n')
+        run(self.lib, 'add', 'extra.txt')
+        with self.assertRaisesRegex(patches.PatchError, 'lib/a has staged changes that are not the patch series'):
+            self.apply_logged()
+        self.assertEqual(run(self.lib, 'diff', '--cached', '--name-only').split(), ['code.c', 'extra.txt'])
+        # A dropped project with an own staged change keeps it.
+        run(self.lib, 'reset', '-q', '--hard')
+        (self.other / 'mine.txt').write_text('mine\n')
+        run(self.other, 'add', 'mine.txt')
+        self.apply_logged()
+        self.assertEqual(run(self.other, 'diff', '--cached', '--name-only').split(), ['mine.txt', 'notes.txt'])
+
+    def test_a_series_outside_the_history_is_found_from_the_recorded_commit(self):
+        # The patch project's history was rewritten: the applied series is no longer an ancestor.
+        run(self.queue, 'checkout', '-q', '--orphan', 'rewritten')
+        self.new_series()
+        with self.assertRaisesRegex(patches.PatchError, 'lib/a has staged changes that are not the patch series'):
+            self.apply_logged()
+        for recorded in ('0' * 40, 'not a commit', None):
+            with self.assertRaises(patches.PatchError):
+                self.apply_logged(recorded=recorded)
+        record = self.apply_logged(recorded=self.earlier)
+        self.assertEqual(record['projects']['lib/a']['patches'], ['0001', '0003'])
+
+
 class VerifyTests(SeriesCase):
     def setUp(self):
         super().setUp()

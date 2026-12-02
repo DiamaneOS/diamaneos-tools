@@ -411,6 +411,9 @@ def plan_sync(ctx: Context) -> StepPlan:
     jobs = ctx.jobs_for(cap=16)
     settings = source_sync.prefetch_settings(ctx.config) if ctx.shallow else None
     memo = {}
+    # The patches commit the last recorded sync applied, read now: the step's own record replaces it once it runs.
+    # A hint for the earlier series a project may still hold (patches.Earlier).
+    recorded = (((ws.state('sync') or {}).get('outputs') or {}).get('patches') or {}).get('patches_commit')
 
     def create():
         ws.src.mkdir(parents=True, exist_ok=True)
@@ -488,7 +491,7 @@ def plan_sync(ctx: Context) -> StepPlan:
     def lift_patches():
         # repo sync stops at a staged file that changed upstream, so the series comes off first.
         try:
-            memo['mtimes'] = patches.reset(ws.src, ctx.echo, strict=False)
+            memo['mtimes'] = patches.reset(ws.src, ctx.echo, strict=False, recorded=recorded)
         except patches.PatchError as error:
             raise BuildStepError(str(error)) from None
 
@@ -496,7 +499,7 @@ def plan_sync(ctx: Context) -> StepPlan:
         rows = build.parse_project_map(build.repo_manifest(ws.src))[0]
         try:
             record = patches.apply(ws.src, rows, ctx.echo, allow_modified=not ctx.official,
-                                   mtimes=memo.get('mtimes'))
+                                   mtimes=memo.get('mtimes'), recorded=recorded)
         except patches.PatchError as error:
             raise BuildStepError(str(error)) from None
         if record is None:
