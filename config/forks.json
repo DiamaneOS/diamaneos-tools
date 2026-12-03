@@ -101,8 +101,8 @@
       "newer": {
         "branches": "^lineage-([0-9]+\\.[0-9]+)$"
       },
-      "reviewed": "4f6225db0d3c8cda1f59641fe0d7e53bd5e6449a",
-      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take."
+      "reviewed": "35a8a23815eb3fdca81714208211ed6bd133c1ea",
+      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take. 2026-12-03: one more, a touch-key LED device in the light HAL, which the FP6 does not build. Nothing to take."
     },
     {
       "id": "bluetooth-module",
@@ -163,8 +163,8 @@
         "kind": "branch"
       },
       "scope": "server",
-      "upstream_revision": "00c941dddcaaa2de9711a36c7de49f2b9e825f48",
-      "reviewed": "ef7905e1b894077155d2d456975acfa5d12b8990"
+      "upstream_revision": "4abc3c25a6c43bb3313f27687aafc1be234978af",
+      "reviewed": "4abc3c25a6c43bb3313f27687aafc1be234978af"
     },
     {"id": "network-location", "slug": "platform_packages_apps_NetworkLocation", "path": "packages/apps/NetworkLocation", "branch": "android17", "follow_note": "GrapheneOS network location and geocoder app. Offers no GrapheneOS geocoding server and identifies to OpenStreetMap's Nominatim as DiamaneOS.",
      "reviewed": "2026110800",
@@ -247,8 +247,8 @@
       "path": "servers/infrastructure",
       "branch": "main",
       "scope": "server",
-      "upstream_revision": "6225f65321ea039665d0d3b362c641b997b27387",
-      "reviewed": "58386e2c9fa71789fd7a45f05045bcb9ff1126d3",
+      "upstream_revision": "db6f4e634b4439f3b5e82be983bf043c4fa6b649",
+      "reviewed": "8925697cbc1fc07c28d800fa23af973ced04c3a0",
       "upstream": {
         "url": "https://github.com/GrapheneOS/infrastructure",
         "ref": "main",
@@ -261,8 +261,8 @@
       "path": "servers/network-services",
       "branch": "main",
       "scope": "server",
-      "upstream_revision": "4c006e27baf62064ff756eebaace918c6f9d8aa5",
-      "reviewed": "8f554946ef6b3eba313ae69d96cd392fde9b04a1",
+      "upstream_revision": "4cce18b4e93c60e18e80993a8e1da5e9e78def34",
+      "reviewed": "0d91e25271e05b9265c14d55b64b35a4370e47f1",
       "upstream": {
         "url": "https://github.com/GrapheneOS/grapheneos.org",
         "ref": "main",
@@ -275,8 +275,8 @@
       "path": "servers/releases.diamaneos.de",
       "branch": "main",
       "scope": "server",
-      "upstream_revision": "a70827d3bc8ff9e2ec6873a93a8349d6b2b61a4a",
-      "reviewed": "a7c530af623f7a1455cb52f1a3217eca911c8fda",
+      "upstream_revision": "ce9f04dadea417e3f433fe29aa028f98cef0e5a9",
+      "reviewed": "ecd2354b31612b1085aefcfe739087bcd12c5a2f",
       "upstream": {
         "url": "https://github.com/GrapheneOS/releases.grapheneos.org",
         "ref": "main",
@@ -290,7 +290,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "0b419ccb942f648857364120891f4a28ee65d623",
-      "reviewed": "7b741e371338c1578dccd9a3fee3a91f1963c423",
+      "reviewed": "35a58beba67b2a08c7024ddef59dedbd5cdaf7da",
       "upstream": {
         "url": "https://github.com/GrapheneOS/apps.grapheneos.org",
         "ref": "main",
