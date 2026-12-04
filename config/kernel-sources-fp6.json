@@ -3,7 +3,7 @@
   "vendor": {
     "path": "vendor",
     "url": "https://github.com/DiamaneOS/kernel_qcom-6.18",
-    "revision": "517abc9e28c4faa04276f2132354b41f86a7a3ac"
+    "revision": "7c31c950611d4a6c842cde70d0bc8c925f6bbd64"
   },
   "common": {
     "path": "common",
