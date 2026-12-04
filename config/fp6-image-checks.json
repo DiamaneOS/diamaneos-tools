@@ -5361,6 +5361,7 @@
       "why": "The load lists of the module streams are installed next to modules.load.",
       "type": "files_present",
       "paths": [
+        "VENDOR/bin/modprobe",
         "VENDOR_DLKM/lib/modules/modules.load.platform",
         "VENDOR_DLKM/lib/modules/modules.load.wireless",
         "VENDOR_DLKM/lib/modules/modules.load.audio",
@@ -7510,7 +7511,11 @@
       ],
       "permission_exceptions": {
         "toolbox": {
-          "dir": ["write", "add_name", "remove_name"]
+          "dir": [
+            "write",
+            "add_name",
+            "remove_name"
+          ]
         }
       }
     },
