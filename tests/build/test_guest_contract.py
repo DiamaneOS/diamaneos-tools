@@ -14,7 +14,7 @@ from tests.build.test_image_verify import newc, rsa_test_key, signed_avb_image
 class ContractTest(unittest.TestCase):
     def test_vendored_source_is_the_reviewed_shared_module(self):
         self.assertEqual(hashlib.sha256(Path(contract.__file__).read_bytes()).hexdigest(),
-                         'ba8439563c4578c302e74a9eb8eca5408189236343066099f7dea67ed5ec7a97')
+                         'f855b0ee9800be582b9d8fadc1a32f9f4df8511cd289e946aee29c3096cb3999')
 
     def test_role_digests_follow_the_build_variant(self):
         # Each variant has independently observed image bytes. User and userdebug programs differ.

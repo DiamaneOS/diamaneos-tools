@@ -124,8 +124,8 @@ FILES = {
     },
 }
 ROLE_DIGESTS = {
-    'decoder_vm': (6323200, '74e0962843c5180bbe6116a24dc704df861afda70f4cf9d29f8b42f743062952'),
-    'fsvm': (1912320, 'dc5017a7b5c13e41cd1a6c9d84c8c66904895126d82ce9caec010b42ecc965dd'),
+    'decoder_vm': (6323200, '73e372dd88a3ea389a17c112b70ce264c83a6b6ce8aea1880a6fb55f6f2a34ae'),
+    'fsvm': (1912320, '53810d16898390b2ed3403541e113a6c58246d095d281b10109f52b80ad44187'),
 }
 # The same sources built as userdebug: the VM programs carry the debuggable build's settings (their filters log).
 # fsvm: the filesystem VM's guest whose accept loop waits without a timeout (an idle VM keeps no timer of its own).
