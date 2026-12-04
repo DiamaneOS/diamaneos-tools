@@ -2909,10 +2909,21 @@
         "PRODUCT/app/Glimpse/Glimpse.apk",
         "PRODUCT/overlay/GlimpseFrameworksBaseOverlay.apk",
         "PRODUCT/etc/sysconfig/initial-package-stopped-states-org.lineageos.glimpse.xml",
-        "PRODUCT/etc/sysconfig/preinstalled-packages-org.lineageos.glimpse.xml",
+        "PRODUCT/etc/sysconfig/preinstalled-packages-merged-product.xml",
         "PRODUCT/etc/notices/glimpse-libraries.txt",
         "PRODUCT/app/Gallery2/Gallery2.apk",
         "PRODUCT/etc/sysconfig/diamaneos-gallery2-crop-only.xml"
+      ]
+    },
+    {
+      "id": "gallery-preinstalled",
+      "why": "Android 17 QPR2 merges product preinstalled-packages sysconfig files into preinstalled-packages-merged-product.xml. Glimpse keeps its install-in-user-type entry there.",
+      "type": "text",
+      "files": [
+        "PRODUCT/etc/sysconfig/preinstalled-packages-merged-product.xml"
+      ],
+      "contains": [
+        "install-in-user-type package=\"org.lineageos.glimpse\""
       ]
     },
     {

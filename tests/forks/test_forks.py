@@ -197,7 +197,9 @@ class ForkTests(unittest.TestCase):
     def test_release_reference_is_one_value(self):
         # GrapheneOS forks follow "@release", read from the FP6 build environment.
         raw = json.loads((ROOT / 'config/forks.json').read_text())
-        tag = json.loads((ROOT / raw['release']['file']).read_text())['upstream']['release_tag']
+        tag = json.loads((ROOT / raw['release']['file']).read_text())
+        for part in raw['release']['pointer'].strip('/').split('/'):
+            tag = tag[part]
         following = {f['id'] for f in raw['forks'] if f['upstream']['ref'] == '@release'}
         self.assertGreater(len(following), 20)
         self.assertEqual({f['upstream']['ref'] for f in forks.load() if f['id'] in following}, {tag})

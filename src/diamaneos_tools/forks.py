@@ -116,12 +116,16 @@ def resolve_release(data, path):
             value = value[key]
     except (OSError, ValueError, KeyError, TypeError):
         raise ForkError(f"cannot read the release tag from {release['file']}") from None
+    release_kind = release.get('kind', 'tag')
+    if release_kind not in ('tag', 'branch'):
+        raise ForkError(f"invalid release kind in {path}")
     if not isinstance(value, str) or not REF.match(value):
         raise ForkError(f"invalid release tag in {release['file']}")
     for fork in using:
         if fork['upstream'].get('kind') != 'tag':
             raise ForkError(f"only a tag reference can follow the release: {fork.get('id')}")
         fork['upstream']['ref'] = value
+        fork['upstream']['kind'] = release_kind
 
 
 def load(path=CONFIG):

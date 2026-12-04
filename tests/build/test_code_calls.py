@@ -262,6 +262,70 @@ class DexTests(unittest.TestCase):
             subject.dex_callers(jar(first[:len(first) - 3]), [read])
 
 
+    def test_dex_v041_container_reads_all_sections(self):
+        first = make_dex({'La/First;->run()V': [('call', 'La/Target;->hit()V')]})
+        second = make_dex({'Lb/Second;->run()V': [('call', 'La/Target;->hit()V')]})
+
+        def to_v041(raw, header_offset, container_size, extra_delta):
+            buf = bytearray(raw)
+            buf[0:8] = b'dex\n041\0'
+            # Grow header from 0x70 to 0x78 and shift all section offsets by extra_delta.
+            buf[0x70:0x70] = struct.pack('<II', container_size, header_offset)
+            struct.pack_into('<II', buf, 0x20, len(buf), 0x78)
+            for off_field in (0x3c, 0x44, 0x4c, 0x54, 0x5c, 0x64):
+                val = struct.unpack_from('<I', buf, off_field)[0]
+                if val:
+                    struct.pack_into('<I', buf, off_field, val + extra_delta)
+            s_cnt, s_off = struct.unpack_from('<II', buf, 0x38)
+            for i in range(s_cnt):
+                v = struct.unpack_from('<I', buf, s_off - header_offset + 4 * i)[0]
+                struct.pack_into('<I', buf, s_off - header_offset + 4 * i, v + extra_delta)
+            p_cnt, p_off = struct.unpack_from('<II', buf, 0x48)
+            for i in range(p_cnt):
+                v = struct.unpack_from('<I', buf, p_off - header_offset + 12 * i + 8)[0]
+                if v:
+                    struct.pack_into('<I', buf, p_off - header_offset + 12 * i + 8, v + extra_delta)
+            c_cnt, c_off = struct.unpack_from('<II', buf, 0x60)
+            for i in range(c_cnt):
+                cd = struct.unpack_from('<I', buf, c_off - header_offset + 32 * i + 24)[0]
+                if cd:
+                    struct.pack_into('<I', buf, c_off - header_offset + 32 * i + 24, cd + extra_delta)
+                    # Shift code_off inside class_data_item.
+                    at = cd - header_offset + 8
+                    # class_data_item starts at cd + extra_delta - header_offset in buf
+                    pos = cd + extra_delta - header_offset
+                    counts = []
+                    for _ in range(4):
+                        val, pos = subject._uleb(buf, pos)
+                        counts.append(val)
+                    rebuilt = bytearray(buf[cd + extra_delta - header_offset:pos])
+                    for g in (counts[2], counts[3]):
+                        for _ in range(g):
+                            step, pos = subject._uleb(buf, pos)
+                            flags, pos = subject._uleb(buf, pos)
+                            code, pos = subject._uleb(buf, pos)
+                            rebuilt += _uleb(step) + _uleb(flags) + _uleb(code + extra_delta if code else 0)
+                    buf[cd + extra_delta - header_offset:pos] = rebuilt
+            return bytes(buf)
+
+        len1 = len(first) + 8
+        len2 = len(second) + 8
+        total = len1 + len2
+        sec1 = to_v041(first, 0, total, 8)
+        sec2 = to_v041(second, len1, total, len1 + 8)
+        # Recompute sizes in case ULEB grew
+        total = len(sec1) + len(sec2)
+        sec1 = bytearray(sec1); struct.pack_into('<I', sec1, 0x20, len(sec1)); struct.pack_into('<I', sec1, 0x70, total)
+        sec2 = bytearray(sec2); struct.pack_into('<I', sec2, 0x20, len(sec2)); struct.pack_into('<II', sec2, 0x70, total, len(sec1))
+        container = bytes(sec1) + bytes(sec2)
+        archive = jar(container)
+        refs = subject.dex_references(archive, ['La/First;->run()V', 'Lb/Second;->run()V'])
+        self.assertEqual({'La/Target;->hit'}, refs['La/First;->run()V'][0])
+        self.assertEqual({'La/Target;->hit'}, refs['Lb/Second;->run()V'][0])
+        callers = subject.dex_callers(archive, ['La/Target;->hit'])
+        self.assertEqual({'La/First;->run()V', 'Lb/Second;->run()V'}, callers['La/Target;->hit'])
+
+
 class NativeTests(unittest.TestCase):
     FUNCTIONS = {
         'android::vold::PublicVolume::doMount': ['nop', ('bl', 'android::vold::PublicVolume::checkInVm'),

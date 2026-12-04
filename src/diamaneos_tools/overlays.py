@@ -529,9 +529,11 @@ def load_config(path=CONFIG):
 
 
 def pinned_release(path=ENVIRONMENT):
-    """The build environment's GrapheneOS release: tag, manifest URL and digests."""
+    """The build environment's GrapheneOS release: tag or branch, manifest URL and digests."""
     upstream = read_json(path).get('upstream', {})
-    if not TAG.match(str(upstream.get('release_tag', ''))) or not isinstance(upstream.get('manifest_url'), str):
+    has_tag = bool(TAG.match(str(upstream.get('release_tag', ''))))
+    has_branch = isinstance(upstream.get('branch'), str) and bool(upstream.get('branch'))
+    if not (has_tag or has_branch) or not isinstance(upstream.get('manifest_url'), str):
         raise OverlayCheckError('build environment has no usable upstream release')
     return upstream
 

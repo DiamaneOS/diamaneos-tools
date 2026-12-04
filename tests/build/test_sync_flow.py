@@ -146,6 +146,7 @@ class SyncFlowTests(unittest.TestCase):
                 base + 'build': str(remotes / 'build')}
         environment = json.loads((ROOT / 'config/build-environment-fp6.json').read_text())
         environment['manifest']['url'] = base + 'platform_manifest.git'
+        environment['manifest']['branch'] = 'android17'
         environment['upstream']['default_manifest_sha256'] = hashlib.sha256(upstream.encode()).hexdigest()
         environment['upstream']['repo_tool'].update(url=base + 'git-repo', release_tag='v-test',
                                                     tag_object=git(tool, 'rev-parse', 'v-test^{tag}'),
@@ -228,9 +229,9 @@ class SyncFlowTests(unittest.TestCase):
         default = self.manifest_repository / 'default.xml'
         default.write_text(default.read_text().replace('<manifest>', '<manifest>\n  <!-- edited -->'))
         git(self.manifest_repository, 'commit', '-qam', 'edit')
-        self.assertEqual(["default.xml is not GrapheneOS 2026113000's signed default.xml with one include line"],
+        self.assertEqual(["default.xml is not GrapheneOS 17-qpr2's default.xml with one include line"],
                          self.sync()['deviations'])
-        with self.assertRaisesRegex(build.BuildError, 'is not GrapheneOS 2026113000'):
+        with self.assertRaisesRegex(build.BuildError, 'is not GrapheneOS 17-qpr2'):
             self.sync(self.context(official=True))
 
     def test_a_new_branch_commit_changes_the_sync_outputs(self):

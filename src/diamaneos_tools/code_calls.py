@@ -44,15 +44,16 @@ def _uleb(data: bytes, at: int) -> tuple[int, int]:
 
 
 class Dex:
-    """One dex file: its classes, their methods and the references of each method's code."""
+    """One dex file or dex v041 container section: its classes, methods and code references."""
 
-    def __init__(self, data: bytes):
-        if data[:4] != b'dex\n' or len(data) < 0x70:
+    def __init__(self, data: bytes, offset: int = 0):
+        if data[offset:offset + 4] != b'dex\n' or len(data) < offset + 0x70:
             raise ValueError('not a dex file')
         self.data = data
+        self.offset = offset
         (self.string_count, self.string_off, self.type_count, self.type_off, self.proto_count, self.proto_off,
          self.field_count, self.field_off, self.method_count, self.method_off, self.class_count,
-         self.class_off) = struct.unpack_from('<12I', data, 0x38)
+         self.class_off) = struct.unpack_from('<12I', data, offset + 0x38)
         self._strings = {}
 
     def _u32(self, at: int) -> int:
@@ -198,12 +199,39 @@ class Dex:
             at += size
 
 
+def dex_sections(data: bytes) -> list:
+    """The Dex sections of a dex file, iterating every header in a v041 container."""
+    if data[:4] != b'dex\n' or len(data) < 0x70:
+        raise ValueError('not a dex file')
+    sections, offset = [], 0
+    while offset < len(data):
+        if data[offset:offset + 4] != b'dex\n' or data[offset + 7:offset + 8] != b'\0' or len(data) < offset + 0x70:
+            raise ValueError('not a dex file')
+        ver_bytes = data[offset + 4:offset + 7]
+        if not ver_bytes.isdigit():
+            raise ValueError('not a dex file')
+        version = int(ver_bytes)
+        file_size, header_size = struct.unpack_from('<II', data, offset + 0x20)
+        sections.append(Dex(data, offset))
+        if version >= 41 and header_size >= 0x78:
+            if len(data) < offset + 0x78:
+                raise ValueError('truncated dex file')
+            container_size, header_offset = struct.unpack_from('<II', data, offset + 0x70)
+            if (header_offset != offset or container_size != len(data)
+                    or file_size < header_size or offset + file_size > container_size):
+                raise ValueError('bad dex container header')
+            offset += file_size
+        else:
+            break
+    return sections
+
+
 def archive_dex(data: bytes) -> list:
-    """The dex files of a JAR or APK, classes.dex first."""
+    """The dex files (and v041 container sections) of a JAR or APK, classes.dex first."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         names = [n for n in archive.namelist() if re.fullmatch(r'classes[0-9]*\.dex', n)]
         names.sort(key=lambda n: int(n[7:-4] or 1))
-        return [Dex(archive.read(n)) for n in names]
+        return [dex for n in names for dex in dex_sections(archive.read(n))]
 
 
 def dex_references(data: bytes, methods: list) -> dict:

@@ -31,10 +31,18 @@ class BuildEnvironmentTests(unittest.TestCase):
         build.validate_config(self.config)
         identity = build.declared_identity(self.config, self.raw, ROOT)
         self.assertRegex(identity["declared_build_identity_sha256"], r"^[0-9a-f]{64}$")
-        self.assertEqual(
-            self.config["upstream"]["project_map_sha256"],
-            identity["project_map_sha256"],
-        )
+        if "branch" in self.config["upstream"]:
+            self.assertEqual(self.config["upstream"]["commit"], identity["manifest_commit"])
+            self.assertEqual(
+                self.config["upstream"]["default_manifest_sha256"],
+                identity["default_manifest_sha256"],
+            )
+            self.assertNotIn("manifest_tag_object", identity)
+        else:
+            self.assertEqual(
+                self.config["upstream"]["project_map_sha256"],
+                identity["project_map_sha256"],
+            )
 
     def test_own_input_files_are_named_and_hashed_and_a_pin_is_optional(self):
         self.assertTrue(all(set(item) == {"id", "repository_path"} for item in self.config["project_inputs"]))
@@ -57,8 +65,11 @@ class BuildEnvironmentTests(unittest.TestCase):
             with self.subTest(pin=name):
                 changed = copy.deepcopy(self.config)
                 pin = changed["upstream"] if name == "manifest" else changed["upstream"]["repo_tool"]
-                pin["tag_object"] = tag_object
-                pin["peeled_commit"] = peeled_commit
+                if name == "manifest" and "branch" in pin:
+                    pin["commit"] = peeled_commit
+                else:
+                    pin["tag_object"] = tag_object
+                    pin["peeled_commit"] = peeled_commit
                 changed_raw = (json.dumps(changed, sort_keys=True) + "\n").encode()
                 modified = build.declared_identity(changed, changed_raw, ROOT)
                 self.assertNotEqual(original["declared_build_identity_sha256"],
@@ -185,6 +196,8 @@ class BuildEnvironmentTests(unittest.TestCase):
 
             config = copy.deepcopy(self.config)
             upstream = config["upstream"]
+            for key in ("branch", "branch_ref", "commit"):
+                upstream.pop(key, None)
             upstream.update({
                 "release_tag": "fixture-tag",
                 "release_ref": "refs/tags/fixture-tag",
@@ -290,7 +303,7 @@ class ManifestModeTests(unittest.TestCase):
     def test_a_release_sets_the_manifest_to_its_tag(self):
         released = build.with_release(self.config, "2026102300")
         self.assertEqual("refs/tags/2026102300", released["manifest"]["branch"])
-        self.assertEqual("android17", self.config["manifest"]["branch"])
+        self.assertEqual("android17-qpr2", self.config["manifest"]["branch"])
         build.validate_config(released)
         for value in ("android17", "2026133100", "202610230", "refs/tags/2026102300", "2026102300 "):
             with self.subTest(value=value), self.assertRaisesRegex(build.BuildError, "not a release number"):
@@ -310,6 +323,7 @@ class BranchCheckoutTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.source = self.root / "source"
         self.config, _ = build.load_config(ROOT / "config" / "build-environment-fp6.json")
+        self.config["manifest"]["branch"] = "android17"
         repo_tool = self.source / ".repo" / "repo"
         fixture_repository(repo_tool, "repo", "fixture repo tool\n")
         git(repo_tool, "remote", "add", "origin", self.config["upstream"]["repo_tool"]["url"])
@@ -364,7 +378,7 @@ class BranchCheckoutTests(unittest.TestCase):
         default = (self.manifests / "default.xml").read_text()
         included = (self.manifests / "diamaneos.xml").read_text()
         cases = (
-            ("default.xml", default.replace("device/example", "device/other"), "is not GrapheneOS 2026113000's"),
+            ("default.xml", default.replace("device/example", "device/other"), "is not GrapheneOS 17-qpr2's"),
             ("default.xml", default.replace("</manifest>", '<include name="x.xml" />\n</manifest>'), "one include"),
             ("diamaneos.xml", included.replace("</manifest>", "<include name='x.xml'/></manifest>"), "may only add"),
             ("diamaneos.xml", included.replace("'device_example'", "'other'"), "removes other, which GrapheneOS"),
@@ -380,7 +394,7 @@ class BranchCheckoutTests(unittest.TestCase):
         self.declared = self.declared.replace(b"remote='diamaneos' revision=", b"remote='grapheneos' revision=")
         with self.assertRaisesRegex(build.BuildError, "repo reads another manifest .*: device/example"):
             self.verify()
-        self.assertEqual(["repo reads another manifest than GrapheneOS 2026113000 with diamaneos.xml: device/example"],
+        self.assertEqual(["repo reads another manifest than GrapheneOS 17-qpr2 with diamaneos.xml: device/example"],
                          self.verify(allow_modified=True)["deviations"])
 
     def test_clean_checkout_records_the_resolved_manifest(self):

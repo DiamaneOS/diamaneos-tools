@@ -1454,18 +1454,16 @@ def rule_zip_contains(rule, v):
 
 
 def dex_strings(dex: bytes) -> set:
-    """The string pool of one dex file."""
-    if dex[:4] != b'dex\n' or len(dex) < 0x70:
-        raise ValueError('not a dex file')
-    count, offset = struct.unpack_from('<II', dex, 0x38)
+    """The string pool of one dex file (or all sections of a dex v041 container)."""
     found = set()
     try:
-        for index in range(count):
-            at = struct.unpack_from('<I', dex, offset + 4 * index)[0]
-            while dex[at] & 0x80:  # skip the ULEB128 length
-                at += 1
-            found.add(dex[at + 1:dex.index(b'\0', at + 1)].decode('utf-8', 'replace'))
-    except IndexError:
+        for section in code_calls.dex_sections(dex):
+            for index in range(section.string_count):
+                at = struct.unpack_from('<I', dex, section.string_off + 4 * index)[0]
+                while dex[at] & 0x80:  # skip the ULEB128 length
+                    at += 1
+                found.add(dex[at + 1:dex.index(b'\0', at + 1)].decode('utf-8', 'replace'))
+    except (IndexError, struct.error):
         raise ValueError('truncated dex file') from None
     return found
 

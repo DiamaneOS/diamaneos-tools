@@ -124,22 +124,38 @@ def validate_config(config: dict) -> None:
     if not isinstance(config["scope"], str) or not config["scope"]:
         raise BuildError("environment scope is missing")
 
-    upstream_keys = {
-        "manifest_url", "release_tag", "release_ref", "tag_object",
-        "peeled_commit", "default_manifest_sha256", "project_count",
-        "project_map_sha256", "project_map_format", "allowed_signers_url",
+    common_upstream_keys = {
+        "manifest_url", "default_manifest_sha256", "project_count",
+        "project_map_format", "allowed_signers_url",
         "allowed_signers_sha256", "signer_identity", "signer_key_fingerprint",
         "repo_tool", "release_scope", "verified_on",
     }
+    tagged_upstream_keys = common_upstream_keys | {
+        "release_tag", "release_ref", "tag_object", "peeled_commit",
+        "project_map_sha256",
+    }
+    branch_upstream_keys = common_upstream_keys | {
+        "branch", "branch_ref", "commit",
+    }
     upstream = config["upstream"]
-    _require_keys(upstream, upstream_keys, "upstream")
-    if upstream["release_ref"] != "refs/tags/" + upstream["release_tag"]:
-        raise BuildError("release ref is not bound to the declared tag")
-    for field in ("tag_object", "peeled_commit"):
-        _require_sha(upstream[field], f"upstream {field}", SHA1_RE)
-    for field in ("default_manifest_sha256", "project_map_sha256",
-                  "allowed_signers_sha256"):
-        _require_sha(upstream[field], f"upstream {field}")
+    if isinstance(upstream, dict) and "branch" in upstream and "release_tag" not in upstream:
+        _require_keys(upstream, branch_upstream_keys, "upstream")
+        if not isinstance(upstream["branch"], str) or not SAFE_ID_RE.fullmatch(upstream["branch"]):
+            raise BuildError("upstream branch is invalid")
+        if upstream["branch_ref"] != "refs/heads/" + upstream["branch"]:
+            raise BuildError("branch ref is not bound to the declared branch")
+        _require_sha(upstream["commit"], "upstream commit", SHA1_RE)
+        for field in ("default_manifest_sha256", "allowed_signers_sha256"):
+            _require_sha(upstream[field], f"upstream {field}")
+    else:
+        _require_keys(upstream, tagged_upstream_keys, "upstream")
+        if upstream["release_ref"] != "refs/tags/" + upstream["release_tag"]:
+            raise BuildError("release ref is not bound to the declared tag")
+        for field in ("tag_object", "peeled_commit"):
+            _require_sha(upstream[field], f"upstream {field}", SHA1_RE)
+        for field in ("default_manifest_sha256", "project_map_sha256",
+                      "allowed_signers_sha256"):
+            _require_sha(upstream[field], f"upstream {field}")
     if (not isinstance(upstream["project_count"], int)
             or upstream["project_count"] < 1):
         raise BuildError("upstream project count is invalid")
@@ -268,18 +284,24 @@ def declared_identity(config: dict, raw: bytes, project_root: Path) -> dict:
         if "sha256" in item and observed != item["sha256"]:
             raise BuildError(f"project input hash mismatch: {item['id']}")
         input_hashes[item["id"]] = observed
+    upstream = config["upstream"]
     identity = {
         "environment_config_sha256": sha256_bytes(raw),
         "environment_id": config["environment_id"],
-        "manifest_tag_object": config["upstream"]["tag_object"],
-        "manifest_commit": config["upstream"]["peeled_commit"],
-        "repo_tool_tag_object": config["upstream"]["repo_tool"]["tag_object"],
-        "repo_tool_commit": config["upstream"]["repo_tool"]["peeled_commit"],
-        "project_map_sha256": config["upstream"]["project_map_sha256"],
+        "repo_tool_tag_object": upstream["repo_tool"]["tag_object"],
+        "repo_tool_commit": upstream["repo_tool"]["peeled_commit"],
         "project_inputs": input_hashes,
         "selected_stock_factory_sha256": config["device_inputs"][
             "selected_stock_factory_sha256"],
     }
+    if "branch" in upstream and "release_tag" not in upstream:
+        identity["manifest_branch"] = upstream["branch"]
+        identity["manifest_commit"] = upstream["commit"]
+        identity["default_manifest_sha256"] = upstream["default_manifest_sha256"]
+    else:
+        identity["manifest_tag_object"] = upstream["tag_object"]
+        identity["manifest_commit"] = upstream["peeled_commit"]
+        identity["project_map_sha256"] = upstream["project_map_sha256"]
     if "manifest" in config:
         identity["source_manifest"] = dict(config["manifest"])
     encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
@@ -881,13 +903,14 @@ def verify_upstream_base(config: dict, source: Path, declared_xml: bytes) -> Non
     ``repo manifest`` (``declared_xml``) must read exactly that composition.
     """
     upstream = config["upstream"]
-    tag = upstream["release_tag"]
+    tag = upstream.get("release_tag") or upstream["branch"]
+    kind = "signed default.xml" if "release_tag" in upstream else "default.xml"
     manifests = source / ".repo" / "manifests"
     default_xml = _manifest_file(manifests, "default.xml")
     lines = list(INCLUDE_LINE.finditer(default_xml))
     base = default_xml[:lines[0].start()] + default_xml[lines[0].end():] if len(lines) == 1 else b""
     if len(lines) != 1 or sha256_bytes(base) != upstream["default_manifest_sha256"]:
-        raise BuildError(f"default.xml is not GrapheneOS {tag}'s signed default.xml with one include line")
+        raise BuildError(f"default.xml is not GrapheneOS {tag}'s {kind} with one include line")
     name = lines[0].group(1).decode()
     try:
         root, included = ET.fromstring(base), ET.fromstring(_manifest_file(manifests, name))
@@ -1204,6 +1227,8 @@ def verify_release_manifest(config: dict, source: Path, allowed_signers: Path) -
     Returns the signed tag's ``default.xml``.
     """
     upstream = config["upstream"]
+    if "release_tag" not in upstream:
+        raise BuildError("pre-release branch upstream has no signed release tag")
 
     if sha256_file(allowed_signers) != upstream["allowed_signers_sha256"]:
         raise BuildError("allowed-signers file hash mismatch")
