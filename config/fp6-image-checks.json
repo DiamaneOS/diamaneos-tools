@@ -1015,7 +1015,22 @@
         "SYSTEM_EXT/etc/selinux/system_ext_seapp_contexts"
       ],
       "lines": [
-        "user=_app seinfo=diamaneos_callaudio isPrivApp=true name=de.diamaneos.callaudio domain=fp6_callaudio_app type=app_data_file levelFrom=all"
+        "user=_app seinfo=diamaneos_release isPrivApp=true name=de.diamaneos.callaudio domain=fp6_callaudio_app type=app_data_file levelFrom=all"
+      ]
+    },
+    {
+      "id": "mac-permissions-no-package-tag",
+      "why": "Android 17 QPR2 enables ignore_mac_permissions_package and crashes system_server if a mac_permissions.xml signer stanza carries only package tags.",
+      "type": "text",
+      "files": [
+        "SYSTEM/etc/selinux/plat_mac_permissions.xml",
+        "SYSTEM_EXT/etc/selinux/system_ext_mac_permissions.xml",
+        "PRODUCT/etc/selinux/product_mac_permissions.xml",
+        "VENDOR/etc/selinux/vendor_mac_permissions.xml",
+        "ODM/etc/selinux/odm_mac_permissions.xml"
+      ],
+      "absent": [
+        "<package"
       ]
     },
     {
