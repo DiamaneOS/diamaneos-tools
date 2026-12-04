@@ -125,7 +125,6 @@
       "lpass_cdc_va_macro_dlkm.ko",
       "lpass_cdc_wsa2_macro_dlkm.ko",
       "lpass_cdc_wsa_macro_dlkm.ko",
-      "mac80211.ko",
       "machine_dlkm.ko",
       "mbhc_dlkm.ko",
       "mdt_loader.ko",
@@ -390,7 +389,6 @@
       "lpass_cdc_va_macro_dlkm.ko",
       "lpass_cdc_wsa2_macro_dlkm.ko",
       "lpass_cdc_wsa_macro_dlkm.ko",
-      "mac80211.ko",
       "machine_dlkm.ko",
       "mbhc_dlkm.ko",
       "mdt_loader.ko",
@@ -849,7 +847,6 @@
       "qcom_pdr_msg.ko",
       "qrtr-smd.ko",
       "cfg80211.ko",
-      "mac80211.ko",
       "qca_cld3_qca6750.ko",
       "icnss2.ko",
       "cnss_plat_ipc_qmi_svc.ko",
@@ -1045,7 +1042,6 @@
       "qcom_pdr_msg.ko",
       "qrtr-smd.ko",
       "cfg80211.ko",
-      "mac80211.ko",
       "qca_cld3_qca6750.ko",
       "icnss2.ko",
       "cnss_plat_ipc_qmi_svc.ko",
@@ -1192,6 +1188,12 @@
         "rfcomm.ko"
       ],
       "reason": "In-kernel Bluetooth stack: Android's Bluetooth runs through the stock HCI HAL and btpower, which needs only rfkill. The RFCOMM kernel thread is denied its socket bind."
+    },
+    {
+      "modules": [
+        "mac80211.ko"
+      ],
+      "reason": "Soft-MAC 802.11 stack: the FP6 Wi-Fi driver qca_cld3_qca6750 is full-MAC and needs only cfg80211, and no shipped module imports mac80211. Hotspot, Wi-Fi Direct and NAN run in the driver and firmware."
     },
     {
       "modules": [
