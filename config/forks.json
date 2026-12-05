@@ -3,8 +3,7 @@
   "policy": "Every upstream DiamaneOS builds from. forks: repositories DiamaneOS forks and patches. sources: pinned upstream inputs that are not forked. own_projects: DiamaneOS repositories with no upstream. docs/SOURCES.md (Upstream tracking) explains the fields, the checks and how an update is adopted.",
   "release": {
     "file": "config/build-environment-fp6.json",
-    "pointer": "/upstream/branch",
-    "kind": "branch"
+    "pointer": "/upstream/release_tag"
   },
   "forks": [
     {
@@ -13,7 +12,7 @@
       "path": "packages/modules/Connectivity",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Connectivity module with DiamaneOS changes. Rebase with each GrapheneOS release tag.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_Connectivity",
         "ref": "@release",
@@ -165,7 +164,7 @@
       "path": "frameworks/opt/telephony",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS telephony framework. Rebase with each GrapheneOS release tag.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_frameworks_opt_telephony",
         "ref": "@release",
@@ -196,7 +195,7 @@
       "path": "build/make",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS build system with one change: when the release tools rebuild boot, init_boot and recovery from target files, the device's zero OS version and patch level stay in the image headers, as the Make rules write them.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_build",
         "ref": "@release",
@@ -212,7 +211,7 @@
       "path": "frameworks/native",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS frameworks/native with one change: a custom sensor whose HAL names no permission keeps the Sensors permission (OTHER_SENSORS), so a vendor-specific sensor such as the FP6's colour sensor cannot be read with the Sensors permission off.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_frameworks_native",
         "ref": "@release",
@@ -228,7 +227,7 @@
       "path": "frameworks/base",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS framework. The fork for DiamaneOS framework changes and the Tally interface.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_frameworks_base",
         "ref": "@release",
@@ -244,7 +243,7 @@
       "path": "hardware/interfaces",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS hardware interfaces with readonly USB data-policy monitoring for FunctionFS pullup.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_hardware_interfaces",
         "ref": "@release",
@@ -278,7 +277,7 @@
       "path": "packages/modules/Bluetooth",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Bluetooth module with scoped, buffered Bloom-filter metric streams; rebase with each GrapheneOS release tag.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_Bluetooth",
         "ref": "@release",
@@ -294,7 +293,7 @@
       "path": "frameworks/libs/systemui",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS SystemUI libraries. The fork for monet's hooks of the DiamaneOS palette style and the icon loader's Tally icon styles. The palette style and the token library live in vendor_diamaneos.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_frameworks_libs_systemui",
         "ref": "@release",
@@ -310,7 +309,7 @@
       "path": "packages/apps/ThemePicker",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Wallpaper & style. The fork for previews that match the applied palette.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_ThemePicker",
         "ref": "@release",
@@ -326,7 +325,7 @@
       "path": "packages/apps/GmsCompat",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS sandboxed Google Play compatibility layer. Its crash notice reports to the DiamaneOS issue tracker instead of GrapheneOS's, and the usage guide link is named as GrapheneOS's.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_GmsCompat",
         "ref": "@release",
@@ -342,7 +341,7 @@
       "path": "frameworks/av",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS media framework. DiamaneOS media and codec changes.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_frameworks_av",
         "ref": "@release",
@@ -358,7 +357,7 @@
       "path": "packages/apps/DocumentsUI",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Files app. DiamaneOS changes.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_DocumentsUI",
         "ref": "@release",
@@ -374,7 +373,7 @@
       "path": "packages/modules/NetworkStack",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS NetworkStack. Connectivity checks use the DiamaneOS servers.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_NetworkStack",
         "ref": "@release",
@@ -390,7 +389,7 @@
       "path": "packages/modules/DnsResolver",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS DNS resolver. Its DNS-over-TLS and HTTPS checks use the DiamaneOS zone.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_DnsResolver",
         "ref": "@release",
@@ -406,7 +405,7 @@
       "path": "system/vold",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS vold. Adopts the microSD card as encrypted ext4, checked before every mount.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_system_vold",
         "ref": "@release",
@@ -422,7 +421,7 @@
       "path": "external/hardened_malloc",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS hardened_malloc with one change: both slab quarantine lengths are 2 instead of 1, for a phone without memory tagging.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/hardened_malloc",
         "ref": "@release",
@@ -438,7 +437,7 @@
       "path": "packages/apps/Dialer",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Phone app. DiamaneOS adds the SIM choice on a long press of a call button and names itself in the call recording notice.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Dialer",
         "ref": "@release",
@@ -454,7 +453,7 @@
       "path": "packages/apps/Contacts",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Contacts. DiamaneOS adds Choose SIM for this call to a phone number's menu.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Contacts",
         "ref": "@release",
@@ -470,7 +469,7 @@
       "path": "packages/apps/Gallery2",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Gallery, kept for its crop screen. DiamaneOS makes that screen use only a source and an output the calling app has granted it.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Gallery2",
         "ref": "@release",
@@ -486,7 +485,7 @@
       "path": "packages/modules/Wifi",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Wi-Fi module. Keeps the factory MAC address and scanned networks out of the Wi-Fi log, and lets radio observers read the primary Wi-Fi network.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_Wifi",
         "ref": "@release",
@@ -502,7 +501,7 @@
       "path": "packages/modules/Permission",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Permission module. Our Auditor gets the hibernation exemption GrapheneOS gives its own. Rebase with each GrapheneOS release tag.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_Permission",
         "ref": "@release",
@@ -548,7 +547,7 @@
       "path": "packages/modules/Virtualization",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Virtualization module, the base of the protected VM changes: decoder and filesystem VMs, the guest kernel, the VM memory pool, a pvmfw fix and a seccomp filter for the VM manager. Rebase with each GrapheneOS release tag.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_modules_Virtualization",
         "ref": "@release",
@@ -621,7 +620,7 @@
       "path": "packages/apps/SetupWizard2",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Setup Wizard with a step opening the shared download-server setting. Follow the revision selected by the GrapheneOS release manifest.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_SetupWizard2",
         "ref": "@release",
@@ -652,7 +651,7 @@
       "path": "packages/apps/NetworkLocation",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS network location and geocoder app. Offers no GrapheneOS geocoding server and identifies to OpenStreetMap's Nominatim as DiamaneOS.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_NetworkLocation",
         "ref": "@release",
@@ -668,7 +667,7 @@
       "path": "packages/apps/LogViewer",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Log Viewer. The Report button opens the DiamaneOS issue tracker instead of GrapheneOS's.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_LogViewer",
         "ref": "@release",
@@ -684,7 +683,7 @@
       "path": "packages/apps/Updater",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS System Updater, included only in official builds. Asks the DiamaneOS update server, offers no security preview channel, backs off retries and refuses updates on builds that trust public test keys.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Updater",
         "ref": "@release",
@@ -700,7 +699,7 @@
       "path": "packages/apps/WallpaperPicker2",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS wallpaper picker. The fork for colour previews that follow the contrast setting.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_WallpaperPicker2",
         "ref": "@release",
@@ -716,7 +715,7 @@
       "path": "packages/apps/Launcher3",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS launcher. The fork for the Tally Home, All apps and Recents.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Launcher3",
         "ref": "@release",
@@ -732,7 +731,7 @@
       "path": "packages/apps/Settings",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Settings. The fork for the Tally search placement, state lamps and hierarchy.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_Settings",
         "ref": "@release",
@@ -748,7 +747,7 @@
       "path": "packages/apps/SettingsIntelligence",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Settings search. The fork for the Tally search slot.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_SettingsIntelligence",
         "ref": "@release",
@@ -764,7 +763,7 @@
       "path": "packages/apps/DeskClock",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Clock with the LineageOS Material 3 UI (source lineage-deskclock). Keep GrapheneOS e16191c4 and 9cde4084.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_DeskClock",
         "ref": "@release",
@@ -780,7 +779,7 @@
       "path": "packages/apps/ExactCalculator",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS Calculator with LineageOS's keys and theme (source lineage-calculator).",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_ExactCalculator",
         "ref": "@release",
@@ -826,7 +825,7 @@
       "path": "bootable/recovery",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS recovery. The fork for the DiamaneOS recovery and fastbootd titles.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_bootable_recovery",
         "ref": "@release",
@@ -842,7 +841,7 @@
       "path": "packages/inputmethods/LatinIME",
       "branch": "android17-qpr2",
       "follow_note": "GrapheneOS keyboard. The fork for DiamaneOS privacy fixes.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_inputmethods_LatinIME",
         "ref": "@release",
@@ -859,7 +858,7 @@
       "workspace": "kernel",
       "branch": "android17-qpr2",
       "follow_note": "Hardened 6.18 common kernel at the release tag, or a later head of branch 17 when it carries a fix the release needs.",
-      "reviewed": "2026113000",
+      "reviewed": "2026120400",
       "upstream": {
         "url": "https://github.com/GrapheneOS/kernel_common-6.18",
         "ref": "@release",
@@ -1113,17 +1112,17 @@
   "sources": [
     {
       "id": "grapheneos-platform",
-      "description": "GrapheneOS pre-release platform branch head the Android build is based on.",
-      "reviewed": "681cd347fcecd3e115f8b10ed7566746eb181f4b",
+      "description": "GrapheneOS platform release the Android build is based on (authenticated tag).",
+      "reviewed": "2026120400",
       "url": "https://github.com/GrapheneOS/platform_manifest.git",
       "follow": {
-        "kind": "branch",
-        "ref": "17-qpr2"
+        "kind": "tags",
+        "pattern": "^([0-9]{10})$"
       },
       "pin": {
         "repository": "tools",
         "file": "config/build-environment-fp6.json",
-        "pointer": "/upstream/commit"
+        "pointer": "/upstream/release_tag"
       }
     },
     {

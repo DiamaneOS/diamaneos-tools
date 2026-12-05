@@ -1,18 +1,20 @@
 {
   "schema_version": 1,
   "environment_id": "fp6-android17-diamaneos-manifest",
-  "scope": "FP6 line built from the DiamaneOS manifest on its android17-qpr2 branch: every project at the revision that branch selects, with the published FP6 kernel prebuilts. The manifest is based on the pre-release GrapheneOS 17-qpr2 branch head recorded in upstream, which also pins the repo tool. Vendor inputs are authenticated.",
+  "scope": "FP6 line built from the DiamaneOS manifest on its android17-qpr2 branch: every project at the revision that branch selects, with the published FP6 kernel prebuilts. The manifest is based on the GrapheneOS release recorded in upstream, which also pins the repo tool. Vendor inputs are authenticated.",
   "manifest": {
     "url": "https://github.com/DiamaneOS/platform_manifest.git",
     "branch": "android17-qpr2"
   },
   "upstream": {
     "manifest_url": "https://github.com/GrapheneOS/platform_manifest.git",
-    "branch": "17-qpr2",
-    "branch_ref": "refs/heads/17-qpr2",
-    "commit": "681cd347fcecd3e115f8b10ed7566746eb181f4b",
-    "default_manifest_sha256": "19d76c48aa62ca1c4636ab5b1fd21095fa697ff876f55d9ae2001871c40f685a",
+    "release_tag": "2026120400",
+    "release_ref": "refs/tags/2026120400",
+    "tag_object": "0ee88ae1721f6dafb9616945ac552207330aabb3",
+    "peeled_commit": "5f99eeb90946212f767fedb3be4cd975f79a2cfa",
+    "default_manifest_sha256": "4122af8c43d3a7d471ef9c1d8745dd4c474b7abc60d606bad2448f9b28c6fbd9",
     "project_count": 1061,
+    "project_map_sha256": "622d45941dc17c70a065b3bb986fbb9311cce1889fc6a035817f6c85ef30ea25",
     "project_map_format": "UTF-8 lines sorted bytewise: path TAB name TAB remote TAB 40-lowercase-hex-revision LF; missing path uses name and missing remote uses manifest default remote",
     "allowed_signers_url": "https://grapheneos.org/allowed_signers",
     "allowed_signers_sha256": "344f59c6f058699e63fea68e35953b341c14e3bf1fbc1256f6baa84aa2aca1d0",
@@ -25,8 +27,8 @@
       "peeled_commit": "83eb32ef8758d5f89bdc7237b7513e40cadd1409",
       "verification": "repo-launcher-gpg-required"
     },
-    "release_scope": "pre-release branch head (17-qpr2, android-17.0.0_r2), untagged",
-    "verified_on": "2026-12-03"
+    "release_scope": "stable, explicitly listed for emulator, generic and other targets",
+    "verified_on": "2026-12-05"
   },
   "host": {
     "architecture": "x86_64",
