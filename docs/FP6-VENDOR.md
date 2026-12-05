@@ -174,18 +174,24 @@ installed. The date must appear exactly once and be no later than the package's 
 
 ## Fairphone Camera
 
-Fairphone's camera app (`com.fps.camera`) is not in the image. The App Store installs it. The app
-uses the stock camera libraries and algorithm service of the build, so the APK that fits a build is
-the one its stock release ships.
+Fairphone's camera app (`com.fps.camera`) is not in the image. The App Store installs it.
+
+The app uses the stock camera libraries and algorithm service of the build. The APK that fits a
+build is the one its stock release ships, or an earlier one that works with those files.
 
 - The recipe pins that APK (`/system/priv-app/FPCamera/FPCamera.apk` in the stock image) by size and
   SHA-256 under `catalog_apps`. Extraction and generation check it. It is never installed.
 - Generation writes `de.diamaneos.fairphone_camera.app.xml` to `/vendor/etc/permissions`. It declares
   the feature `de.diamaneos.fairphone_camera.apk_` followed by the first 16 hex digits of the APK's
   SHA-256.
+- The row's `also_offered` lists earlier stock APKs (SHA-256, version code, stock release) that work
+  with this release's files. Generation declares their features too, so a catalog version stays
+  offered after a stock move.
+- Android does not install a lower version over a higher one. An earlier APK with a higher version
+  code than the new release's stays listed until a newer one replaces it.
 - A catalog version of the app lists the feature of its own APK. The App Store offers a version only
   on a build that declares every feature the version lists.
-- `build verify` requires exactly one such feature: the one of the pinned APK
+- `build verify` requires exactly these features: the pinned APK's and those of `also_offered`
   (`fpcamera-app-apk-feature`).
 
 **Moving to another stock release** includes the app:
@@ -195,7 +201,8 @@ the one its stock release ships.
 2. Test the app on a phone with the new build, also when the APK is the same: photo, video, 60 fps
    video, portrait, night and HDR, and no network access for the app.
 3. The same APK keeps its feature and needs no new catalog version. Another APK gets its own catalog
-   version, published with that OS release.
+   version, published with that OS release. Each earlier APK still in the catalog goes under
+   `also_offered` once it passed the same test on the new build.
 
 ## Open data stack
 

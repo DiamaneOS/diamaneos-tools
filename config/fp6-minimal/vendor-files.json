@@ -18810,7 +18810,14 @@
     {
       "input": "system/system/priv-app/FPCamera/FPCamera.apk",
       "sha256": "ae8ebfd8191c2946e51e74d0bc8c592db82e45e6130ad95426977f98343fb0a2",
-      "bytes": 152974508
+      "bytes": 152974508,
+      "also_offered": [
+        {
+          "sha256": "3b271af8fac2df22f7b1a011b29a8db7a8c50bb9eba10f0786171d46a88a8556",
+          "version_code": 801000114,
+          "stock_build": "FP6.QREL.16.115.0"
+        }
+      ]
     }
   ]
 }

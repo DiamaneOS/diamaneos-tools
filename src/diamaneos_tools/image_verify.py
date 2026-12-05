@@ -1390,9 +1390,10 @@ def rule_component_override(rule, v):
 
 
 def rule_catalog_app_feature(rule, v):
-    """The image declares exactly one system feature whose name starts with the rule's prefix, in
-    the rule's file. The name is the prefix and the start of the SHA-256 of the stock app the
-    tools pin for the build's stock release (catalog_apps in vendor-files.json).
+    """The image declares exactly the system features whose names start with the rule's prefix
+    that the tools pin, all in the rule's file: the prefix and the start of the SHA-256 of the
+    stock app of the build's stock release (catalog_apps in vendor-files.json), and of each earlier
+    APK its row lists under also_offered.
 
     A catalog version of that app lists the feature of its own APK, so it never reaches a build
     whose stock files belong to another APK. SystemConfig reads features from the top level of
@@ -1403,10 +1404,11 @@ def rule_catalog_app_feature(rule, v):
     build = v.record.get('stock_build')
     if not build or recipe.get('stock_build') != build:
         return False, f'the tools pin the stock files of {recipe.get("stock_build")}, the build record names {build}'
-    feature = vendor_product.catalog_app_feature(recipe, rule['app'], rule['prefix'])
-    if feature is None:
+    features = vendor_product.catalog_app_features(recipe, rule['app'], rule['prefix'])
+    if features is None:
         return False, 'the selected-file recipe does not pin ' + rule['app']
-    want = [(feature, rule['file'])]
+    feature = features[0]
+    want = sorted((name, rule['file']) for name in features)
     found = []
     for partition in ALLOWLIST_PARTITIONS:
         for sub in ('etc/sysconfig/', 'etc/permissions/'):
@@ -1423,8 +1425,9 @@ def rule_catalog_app_feature(rule, v):
                         found.append((declared if entry.tag == 'feature' else 'unavailable ' + declared, name))
     if sorted(found) != want:
         listed = ', '.join(f'{declared} in {name}' for declared, name in sorted(found)) or 'no such feature'
-        return False, f'declares {listed} (want exactly {feature} in {rule["file"]}, for the app of {build})'
-    return True, f'{feature} for the app of {build}'
+        return False, f'declares {listed} (want exactly {", ".join(features)} in {rule["file"]}, for the app of {build})'
+    also = f', also {", ".join(features[1:])}' if features[1:] else ''
+    return True, f'{feature} for the app of {build}{also}'
 
 
 def rule_zip_contains(rule, v):

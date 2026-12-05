@@ -1645,7 +1645,8 @@ class RuleTests(unittest.TestCase):
         stock = json.loads((ROOT / 'config/build-environment-fp6.json').read_text())['device_inputs']['selected_stock_build']
         self.assertEqual(stock, recipe['stock_build'])
         name = 'de.diamaneos.fairphone_camera.apk_ae8ebfd8191c2946'
-        generated = vendor_product.camera_apk_feature_file(vendor_product.camera_apk_feature(recipe))
+        earlier = 'de.diamaneos.fairphone_camera.apk_3b271af8fac2df22'
+        generated = vendor_product.camera_apk_feature_file(vendor_product.camera_apk_features(recipe))
         generic = 'VENDOR/etc/permissions/de.diamaneos.fairphone_camera.xml'
         # The device's own feature is not an APK feature, and a comment declares nothing.
         good = {rule['file']: generated,
@@ -1656,7 +1657,7 @@ class RuleTests(unittest.TestCase):
 
         def check(members, build=stock):
             return subject.rule_catalog_app_feature(rule, self.harness(members, record={'stock_build': build}))
-        passed = (True, name + ' for the app of ' + stock)
+        passed = (True, name + ' for the app of ' + stock + ', also ' + earlier)
         self.assertEqual(passed, check(good))
         self.assertEqual(passed, subject.RULES[rule['type']](rule, self.harness(good, record={'stock_build': stock})))
         other = generated.replace(b'ae8ebfd8191c2946', b'0123456789abcdef')
@@ -1666,6 +1667,10 @@ class RuleTests(unittest.TestCase):
                 ({rule['file']: None}, 'declares no such feature'),
                 # The feature of another APK than the one the stock release ships.
                 ({rule['file']: other}, 'declares de.diamaneos.fairphone_camera.apk_0123456789abcdef in ' + rule['file']),
+                # The earlier APK the tools list is missing, or one they do not list is declared.
+                ({rule['file']: vendor_product.camera_apk_feature_file([name])}, 'want exactly ' + name + ', ' + earlier),
+                ({rule['file']: generated.replace(b'3b271af8fac2df22', b'fedcba9876543210')},
+                 'apk_fedcba9876543210 in ' + rule['file']),
                 # Two APKs at once, in any folder SystemConfig reads.
                 ({'ODM/etc/sysconfig/camera.xml': other.replace(b'permissions>', b'config>')},
                  'apk_0123456789abcdef in ODM/etc/sysconfig/camera.xml'),
@@ -1697,11 +1702,11 @@ class RuleTests(unittest.TestCase):
         with pin(moved):
             ok, detail = check(good, 'FP6.QREL.16.120.0')
             self.assertFalse(ok)
-            self.assertIn('want exactly de.diamaneos.fairphone_camera.apk_0123456789abcdef in ' + rule['file'], detail)
+            self.assertIn('want exactly de.diamaneos.fairphone_camera.apk_0123456789abcdef, ' + earlier + ' in ' + rule['file'], detail)
             self.assertTrue(check({**good, rule['file']: other}, 'FP6.QREL.16.120.0')[0])
         # A new stock release that ships the same APK keeps the feature.
         with pin(dict(recipe, stock_build='FP6.QREL.16.120.0')):
-            self.assertEqual((True, name + ' for the app of FP6.QREL.16.120.0'), check(good, 'FP6.QREL.16.120.0'))
+            self.assertEqual((True, name + ' for the app of FP6.QREL.16.120.0, also ' + earlier), check(good, 'FP6.QREL.16.120.0'))
         with pin({key: value for key, value in recipe.items() if key != 'catalog_apps'}):
             self.assertEqual((False, 'the selected-file recipe does not pin ' + rule['app']), check(good))
         with pin(dict(recipe, catalog_apps=[row, row])), self.assertRaises(ValueError):
