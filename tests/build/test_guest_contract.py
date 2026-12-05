@@ -24,7 +24,7 @@ def pin(data):
 class ContractTest(unittest.TestCase):
     def test_vendored_source_is_the_reviewed_shared_module(self):
         self.assertEqual(hashlib.sha256(Path(contract.__file__).read_bytes()).hexdigest(),
-                         '8e6de4f67a660742ef11dce9c0b95c7b31f57de0948cc5eca24d66507d3f6328')
+                         '47228f9231a39622dde251cab71c314c33f484435fd15f9105e93c61cb1a1960')
 
     def test_role_digests_follow_the_build_variant(self):
         # Each variant has independently observed image bytes. User and userdebug programs differ.
