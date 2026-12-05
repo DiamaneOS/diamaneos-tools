@@ -2,19 +2,29 @@
 import ast
 import hashlib
 import sys
+import tempfile
 from pathlib import Path
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 from diamaneos_tools import guest_vm_contract as contract
 from tests.build.test_image_verify import newc, rsa_test_key, signed_avb_image
 
+DECODER = newc('dev', 'dev/console', 'proc', 'init')
+FSVM = newc('bin', 'dev', 'mnt', 'proc', 'sys', 'init', 'bin/fsck.exfat', 'bin/fsck_msdos', 'bin/mkfs.exfat',
+            'bin/newfs_msdos')
+
+
+def pin(data):
+    return len(data), hashlib.sha256(data).hexdigest()
+
 
 class ContractTest(unittest.TestCase):
     def test_vendored_source_is_the_reviewed_shared_module(self):
         self.assertEqual(hashlib.sha256(Path(contract.__file__).read_bytes()).hexdigest(),
-                         'f855b0ee9800be582b9d8fadc1a32f9f4df8511cd289e946aee29c3096cb3999')
+                         '8e6de4f67a660742ef11dce9c0b95c7b31f57de0948cc5eca24d66507d3f6328')
 
     def test_role_digests_follow_the_build_variant(self):
         # Each variant has independently observed image bytes. User and userdebug programs differ.
@@ -53,3 +63,62 @@ class ContractTest(unittest.TestCase):
                 break
         else:
             self.fail('fixture needs a noncanonical encoding that fits the signature field')
+
+
+class BuildGateTest(unittest.TestCase):
+    """The virt APEX build compares each initramfs with the hand-written pin of its variant."""
+
+    def setUp(self):
+        pins = {'decoder_vm': pin(DECODER), 'fsvm': pin(FSVM)}
+        for name, value in [('ROLE_DIGESTS', dict(pins)), ('ROLE_DIGESTS_USERDEBUG', dict(pins))]:
+            patch = mock.patch.object(contract, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_check(self, variant, decoder, fsvm):
+        with tempfile.TemporaryDirectory() as folder:
+            inputs = Path(folder, 'in')
+            out = Path(folder, 'out')
+            inputs.mkdir()
+            out.mkdir()
+            (inputs / 'decoder').write_bytes(decoder)
+            (inputs / 'fsvm').write_bytes(fsvm)
+            try:
+                contract.main(['check', '--variant', variant, '--decoder-vm', str(inputs / 'decoder'),
+                               '--fsvm', str(inputs / 'fsvm'), '--out-dir', str(out)])
+                message = ''
+            except SystemExit as stop:
+                message = str(stop.code)
+            return message, {path.name: path.read_bytes() for path in out.iterdir()}
+
+    def test_pinned_images_pass_unchanged(self):
+        for variant in ('user', 'userdebug'):
+            message, written = self.run_check(variant, DECODER, FSVM)
+            self.assertEqual(message, '')
+            self.assertEqual(written, {'decoder_vm_initrd.img': DECODER, 'fsvm_initrd.img': FSVM})
+
+    def test_changed_image_fails_with_the_pin_to_renew(self):
+        changed = DECODER.replace(b'\x7fELFfixture', b'\x7fELFfixturf')
+        contract.ROLE_DIGESTS_USERDEBUG['fsvm'] = (1, '00' * 32)
+        message, written = self.run_check('userdebug', changed, FSVM)
+        self.assertEqual(written, {})
+        size, digest = pin(changed)
+        self.assertIn(f'decoder_vm: built {size} bytes, SHA-256 {digest}', message)
+        self.assertIn('fsvm: built', message)
+        self.assertIn('  packages/modules/Virtualization/build/apex/guest_vm_contract.py\n', message)
+        block = message[message.index('ROLE_DIGESTS_USERDEBUG = {'):]
+        self.assertEqual(ast.literal_eval(block.split(' = ', 1)[1]), {'decoder_vm': pin(changed), 'fsvm': pin(FSVM)})
+
+    def test_variants_check_their_own_pins(self):
+        contract.ROLE_DIGESTS_USERDEBUG['decoder_vm'] = (1, '00' * 32)
+        self.assertEqual(self.run_check('user', DECODER, FSVM)[0], '')
+        self.assertIn('\nROLE_DIGESTS_USERDEBUG = {', self.run_check('userdebug', DECODER, FSVM)[0])
+        contract.ROLE_DIGESTS['fsvm'] = (1, '00' * 32)
+        self.assertIn('The eng protected guest', self.run_check('eng', DECODER, FSVM)[0])
+        self.assertIn('\nROLE_DIGESTS = {', self.run_check('eng', DECODER, FSVM)[0])
+
+    def test_structural_change_is_never_offered_as_a_renewal(self):
+        message, written = self.run_check('user', newc('dev', 'dev/console', 'proc', 'init', 'extra'), FSVM)
+        self.assertEqual(written, {})
+        self.assertIn('not the decoder_vm initramfs', message)
+        self.assertNotIn('ROLE_DIGESTS', message)

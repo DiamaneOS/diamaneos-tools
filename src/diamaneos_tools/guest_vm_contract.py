@@ -1,9 +1,10 @@
 # Copyright (C) 2026 DiamaneOS
-"""Protected guest contract, shared by the signer and diamaneos-tools.
+"""Protected guest contract, shared by the signer, the virt APEX build and diamaneos-tools.
 
 The tools copy is vendored byte for byte from Virtualization build/apex.
-Role digests below identify the build outputs of the 2026-11-28 folded sources, per variant. The compiled
-signer replaces them with digests derived directly from its Soong producers.
+Role digests below are pinned by hand per variant, so every change to what pvmfw boots is a reviewed act. The virt
+APEX build checks each initramfs against them (check, genrule guest_vm_initrds_pinned) and diamaneos-tools checks
+the packaged images again. The compiled signer uses digests derived directly from its Soong producers (emit).
 No digest from the input APEX is trusted as the role identity.
 """
 import argparse
@@ -12,6 +13,7 @@ import hashlib
 import io
 import re
 import struct
+import sys
 from pathlib import Path
 
 AVB_FOOTER, AVB_HEADER = b'AVBf', b'AVB0'
@@ -138,6 +140,38 @@ ROLE_DIGESTS_USERDEBUG = {
 def role_digests(variant):
     """The role digests of a build variant: userdebug's own, user's for every other variant."""
     return ROLE_DIGESTS_USERDEBUG if variant == 'userdebug' else ROLE_DIGESTS
+
+
+def pin_report(variant, images):
+    """The build gate: each role's initramfs (images maps role to bytes) against the variant's hand-renewed pin.
+    '' when all match, otherwise what differs and the pin block to review and paste. Raises ValueError when an
+    image breaks the structural contract, which no renewal may paper over."""
+    pins = role_digests(variant)
+    name = 'ROLE_DIGESTS_USERDEBUG' if pins is ROLE_DIGESTS_USERDEBUG else 'ROLE_DIGESTS'
+    built, changed = {}, []
+    for role in [role for role in FILES if role in images]:
+        data = images[role]
+        built[role] = (len(data), hashlib.sha256(data).hexdigest())
+        problem = initrd_problem(role, data, {role: built[role]})
+        if problem:
+            raise ValueError(f'{role}: {problem}')
+        if built[role] != pins[role]:
+            changed.append(f'  {role}: built {built[role][0]} bytes, SHA-256 {built[role][1]}\n'
+                           f'  {" " * len(role)}  pinned {pins[role][0]} bytes, SHA-256 {pins[role][1]}')
+    if not changed:
+        return ''
+    block = '\n'.join(f'    {role!r}: {built[role]!r},' for role in built)
+    return '\n'.join([
+        f'The {variant} protected guest initramfs no longer matches its hand-renewed pin.', *changed,
+        'pvmfw boots these bytes, so the pin changes only by hand after a review of the change. If it is intended,',
+        'put the block below into both byte for byte copies of the contract:',
+        '  packages/modules/Virtualization/build/apex/guest_vm_contract.py',
+        '  diamaneos-tools src/diamaneos_tools/guest_vm_contract.py',
+        'then renew that file\'s digest in sign_virt_apex_guest_test.py and tests/build/test_guest_contract.py.',
+        'The other variant\'s pins come from a build of that variant.',
+        f'{name} = {{', block, '}'])
+
+
 DESCRIPTORS = ('boot', 'initrd_normal', 'initrd_debug')
 MAX_INITRD_BYTES = 64 << 20
 
@@ -214,12 +248,7 @@ def descriptor_problems(meta, kernel, initrd):
             if not hash_descriptor_matches(desc, content[name])]
 
 
-def emit_build_digests():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--decoder-vm', required=True)
-    parser.add_argument('--fsvm', required=True)
-    parser.add_argument('--out', required=True)
-    args = parser.parse_args()
+def emit_build_digests(args):
     values = {}
     for role, filename in [('decoder_vm', args.decoder_vm), ('fsvm', args.fsvm)]:
         data = Path(filename).read_bytes()
@@ -232,5 +261,33 @@ def emit_build_digests():
     Path(args.out).write_text('# Generated from independent Soong initramfs outputs.\nROLE_DIGESTS = ' + repr(values) + '\n')
 
 
+def check_build_pins(args):
+    """Copy each initramfs to the output folder only when it matches its pin, writing the bytes that were checked."""
+    images = {'decoder_vm': Path(args.decoder_vm).read_bytes(), 'fsvm': Path(args.fsvm).read_bytes()}
+    try:
+        report = pin_report(args.variant, images)
+    except ValueError as error:
+        sys.exit(f'guest_vm_contract: {error}')
+    if report:
+        sys.exit(report)
+    for role, filename in [('decoder_vm', 'decoder_vm_initrd.img'), ('fsvm', 'fsvm_initrd.img')]:
+        Path(args.out_dir, filename).write_bytes(images[role])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest='command', required=True)
+    emit = commands.add_parser('emit', help='write the built role digests for the signer')
+    emit.add_argument('--out', required=True)
+    check = commands.add_parser('check', help='fail unless each initramfs matches the variant\'s pinned digest')
+    check.add_argument('--variant', required=True)
+    check.add_argument('--out-dir', required=True)
+    for command in (emit, check):
+        command.add_argument('--decoder-vm', required=True)
+        command.add_argument('--fsvm', required=True)
+    args = parser.parse_args(argv)
+    (emit_build_digests if args.command == 'emit' else check_build_pins)(args)
+
+
 if __name__ == '__main__':
-    emit_build_digests()
+    main()
