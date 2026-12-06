@@ -104,8 +104,9 @@ class ReleaseKeyTests(unittest.TestCase):
                     '-out', directory / (role + '.x509.pem'))
         openssl('pkey', '-in', directory / 'avb.pem', '-pubout', '-out', self.root / (name + '-avb.pub.pem'))
         (directory / 'avb_pkmd.bin').write_bytes(avb_pkmd(self.root / (name + '-avb.pub.pem')))
-        subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', directory / 'id_ed25519'],
-                       check=True, capture_output=True)
+        for kind, bits, name in (('ecdsa', '521', 'id_ecdsa'), ('ed25519', '256', 'id_ed25519')):
+            subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', kind, '-b', bits, '-N', '', '-f', directory / name],
+                           check=True, capture_output=True)
         return directory
 
     def aosp(self):
@@ -117,7 +118,8 @@ class ReleaseKeyTests(unittest.TestCase):
 
     def test_release_keys_pass(self):
         self.assertEqual([], release.key_problems(self.pins['certificates'], self.pins['avb_pkmd_sha256']))
-        self.assertEqual([], release.factory_problems([self.pins['factory_signer']], 'diamaneos'))
+        signers = [self.pins['factory_signer'], *self.pins['previous_factory_signers']]
+        self.assertEqual([], release.factory_problems(signers[:1], signers, 'diamaneos'))
         self.assertEqual([], release.policy_problems(self.policy))
 
     def test_throwaway_keys_fail_loudly(self):
@@ -126,12 +128,15 @@ class ReleaseKeyTests(unittest.TestCase):
         self.assertEqual(['avb'], release.key_problems(avb_pkmd_sha256=sha((directory / 'avb_pkmd.bin').read_bytes())))
         with self.assertRaisesRegex(inputs.SigningError, 'not the DiamaneOS release keys: bluetooth, .*shared'):
             release.refuse(release.key_dir_problems(directory))
-        public = ' '.join((directory / 'id_ed25519.pub').read_text().split()[:2])
-        signer = self.pins['factory_signer']
-        for lines, identity in ((['diamaneos ' + public], 'diamaneos'), ([signer], 'other'),
-                                ([signer, 'diamaneos ' + public], 'diamaneos')):
-            with self.subTest(lines=lines, identity=identity):
-                self.assertEqual(['factory'], release.factory_problems(lines, identity))
+        public = ' '.join((directory / 'id_ecdsa.pub').read_text().split()[:2])
+        signers = [self.pins['factory_signer'], *self.pins['previous_factory_signers']]
+        for lines, earlier, identity in (
+                (['diamaneos ' + public], ['diamaneos ' + public, *signers[1:]], 'diamaneos'),
+                (signers[:1], signers, 'other'),
+                (signers[:1], [*signers, 'diamaneos ' + public], 'diamaneos'),
+                ([*signers[:1], 'diamaneos ' + public], [*signers, 'diamaneos ' + public], 'diamaneos')):
+            with self.subTest(lines=lines, earlier=earlier, identity=identity):
+                self.assertEqual(['factory'], release.factory_problems(lines, earlier, identity))
         policy = copy.deepcopy(self.policy)
         next(r for r in policy['presigned_packages'] if r['metadata_name'] == 'AppStore.apk')['certificate_sha256'] = [
             release.pem_digests((directory / 'releasekey.x509.pem').read_bytes())[0]]
@@ -204,6 +209,44 @@ class ReleaseKeyTests(unittest.TestCase):
             throwaway_catalog = self.target_files(certificate, 'RWT' + 'A' * 53)
             self.assertEqual(['PRODUCT/priv-app/AppStore/AppStore.apk catalog key'], self.problems(throwaway_catalog))
 
+    def test_factory_key_must_be_p521_and_the_earlier_key_ed25519(self):
+        directory = self.throwaway()
+        target = self.root / 'unsigned-target-files.zip'
+        with zipfile.ZipFile(target, 'w'):
+            pass
+        policy = dict(self.policy, presigned_apexes=[])
+        current = ' '.join((directory / 'id_ecdsa.pub').read_text().split()[:2])
+        previous = ' '.join((directory / 'id_ed25519.pub').read_text().split()[:2])
+        files = keys.inventory_files(directory, 'builder', target, policy)
+        self.assertEqual((b'builder ' + current.encode() + b'\n',
+                          b'builder ' + current.encode() + b'\nbuilder ' + previous.encode() + b'\n'),
+                         (files['factory.allowed_signers'], files['factory.earlier.allowed_signers']))
+        # Without an earlier key the second file holds the current key alone.
+        (directory / 'id_ed25519.pub').rename(self.root / 'id_ed25519.pub')
+        files = keys.inventory_files(directory, 'builder', target, policy)
+        self.assertEqual(files['factory.allowed_signers'], files['factory.earlier.allowed_signers'])
+        subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', 'ecdsa', '-b', '384', '-N', '', '-f', self.root / 'p384'],
+                       check=True, capture_output=True)
+        p384 = (self.root / 'p384.pub').read_text().split()[1]
+        ed25519 = previous.split()[1]
+        for name, text, message in (
+                ('id_ecdsa.pub', 'ecdsa-sha2-nistp384 ' + p384, 'id_ecdsa.pub is not an ecdsa-sha2-nistp521 public key'),
+                ('id_ecdsa.pub', 'ecdsa-sha2-nistp521 ' + p384, 'id_ecdsa.pub is not an ecdsa-sha2-nistp521 public key'),
+                ('id_ecdsa.pub', 'ecdsa-sha2-nistp521 ' + ed25519, 'id_ecdsa.pub is not an ecdsa-sha2-nistp521 public key'),
+                ('id_ecdsa.pub', 'ecdsa-sha2-nistp521 AAAA!', 'id_ecdsa.pub is not an ecdsa-sha2-nistp521 public key'),
+                ('id_ed25519.pub', 'ssh-ed25519 ' + current.split()[1], 'id_ed25519.pub is not an ssh-ed25519 public key'),
+                ('id_ecdsa.pub', None, 'id_ecdsa.pub is missing')):
+            with self.subTest(name=name, text=text):
+                broken = self.root / 'broken'
+                shutil.rmtree(broken, ignore_errors=True)
+                shutil.copytree(directory, broken)
+                if text is None:
+                    (broken / name).unlink()
+                else:
+                    (broken / name).write_text(text + ' comment\n')
+                with self.assertRaisesRegex(inputs.SigningError, message):
+                    keys.inventory_files(broken, 'builder', target, policy)
+
     def test_inventory_of_own_keys_is_public_and_never_the_release_inventory(self):
         directory = self.throwaway()
         payload = b'presigned payload key fixture'
@@ -230,6 +273,12 @@ class ReleaseKeyTests(unittest.TestCase):
                          openssl('pkey', '-pubin', '-in', output / 'avb.pub.pem', '-outform', 'DER'))
         authority, identity = native.factory_authority(output / 'inventory.json', self.policy)
         self.assertEqual(('factory.allowed_signers', 'builder'), (authority.name, identity))
+        current = 'builder ' + ' '.join((directory / 'id_ecdsa.pub').read_text().split()[:2]) + '\n'
+        previous = 'builder ' + ' '.join((directory / 'id_ed25519.pub').read_text().split()[:2]) + '\n'
+        self.assertEqual(current, authority.read_text())
+        earlier, _identity = native.factory_authority(output / 'inventory.json', self.policy, earlier=True)
+        self.assertEqual(('factory.earlier.allowed_signers', current + previous),
+                         (earlier.name, earlier.read_text()))
         with self.assertRaisesRegex(inputs.SigningError, 'release keys: bluetooth, .*, shared, avb, factory$'):
             native.factory_authority(output / 'inventory.json', self.policy, release=True)
         (directory / 'avb_pkmd.bin').write_bytes((directory / 'avb.pem').read_bytes())
@@ -285,13 +334,17 @@ class PublicKeysReleaseTests(unittest.TestCase):
             else:
                 openssl('req', '-new', '-x509', '-sha256', '-key', key, '-subj', '/CN=DiamaneOS/', '-days', '1',
                         '-out', cls.trust / (role + '.x509.pem'))
-        subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', cls.root / 'factory'],
-                       check=True, capture_output=True)
-        cls.signer = 'diamaneos ' + ' '.join((cls.root / 'factory.pub').read_text().split()[:2])
+        for kind, bits, name in (('ecdsa', '521', 'factory'), ('ed25519', '256', 'previous')):
+            subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', kind, '-b', bits, '-N', '', '-f', cls.root / name],
+                           check=True, capture_output=True)
+        cls.signer, cls.previous = ('diamaneos ' + ' '.join((cls.root / (name + '.pub')).read_text().split()[:2])
+                                    for name in ('factory', 'previous'))
         (cls.trust / 'factory.allowed_signers').write_text(cls.signer + '\n')
+        (cls.trust / 'factory.earlier.allowed_signers').write_text(cls.signer + '\n' + cls.previous + '\n')
         cls.inventory = {'schema_version': 2, 'certificate_roles': {r: r + '.x509.pem' for r in ROLES},
                          'avb_public_key': 'avb.pub.pem',
-                         'factory': {'allowed_signers': 'factory.allowed_signers', 'identity': 'diamaneos'}}
+                         'factory': {'allowed_signers': 'factory.allowed_signers', 'identity': 'diamaneos',
+                                     'earlier_allowed_signers': 'factory.earlier.allowed_signers'}}
         cls.path = cls.trust / 'inventory.json'
         cls.path.write_text(json.dumps(cls.inventory))
 
@@ -305,17 +358,20 @@ class PublicKeysReleaseTests(unittest.TestCase):
         value['avb_pkmd_sha256'] = sha(avb_pkmd(self.trust / 'avb.pub.pem'))
         value['avb_public_key_sha256'] = sha(openssl('pkey', '-pubin', '-in', self.trust / 'avb.pub.pem', '-outform', 'DER'))
         value['factory_signer'] = self.signer
+        value['previous_factory_signers'] = [self.previous]
         return value
 
     def test_throwaway_inventory_loads_for_own_keys_and_is_refused_for_a_release(self):
         self.load(production=True)
         with self.assertRaisesRegex(inputs.SigningError, 'release keys: bluetooth, .*, shared, avb, factory$'):
             self.load(production=True, release=True)
-        pinned = self.pinned()
-        pinned['factory_signer'] = release.pins()['factory_signer']
-        with mock.patch.object(release, 'pins', return_value=pinned), \
-                self.assertRaisesRegex(inputs.SigningError, 'not the DiamaneOS release keys: factory$'):
-            self.load(production=True, release=True)
+        for change in ({'factory_signer': release.pins()['factory_signer']}, {'previous_factory_signers': []},
+                       {'previous_factory_signers': [self.previous, release.pins()['factory_signer']]}):
+            pinned = self.pinned()
+            pinned.update(change)
+            with self.subTest(change=change), mock.patch.object(release, 'pins', return_value=pinned), \
+                    self.assertRaisesRegex(inputs.SigningError, 'not the DiamaneOS release keys: factory$'):
+                self.load(production=True, release=True)
         pinned = self.pinned()
         pinned['certificates']['platform'] = release.pins()['certificates']['platform']
         with mock.patch.object(release, 'pins', return_value=pinned), \

@@ -156,21 +156,30 @@ def ota_partition_comparison(expected, applied, *, canonical_payload=False):
                 'matched_prefix_size': common_size if first is None else first, 'samples': samples}
 
 
-def factory_authority(path, policy, *, release=False):
+def factory_authority(path, policy, *, release=False, earlier=False):
+    """The allowed_signers file and identity that signatures are checked with.
+
+    New signatures need the current factory key, a P-521 key, alone. Signing results of earlier
+    releases are checked with a file that also lists the factory keys before it."""
     inventory = load_json(path)
     public_inventory_fields(inventory)
     factory = inventory['factory']
-    fields(factory, {'allowed_signers', 'identity'})
-    authority = safe_file(Path(path).resolve().parent, factory['allowed_signers'])
-    require(authority.stat().st_size <= 1024 * 1024, 'Public key input exceeds its bounds')
-    allowed = authority.read_text().splitlines()
-    require(policy['factory_algorithm'] == 'Ed25519' and allowed
-            and all(len(line.split()) == 3 and line.split()[0] == factory['identity']
-                    and line.split()[1] in {'ssh-ed25519', 'sk-ssh-ed25519@openssh.com'} for line in allowed),
-            'Factory authority must be an explicit Ed25519 signer')
+    fields(factory, {'allowed_signers', 'identity', 'earlier_allowed_signers'})
+    root = Path(path).resolve().parent
+    files = [safe_file(root, factory[name]) for name in ('allowed_signers', 'earlier_allowed_signers')]
+    require(all(file.stat().st_size <= 1024 * 1024 for file in files), 'Public key input exceeds its bounds')
+    current, listed = (file.read_text().splitlines() for file in files)
+    signer = lambda line, kinds: (len(line.split()) == 3 and line.split()[0] == factory['identity']
+                                  and line.split()[1] in kinds)
+    require(policy['factory_algorithm'] == 'ECDSA-P521' and len(current) == 1
+            and signer(current[0], {'ecdsa-sha2-nistp521'}),
+            'Factory authority must be one explicit P-521 signer')
+    require(listed[:1] == current and len(set(listed)) == len(listed)
+            and all(signer(line, {'ecdsa-sha2-nistp521', 'ssh-ed25519'}) for line in listed),
+            'The earlier factory signers must follow the current one, each once')
     if release:
-        signing_release.refuse(signing_release.inventory_problems(Path(path).resolve().parent, inventory, allowed))
-    return authority, factory['identity']
+        signing_release.refuse(signing_release.inventory_problems(root, inventory, current, listed))
+    return files[1 if earlier else 0], factory['identity']
 
 
 def host_ssh_signature(path, signature, allowed_signers, identity, namespace, scratch):

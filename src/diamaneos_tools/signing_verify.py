@@ -69,9 +69,10 @@ def metadata_inputs(args):
         inventory = load_json(frozen.keys)
         public_inventory_fields(inventory)
         require(isinstance(inventory['certificate_roles'], dict), 'Malformed public certificate inventory')
-        fields(inventory['factory'], {'allowed_signers', 'identity'})
+        fields(inventory['factory'], {'allowed_signers', 'identity', 'earlier_allowed_signers'})
         expected_root = args.keys.resolve().parent
-        material = [*inventory['certificate_roles'].values(), inventory['avb_public_key'], inventory['factory']['allowed_signers']]
+        material = [*inventory['certificate_roles'].values(), inventory['avb_public_key'],
+                    inventory['factory']['allowed_signers'], inventory['factory']['earlier_allowed_signers']]
         material += list(inventory.get('presigned_apex_payload_keys', {}).values())
         publication_root = (args.artifact_root.resolve() if args.command == 'verify' else
                             args.output.resolve().parent if args.command == 'factory' else None)
@@ -520,11 +521,13 @@ def execute(args):
     mode = selected_mode(args)
     if args.command == 'prepare':
         authority, identity = factory_authority(args.keys, policy, release=mode == 'release')
-        before.update(input_hashes((authority,)))
+        # Earlier releases may carry the signature of a factory key before the current one.
+        earlier, _identity = factory_authority(args.keys, policy, release=mode == 'release', earlier=True)
+        before.update(input_hashes((authority, earlier)))
         host_ssh_signature(args.verification_report, args.verification_signature,
                            authority, identity, policy['verification_namespace'], args.scratch)
         for result, signature in zip(args.previous_result, args.previous_signature):
-            host_ssh_signature(result, signature, authority, identity, policy['result_namespace'], args.scratch)
+            host_ssh_signature(result, signature, earlier, identity, policy['result_namespace'], args.scratch)
         recheck_hashes(before)
         recheck_stamps(args.metadata_stamps)
         provenance = verified_build(args.build_record, args.verification_report, args.target_files,

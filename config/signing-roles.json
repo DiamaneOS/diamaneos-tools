@@ -29,7 +29,7 @@
   "apex_container_role": "releasekey",
   "apex_payload_role": "avb",
   "avb_algorithm": "SHA256_RSA4096",
-  "factory_algorithm": "Ed25519",
+  "factory_algorithm": "ECDSA-P521",
   "factory_namespace": "factory images",
   "record_namespace": "diamaneos-release-record",
   "verification_namespace": "diamaneos-build-verification",

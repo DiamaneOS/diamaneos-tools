@@ -468,8 +468,8 @@ class BranchCheckoutTests(unittest.TestCase):
     def test_signing_keys_in_the_source_root_are_no_input(self):
         keys = self.source / "keys" / "FP6"
         keys.mkdir(parents=True)
-        for name in ("releasekey.pk8", "releasekey.x509.pem", "avb.pem", "avb_pkmd.bin", "id_ed25519",
-                     "id_ed25519.pub"):
+        for name in ("releasekey.pk8", "releasekey.x509.pem", "avb.pem", "avb_pkmd.bin", "id_ecdsa",
+                     "id_ecdsa.pub", "id_ed25519", "id_ed25519.pub"):
             (keys / name).write_bytes(b"key")
         self.assertEqual(([], None), tuple(self.verify(allow_modified=True)[k]
                                            for k in ("deviations", "deviations_sha256")))

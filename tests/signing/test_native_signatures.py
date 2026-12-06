@@ -60,12 +60,14 @@ class NativeSignatureTests(unittest.TestCase):
                 cls.tools.openssl(['pkcs8', '-topk8', '-nocrypt', '-in', key, '-outform', 'DER',
                                    '-out', cls.private / (role + '.pk8')])
                 (cls.private / (role + '.pk8')).chmod(0o600)
-        for name in ('factory', 'wrong-factory'):
-            inputs.command(['/usr/bin/ssh-keygen', '-t', 'ed25519', '-N', '', '-f', cls.private / name], env=cls.tools.env)
-        (cls.keys_dir / 'factory.allowed_signers').write_text('fixture ' +
-                    ' '.join((cls.private / 'factory.pub').read_text().split()[:2]) + '\n')
+        for name, kind, bits in (('factory', 'ecdsa', '521'), ('wrong-factory', 'ecdsa', '521'), ('earlier', 'ed25519', '256')):
+            inputs.command(['/usr/bin/ssh-keygen', '-t', kind, '-b', bits, '-N', '', '-f', cls.private / name], env=cls.tools.env)
+        line = lambda name: 'fixture ' + ' '.join((cls.private / (name + '.pub')).read_text().split()[:2]) + '\n'
+        (cls.keys_dir / 'factory.allowed_signers').write_text(line('factory'))
+        (cls.keys_dir / 'factory.earlier.allowed_signers').write_text(line('factory') + line('earlier'))
         cls.inventory = {'schema_version': 2, 'certificate_roles': {r: r + '.x509.pem' for r in sorted(inputs.CERT_ROLES)},
-                         'avb_public_key': 'avb.pub.pem', 'factory': {'allowed_signers': 'factory.allowed_signers', 'identity': 'fixture'}}
+                         'avb_public_key': 'avb.pub.pem', 'factory': {'allowed_signers': 'factory.allowed_signers', 'identity': 'fixture',
+                                                                      'earlier_allowed_signers': 'factory.earlier.allowed_signers'}}
         cls.inventory_path = cls.keys_dir / 'inventory.json'; cls.inventory_path.write_text(json.dumps(cls.inventory))
         cls.keys = native.PublicKeys(cls.inventory_path, cls.tools, production=False)
         manifest = cls.root / 'AndroidManifest.xml'

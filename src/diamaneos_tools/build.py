@@ -531,7 +531,7 @@ def _source_relative_path(value) -> bool:
 # build does not, so a build that is not official takes them as no source input while the directory
 # holds only key files.
 SIGNING_KEYS = "keys"
-KEY_FILE = re.compile(r"[A-Za-z0-9_.-]+\.(?:pk8|pem|bin|pub)|id_ed25519")
+KEY_FILE = re.compile(r"[A-Za-z0-9_.-]+\.(?:pk8|pem|bin|pub)|id_ed25519|id_ecdsa")
 
 
 def _holds_only_keys(directory: Path) -> bool:

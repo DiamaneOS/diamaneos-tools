@@ -470,10 +470,12 @@ class FactoryBootstrapTests(FactoryInputs, unittest.TestCase):
         self.plan['plan_sha256'] = si.canonical_sha256({k: v for k, v in self.plan.items() if k != 'plan_sha256'})
         plan = self.root / 'plan.json'; plan.write_bytes(factory.encoded(self.plan))
         inventory = {'schema_version': 2, 'certificate_roles': {r: r + '.x509.pem' for r in si.CERT_ROLES},
-                     'avb_public_key': 'avb.pub', 'factory': {'allowed_signers': 'allowed', 'identity': 'fixture'}}
+                     'avb_public_key': 'avb.pub', 'factory': {'allowed_signers': 'allowed', 'identity': 'fixture',
+                                                              'earlier_allowed_signers': 'earlier'}}
         (self.public / 'inventory.json').write_bytes(factory.encoded(inventory))
         for name in inventory['certificate_roles'].values(): (self.public / name).write_bytes(b'public certificate fixture')
-        (self.public / 'allowed').write_text('fixture ssh-ed25519 AAAA\n')
+        (self.public / 'allowed').write_text('fixture ecdsa-sha2-nistp521 AAAA\n')
+        (self.public / 'earlier').write_text('fixture ecdsa-sha2-nistp521 AAAA\nfixture ssh-ed25519 AAAA\n')
         for name in ['verify.json', 'verify.sig', 'SHA256SUMS', 'otatools.zip']:
             (self.original / name).write_bytes(b'untrusted incoming fixture')
         return ['factory', '--plan', str(plan), '--build-record', str(self.record_path),

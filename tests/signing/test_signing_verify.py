@@ -219,15 +219,18 @@ class SigningInputsTests(TemporaryInputs, unittest.TestCase):
         self.fixture()
         authority = self.root / 'authority'
         authority.mkdir()
-        identity = authority / 'disposable'
-        native.command(['/usr/bin/ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', identity],
-                       env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
-        public = ' '.join(identity.with_suffix('.pub').read_text().split()[:2])
+        identity, self.earlier = authority / 'disposable', authority / 'earlier'
+        for kind, bits, key in (('ecdsa', '521', identity), ('ed25519', '256', self.earlier)):
+            native.command(['/usr/bin/ssh-keygen', '-q', '-t', kind, '-b', bits, '-N', '', '-f', key],
+                           env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
+        public, earlier = (' '.join(key.with_suffix('.pub').read_text().split()[:2]) for key in (identity, self.earlier))
         (authority / 'allowed').write_text('fixture ' + public + '\n')
+        (authority / 'earlier.allowed').write_text('fixture ' + public + '\nfixture ' + earlier + '\n')
         inventory = authority / 'inventory.json'
         inventory.write_text(json.dumps({'schema_version': 2,
             'certificate_roles': {role: role + '.x509.pem' for role in inputs.CERT_ROLES},
-            'avb_public_key': 'avb.pem', 'factory': {'allowed_signers': 'allowed', 'identity': 'fixture'}}))
+            'avb_public_key': 'avb.pem', 'factory': {'allowed_signers': 'allowed', 'identity': 'fixture',
+                                                     'earlier_allowed_signers': 'earlier.allowed'}}))
         for name in [*(role + '.x509.pem' for role in inputs.CERT_ROLES), 'avb.pem']:
             (authority / name).write_bytes(b'public material fixture')
         signature = self.root / 'verify.sig'
@@ -367,11 +370,22 @@ class SigningInputsTests(TemporaryInputs, unittest.TestCase):
                  patch('sys.stderr', new=io.StringIO()) as error:
                 self.assertEqual(2, api.main(arguments + previous))
                 self.assertIn(message, error.getvalue()); verified.assert_not_called()
-        # Three good pairs pass every signature and reach the build checks.
+        # Three good pairs pass every signature and reach the build checks, one of them by the earlier
+        # factory key, which signed releases before the current one.
+        earlier = self.previous_pairs(self.earlier, 1, name='earlier')
         with patch.object(api, 'verified_build', side_effect=inputs.SigningError('reached')) as verified, \
              patch('sys.stderr', new=io.StringIO()) as error:
-            self.assertEqual(2, api.main(arguments + three))
+            self.assertEqual(2, api.main(arguments + three[:4] + earlier))
         verified.assert_called_once(); self.assertIn('reached', error.getvalue())
+        # A new verification report needs the current key: the earlier one no longer signs anything new.
+        (self.root / 'verify.json.sig').unlink()
+        native.command(['/usr/bin/ssh-keygen', '-Y', 'sign', '-f', self.earlier,
+                        '-n', self.policy['verification_namespace'], self.root / 'verify.json'],
+                       env={'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C'})
+        signature.write_bytes((self.root / 'verify.json.sig').read_bytes())
+        with patch.object(api, 'verified_build') as verified, patch('sys.stderr', new=io.StringIO()) as error:
+            self.assertEqual(2, api.main(arguments + three[:4]))
+        self.assertIn('Native tool failed', error.getvalue()); verified.assert_not_called()
 
     def test_snapshot_refuses_symlinks_hardlinks_oversize_and_descriptor_swap(self):
         source, destination = self.root / 'source.txt', self.root / 'snapshot.txt'

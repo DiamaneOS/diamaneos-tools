@@ -2,8 +2,9 @@
 
 config/release-keys.json pins the public half of each release key: certificates by the
 SHA-256 of their DER form, the AVB key as avb_pkmd.bin and as its public key DER, the
-attestation release-list signer as its public key DER, and the factory signer as its
-allowed_signers line. A release run compares every key it uses or
+attestation release-list signer as its public key DER, the factory signer as its
+allowed_signers line, and the factory keys before it, which signed earlier releases, as theirs.
+A release run compares every key it uses or
 finds with these pins and names each one that differs.
 """
 from __future__ import annotations
@@ -29,13 +30,15 @@ MAX_MEMBER = 256 * 1024 ** 2
 def pins() -> dict:
     value = load_json(PINS)
     fields(value, {'schema_version', 'certificates', 'avb_pkmd_sha256', 'avb_public_key_sha256',
-                   'release_list_signer_sha256', 'factory_signer', 'apps', 'catalog'})
+                   'release_list_signer_sha256', 'factory_signer', 'previous_factory_signers', 'apps', 'catalog'})
     require(value['schema_version'] == 1 and isinstance(value['certificates'], dict)
             and set(value['certificates']) == CERT_ROLES and isinstance(value['apps'], dict) and value['apps']
             and all(isinstance(d, str) and SHA256.fullmatch(d) for d in
                     [*value['certificates'].values(), value['avb_pkmd_sha256'], value['avb_public_key_sha256'],
                      value['release_list_signer_sha256'], *value['apps'].values()])
-            and isinstance(value['factory_signer'], str) and len(value['factory_signer'].split()) == 3
+            and isinstance(value['previous_factory_signers'], list)
+            and all(isinstance(line, str) and len(line.split()) == 3
+                    for line in [value['factory_signer'], *value['previous_factory_signers']])
             and isinstance(value['catalog'], dict) and set(value['catalog']) == {'apk', 'key'}
             and value['catalog']['apk'] in value['apps']
             and re.fullmatch(r'[A-Za-z0-9+/]{56}', str(value['catalog']['key'])), 'Invalid release key pins')
@@ -67,7 +70,7 @@ def key_problems(certificates=None, avb_pkmd_sha256=None) -> list:
     return problems
 
 
-def inventory_problems(root, inventory, allowed_lines) -> list:
+def inventory_problems(root, inventory, allowed_lines, earlier_lines) -> list:
     """Every key of a public inventory that is not a release key, from its public files alone."""
     require(isinstance(inventory.get('certificate_roles'), dict), 'Malformed public certificate inventory')
     def read(name):
@@ -82,14 +85,16 @@ def inventory_problems(root, inventory, allowed_lines) -> list:
     problems = key_problems(certificates=certificates)
     if pem_digests(read(inventory['avb_public_key']), PUBLIC_KEY) != [pins()['avb_public_key_sha256']]:
         problems.append('avb')
-    return problems + factory_problems(allowed_lines, inventory['factory']['identity'])
+    return problems + factory_problems(allowed_lines, earlier_lines, inventory['factory']['identity'])
 
 
-def factory_problems(allowed_lines, identity) -> list:
-    """The factory signer: exactly the pinned identity and Ed25519 key."""
-    signer = pins()['factory_signer']
-    lines = [' '.join(line.split()) for line in allowed_lines]
-    return [] if lines == [signer] and identity == signer.split()[0] else ['factory']
+def factory_problems(allowed_lines, earlier_lines, identity) -> list:
+    """The factory signer: exactly the pinned identity and P-521 key, then the pinned earlier keys."""
+    value = pins()
+    signer = value['factory_signer']
+    normal = lambda lines: [' '.join(line.split()) for line in lines]
+    return ([] if normal(allowed_lines) == [signer] and normal(earlier_lines) == [signer, *value['previous_factory_signers']]
+            and identity == signer.split()[0] else ['factory'])
 
 
 def list_signer_problems(public_key_der: bytes) -> list:

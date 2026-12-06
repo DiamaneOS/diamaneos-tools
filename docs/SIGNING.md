@@ -65,13 +65,33 @@ do
 done
 openssl genrsa 4096 | openssl pkcs8 -topk8 -scrypt -out avb.pem
 ../../external/avb/avbtool.py extract_public_key --key avb.pem --output avb_pkmd.bin
-ssh-keygen -t ed25519 -f id_ed25519
+ssh-keygen -t ecdsa -b 521 -f id_ecdsa
 cd ../..
 ```
 
+**A key directory made with an Ed25519 factory key** keeps `id_ed25519` and gets an `id_ecdsa` P-521
+key beside it, which signs everything new. The Ed25519 key signs the new `allowed_signers` file with
+both keys, as the rotation proof:
+
+```sh
+cd keys/FP6
+ssh-keygen -t ecdsa -b 521 -f id_ecdsa
+{ echo "$CN $(cut -d' ' -f1,2 id_ecdsa.pub)"; echo "$CN $(cut -d' ' -f1,2 id_ed25519.pub)"; } > allowed_signers
+ssh-keygen -Y sign -n "factory images" -f id_ed25519 allowed_signers
+mv allowed_signers.sig allowed_signers.ed25519.sig
+cd ../..
+```
+
+Publish `allowed_signers` and `allowed_signers.ed25519.sig` together.
+
+- The Ed25519 key stays in the published file until a release signed with the P-521 key reaches the
+  Stable channel. After that it only proves the rotation.
+- The inventory keeps it while a release it signed is the base of an incremental.
+
 **Prepare the public inputs.** `signing inventory` writes the public key inventory from the
-certificates, `avb_pkmd.bin` and `id_ed25519.pub`. It reads no private key. It takes the payload key
-of each presigned APEX from the target-files, only when its hash matches the signing policy.
+certificates, `avb_pkmd.bin`, `id_ecdsa.pub` and any `id_ed25519.pub`. It reads no private key. It
+takes the payload key of each presigned APEX from the target-files, only when its hash matches the
+signing policy.
 
 `SOURCE` is the source root. `TRUST`, `OTATOOLS`, `SCRATCH`, `PLAN`, `SIGNED_TARGET_FILES` and
 `PUBLICATION` are paths of your choice outside the source tree.
@@ -81,7 +101,7 @@ IMAGES=~/diamaneos-build/images/<build_id>
 VERIFY_REPORT=$IMAGES.verify.json
 tools/diamaneos/bin/diamaneos signing inventory --key-dir keys/FP6 --identity "$CN" \
   --target-files "$IMAGES/target-files.zip" --output "$TRUST"
-ssh-keygen -Y sign -n diamaneos-build-verification -f keys/FP6/id_ed25519 "$VERIFY_REPORT"
+ssh-keygen -Y sign -n diamaneos-build-verification -f keys/FP6/id_ecdsa "$VERIFY_REPORT"
 VERIFY_REPORT_SIGNATURE=$VERIFY_REPORT.sig
 unzip -q "$IMAGES/otatools.zip" -d "$OTATOOLS"
 KEY_DIR=$(mktemp -d /dev/shm/keys.XXXXXXXXXX)
@@ -93,7 +113,7 @@ cp keys/FP6/* "$KEY_DIR" && script/decrypt-keys "$KEY_DIR"
 ZIP and remove the decrypted keys:
 
 ```sh
-ssh-keygen -Y sign -n "factory images" -f keys/FP6/id_ed25519 "$PUBLICATION/FP6-factory.zip"
+ssh-keygen -Y sign -n "factory images" -f keys/FP6/id_ecdsa "$PUBLICATION/FP6-factory.zip"
 rm -rf "$KEY_DIR"
 ```
 
@@ -373,15 +393,21 @@ roles and the presigned packages. Unknown roles and unreviewed presigned package
 | Android certificates | RSA-4096, SHA-256 X.509, subject `/CN=DiamaneOS/` for releases |
 | APEX payloads and AVB | `SHA256_RSA4096` |
 | OTA package, payload and metadata | `releasekey` |
-| Factory archive | Ed25519 SSH key, namespace `factory images` |
-| Release record | SSH key, namespace `diamaneos-release-record` |
-| Build verification report | SSH key, namespace `diamaneos-build-verification` |
-| Previous signing result | SSH key, namespace `diamaneos-signing-result` |
+| Factory archive | ECDSA P-521 SSH key, namespace `factory images` |
+| Release record | the same key, namespace `diamaneos-release-record` |
+| Build verification report | the same key, namespace `diamaneos-build-verification` |
+| Previous signing result | the same key or the Ed25519 key before it, namespace `diamaneos-signing-result` |
 | Attestation release list | ECDSA P-256 key, SHA-256 |
 
 **The public inventory** (schema version 2) maps every certificate role to an external certificate,
-names the AVB public key, and gives the factory signer's `allowed_signers` and SSH identity. File
-names are relative to the inventory. Private key material is refused.
+names the AVB public key, and gives the factory signer's SSH identity and two `allowed_signers`
+files. File names are relative to the inventory. Private key material is refused.
+
+- `allowed_signers` holds the P-521 key alone, for everything signed in this run.
+- `earlier_allowed_signers` adds the earlier factory keys after it, for the signing results of
+  earlier releases.
+- A release run takes both only as `config/release-keys.json` pins them, in `factory_signer` and
+  `previous_factory_signers`.
 
 **Presigned APEXes.** `presigned_apexes` in the policy binds each stock APEX that keeps its own
 signature to its exact path, hash, container signer and payload key hash.
