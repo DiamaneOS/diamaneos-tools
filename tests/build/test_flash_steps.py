@@ -107,7 +107,8 @@ class FlashStepTests(unittest.TestCase):
                                   'fastboot flashing get_unlock_ability', 'fastboot flashing lock_critical',
                                   'fastboot flashing get_unlock_ability', 'fastboot flashing lock'], commands[-6:])
                 self.assertLess(commands.index('fastboot flash userdata userdata.img'), len(commands) - 6)
-                self.assertIn('Hold Volume down while it restarts', text)
+                self.assertIn('comes back to the bootloader by itself', text)
+                self.assertNotIn('Hold Volume down', text)
                 self.assertIn('Continue only if it reports 1. Otherwise stop.', text)
                 self.assertIn('install its AVB key and lock the', text)
                 self.assertNotIn('public test keys', text)

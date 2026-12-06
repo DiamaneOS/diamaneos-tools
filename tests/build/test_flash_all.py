@@ -29,6 +29,10 @@ class FlashAllRelockTest(unittest.TestCase):
                 self.assertLess(text.index('get_unlock_ability reports 1'),
                                 text.index('run fastboot flashing lock_critical and confirm on the phone'))
                 self.assertIn('Then run fastboot flashing lock and confirm on the phone', text)
+                # The request in misc.img brings the phone back to the bootloader: no keys to hold.
+                self.assertIn('comes back to the bootloader by itself', text)
+                self.assertIn('If Android starts after lock_critical instead, do not lock', text)
+                self.assertNotIn('Hold Volume down', text)
                 # The script never locks or erases: the user locks after it, before Android starts.
                 commands = [line for line in text.splitlines() if line.startswith('fastboot ')]
                 self.assertFalse([c for c in commands if ' flashing ' in c or c.startswith('fastboot erase')])
@@ -66,7 +70,33 @@ class FlashAllRelockTest(unittest.TestCase):
                           'fastboot reboot || exit /b 1'], branch[branch.index(':unlocked') + 1:][:3])
         for text in scripts.values():
             self.assertIn('which anyone can download', text)
-            self.assertNotIn(';', flash_all.TEST_KEY_LOCK + flash_all.ASK + flash_all.NOT_CONFIRMED)
+            self.assertNotIn(';', flash_all.TEST_KEY_LOCK + flash_all.ASK + flash_all.NOT_CONFIRMED
+                             + flash_all.TEST_KEY_ROLLBACK + flash_all.TEST_KEY_UNLOCKABLE + flash_all.LOCK)
+            # The script names reset-rollback but never runs it.
+            self.assertNotIn('\nfastboot oem', text)
+
+    def test_a_test_build_says_reset_rollback_before_it_writes(self):
+        test = record(signing='public-test-keys', never_lock=True, avb_custom_key={'file': 'avb_pkmd.bin'})
+        scripts = flash_all.scripts(test)
+        lines = scripts[flash_all.SH].splitlines()
+        rollback = lines.index(f'echo "{flash_all.TEST_KEY_ROLLBACK}"')
+        self.assertLess(lines.index(f'echo "{flash_all.TEST_KEY_LOCK}"'), rollback)
+        self.assertLess(rollback, next(i for i, line in enumerate(lines) if line.startswith('read -r answer')))
+        self.assertLess(rollback, next(i for i, line in enumerate(lines) if line.startswith('fastboot flash ')))
+        self.assertEqual(1, scripts[flash_all.SH].count('reset-rollback'))
+        lines = scripts[flash_all.BAT].split('\r\n')
+        confirm = lines[lines.index(':confirm'):]
+        self.assertLess(confirm.index(f'echo {flash_all.TEST_KEY_ROLLBACK}'),
+                        next(i for i, line in enumerate(confirm) if line.startswith('set /p')))
+        self.assertEqual(1, scripts[flash_all.BAT].count('reset-rollback'))
+
+    def test_the_lock_anyway_hint_shows_only_without_lock(self):
+        test = record(signing='public-test-keys', never_lock=True, avb_custom_key={'file': 'avb_pkmd.bin'})
+        scripts = flash_all.scripts(test)
+        self.assertIn(f'[ "$lock" = yes ] || echo "{flash_all.LOCK_ANYWAY}"', scripts[flash_all.SH].splitlines())
+        self.assertNotIn(f'echo "{flash_all.LOCK_ANYWAY}"', scripts[flash_all.SH].splitlines())
+        self.assertIn(f'if not "%lock%"=="yes" echo {flash_all.LOCK_ANYWAY}', scripts[flash_all.BAT].split('\r\n'))
+        self.assertNotIn(f'echo {flash_all.LOCK_ANYWAY}', scripts[flash_all.BAT].split('\r\n'))
 
 
 class FlashAllProductTest(unittest.TestCase):

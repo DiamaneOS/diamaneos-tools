@@ -30,12 +30,14 @@ CHECKS = (('product', '{product}',
           ('unlocked', 'yes', 'The bootloader is locked. Unlock it as {guide} describes, then start again.'))
 # Printed again when the script ends, because the lock is the user's next step. It
 # follows the stock relock order, which leaves no boot between the two locks, and
-# checks before each lock that the phone can be unlocked again.
+# checks before each lock that the phone can be unlocked again. The request misc.img
+# carries brings the phone back to the bootloader after the lock_critical wipe. A set
+# made before that request existed starts Android there instead, hence the fallback.
 LOCK = ('To lock, first check that fastboot flashing get_unlock_ability reports 1, or stop there. Then run fastboot '
-        'flashing lock_critical and confirm on the phone. It wipes the phone and restarts. Hold Volume down while it '
-        'restarts, so that it comes back to the bootloader: Android must not start before the second lock. Then '
-        'fastboot flashing get_unlock_ability must report 1 again, or stop there. Then run fastboot flashing lock '
-        'and confirm on the phone.')
+        'flashing lock_critical and confirm on the phone. It wipes the phone and comes back to the bootloader by '
+        'itself. Then fastboot flashing get_unlock_ability must report 1 again, or stop there. Then run fastboot '
+        'flashing lock and confirm on the phone. If Android starts after lock_critical instead, do not lock: start '
+        'the bootloader and install again.')
 # A test build is signed with the public test keys. It carries their AVB key and
 # locks only on request: the argument "lock", this warning and a typed yes.
 TEST_KEYS = 'public-test-keys'
@@ -44,12 +46,16 @@ TEST_KEY_LOCK = ('WARNING: this build is signed with the public test keys, which
                  'with it accepts any image or update signed with them, so the lock does not protect it. Lock it '
                  'only for a test. Then unlock it again. To keep the phone locked, install a release or a build '
                  'signed with your own keys.')
-# Before the lock of a test build, which keeps rollback index 0 and must stay unlockable.
-TEST_KEY_BEFORE = ('If the phone ran a locked build before, first run fastboot oem reset-rollback, or the test build '
-                   'will not start once locked. Keep OEM unlocking on in the setup, so that you can unlock the phone '
-                   'again.')
+# A test build keeps rollback index 0. Said before anything is written, with the question, because a
+# phone that ran a locked build before needs fastboot oem reset-rollback first. The script never runs it.
+TEST_KEY_ROLLBACK = ('If the phone ran a locked build before, answer no, run fastboot oem reset-rollback, then run '
+                     'the script again. Otherwise the test build will not start once locked.')
+# After the install: the locked test build must stay unlockable.
+TEST_KEY_UNLOCKABLE = 'Keep OEM unlocking on in the setup, so that you can unlock the phone again.'
 ASK = 'Type yes to install the public test key, so that you can lock the bootloader after the install: '
 NOT_CONFIRMED = 'Not confirmed. Nothing was written.'
+# In the banner of a test build, only when the script runs without the argument.
+LOCK_ANYWAY = f'To lock it anyway, run the script with the argument {LOCK_ARGUMENT}. It warns and asks first.'
 USAGE = f'Run the script without arguments, or with {LOCK_ARGUMENT} to lock the bootloader after the install.'
 # The restarts between the bootloader and fastbootd: what "getvar is-userspace"
 # reports once the phone is there, and what the scripts call it.
@@ -159,8 +165,7 @@ def notes(record: dict) -> list[str]:
     if record.get('never_lock'):
         lines.append('This build is signed with public test keys: keep the bootloader unlocked while it is installed.')
         if test_key(record):
-            lines.append(f'To lock it anyway, run the script with the argument {LOCK_ARGUMENT}. It warns and asks '
-                         'first.')
+            lines.append(LOCK_ANYWAY)
     elif custom_key(record):
         lines.append('It installs the signing key and stops in the bootloader. ' + LOCK)
     return lines
@@ -198,12 +203,13 @@ def shell(record: dict) -> str:
         # Asked before the first write, so the install then runs on its own.
         out += [f'case "$*" in \'\'|{LOCK_ARGUMENT}) ;; *) fail "{USAGE}" ;; esac',
                 'lock=no', f'if [ "${{1:-}}" = {LOCK_ARGUMENT} ]; then', f'echo "{TEST_KEY_LOCK}"',
-                f"printf '%s' '{ASK}'", 'read -r answer || answer=', f'[ "$answer" = yes ] || fail "{NOT_CONFIRMED}"',
+                f'echo "{TEST_KEY_ROLLBACK}"', f"printf '%s' '{ASK}'", 'read -r answer || answer=', f'[ "$answer" = yes ] || fail "{NOT_CONFIRMED}"',
                 'lock=yes', 'fi']
     out += ['if command -v sha256sum >/dev/null 2>&1; then sha256sum --quiet -c SHA256SUMS',
             'elif command -v shasum >/dev/null 2>&1; then shasum -a 256 --quiet -c SHA256SUMS',
             'else fail "Neither sha256sum nor shasum is installed, so the images cannot be checked."; fi', '']
-    out += [f'echo "{line}"' for line in notes(record)]
+    out += [(f'[ "$lock" = yes ] || echo "{line}"' if line == LOCK_ANYWAY else f'echo "{line}"')
+            for line in notes(record)]
 
     def run(steps):
         lines = []
@@ -224,7 +230,7 @@ def shell(record: dict) -> str:
         # The same install. Only when confirmed, it ends with the key and the lock text.
         locked = script_steps(record, lock=True)
         out += run(steps[:-2]) + ['if [ "$lock" = yes ]; then'] + run(locked[-3:])
-        out += [f'echo "{TEST_KEY_LOCK}"', f'echo "{TEST_KEY_BEFORE}"', f'echo "{LOCK}"', 'else']
+        out += [f'echo "{TEST_KEY_LOCK}"', f'echo "{TEST_KEY_UNLOCKABLE}"', f'echo "{LOCK}"', 'else']
         out += run(steps[-2:]) + ['fi']
     else:
         out += run(steps)
@@ -265,7 +271,8 @@ def batch(record: dict) -> str:
             'if ((Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash.ToLowerInvariant() -ne $digest) '
             '{ throw \'Checksum mismatch\' } }; if ($seen.Count -eq 0) { throw \'No checksums\' }" || exit /b 1']
     out.append('')
-    out += [f'echo {_escaped(line)}' for line in notes(record)]
+    out += [(f'if not "%lock%"=="yes" echo {_escaped(line)}' if line == LOCK_ANYWAY else f'echo {_escaped(line)}')
+            for line in notes(record)]
 
     def run(steps):
         lines = []
@@ -286,7 +293,7 @@ def batch(record: dict) -> str:
     if test_key(record):
         locked = script_steps(record, lock=True)
         out += run(steps[:-2]) + ['if not "%lock%"=="yes" goto unlocked'] + run(locked[-3:])
-        out += [f'echo {_escaped(TEST_KEY_LOCK)}', f'echo {_escaped(TEST_KEY_BEFORE)}', f'echo {_escaped(LOCK)}',
+        out += [f'echo {_escaped(TEST_KEY_LOCK)}', f'echo {_escaped(TEST_KEY_UNLOCKABLE)}', f'echo {_escaped(LOCK)}',
                 'exit /b 0', ':unlocked']
         out += run(steps[-2:])
     else:
@@ -306,7 +313,7 @@ def batch(record: dict) -> str:
             'ping -n 3 127.0.0.1 >nul', 'goto waitfor_poll']
     if test_key(record):
         # Delayed expansion reads the answer after parsing, so no typed character can run as a command.
-        out += ['', ':confirm', f'echo {_escaped(TEST_KEY_LOCK)}', 'setlocal EnableDelayedExpansion', 'set "answer="',
+        out += ['', ':confirm', f'echo {_escaped(TEST_KEY_LOCK)}', f'echo {_escaped(TEST_KEY_ROLLBACK)}', 'setlocal EnableDelayedExpansion', 'set "answer="',
                 f'set /p "answer={ASK}"', 'if "!answer!"=="yes" (endlocal & exit /b 0)', 'endlocal',
                 f'echo {_escaped(NOT_CONFIRMED)}', 'exit /b 1']
     return '\r\n'.join(out) + '\r\n'

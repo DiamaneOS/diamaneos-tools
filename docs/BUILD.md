@@ -547,9 +547,9 @@ The steps follow the stock relock order, tested on the FP6:
 
 1. `fastboot flash avb_custom_key avb_pkmd.bin` (`flash-all` does this itself).
 2. `fastboot flashing get_unlock_ability` must report 1. Otherwise stop.
-3. `fastboot flashing lock_critical`, and confirm on the phone. It wipes the phone and restarts. Hold
-   Volume down while it restarts, so that it comes back to the bootloader. Android must not start
-   before the second lock.
+3. `fastboot flashing lock_critical`, and confirm on the phone. It wipes the phone and comes back to
+   the bootloader by itself, through the request `misc.img` carries. If Android starts instead, do
+   not lock: start the bootloader and install again.
 4. `fastboot flashing get_unlock_ability` must report 1 again. Otherwise stop.
 5. `fastboot flashing lock`, and confirm on the phone.
 

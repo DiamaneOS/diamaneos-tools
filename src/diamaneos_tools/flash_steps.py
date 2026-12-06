@@ -190,9 +190,9 @@ def relock(key: str, slot: str) -> list[str]:
     return [f'  fastboot flash avb_custom_key {key}', f'  fastboot --set-active={slot}',
             '  fastboot flashing get_unlock_ability', '', 'Continue only if it reports 1. Otherwise stop.', '',
             '  fastboot flashing lock_critical', '',
-            *textwrap.wrap('Confirm on the phone. It wipes the phone and restarts. Hold Volume down while it restarts, '
-                           'so that it comes back to the bootloader: Android must not start before the second lock. '
-                           'Then:', 96),
+            *textwrap.wrap('Confirm on the phone. It wipes the phone and comes back to the bootloader by itself. If '
+                           'Android starts instead, do not lock: start the bootloader and install again. Otherwise:',
+                           96),
             '', '  fastboot flashing get_unlock_ability', '', 'Continue only if it reports 1. Otherwise stop.', '',
             '  fastboot flashing lock', '', 'Confirm on the phone.']
 
@@ -245,7 +245,9 @@ def steps(directory: Path, record: dict, previous: dict | None = None, wipe: boo
         out += textwrap.wrap('- ' + flash_all.TEST_KEY_LOCK, 96, subsequent_indent='  ')
         out += ['- The last steps install the public test key and lock the bootloader, which wipes all data',
                 '  on the phone.']
-        out += textwrap.wrap('- ' + flash_all.TEST_KEY_BEFORE, 96, subsequent_indent='  ')
+        out += textwrap.wrap('- If the phone ran a locked build before, run fastboot oem reset-rollback before the '
+                             'first step, or the test build will not start once locked. '
+                             + flash_all.TEST_KEY_UNLOCKABLE, 96, subsequent_indent='  ')
     elif key:
         out += ['- This set is signed with its own keys. The last steps install its AVB key and lock the',
                 '  bootloader, which wipes all data on the phone.']
