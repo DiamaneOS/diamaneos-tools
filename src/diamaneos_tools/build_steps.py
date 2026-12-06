@@ -505,6 +505,22 @@ def plan_sync(ctx: Context) -> StepPlan:
         if record is None:
             ctx.echo(f'    the manifest has no patch series at {patches.PROJECT}')
 
+    def check_patches():
+        # Recording a build by hand: m has built out/ already, so a series put on now would be recorded but missing
+        # from the images. The verify action checks the series in full.
+        rows = build.parse_project_map(build.repo_manifest(ws.src))[0]
+        try:
+            states = patches.status(ws.src, rows)
+        except patches.PatchError as error:
+            raise BuildStepError(str(error)) from None
+        missing = [path for path, held, _count in states if held != 'applied']
+        if missing:
+            raise BuildStepError(f'the patch series is not applied to {", ".join(missing)}. Run "diamaneos patches '
+                                 'apply", then m and "diamaneos build package" again. out/ was built without the '
+                                 'series')
+        if not states:
+            ctx.echo(f'    the manifest has no patch series at {patches.PROJECT}')
+
     def verify():
         result = build.verify_branch_checkout(env, ws.src, ctx.environment_sha256,
                                               resolved_path=ctx.resolved_manifest,
@@ -571,6 +587,9 @@ def plan_sync(ctx: Context) -> StepPlan:
                argv=['repo', 'sync', '--no-manifest-update', '--optimized-fetch', f'-j{jobs}', '--retry-fetches=4']
                + (['-c', '--no-tags'] if ctx.shallow else []) + (['-m', ctx.pinned_manifest] if pinned else []),
                cwd=ws.src, network=True, env=GIT_HTTP, short_tmp=True),
+        Action('Check the patch series', func=check_patches,
+               detail=f'the patches of {patches.PROJECT} are on every project they name, as m built out/ with them')
+        if ctx.manual else
         Action('Apply the patch series', func=apply_patches,
                detail=f'the patches of {patches.PROJECT}, each only onto the file contents it is pinned to, as '
                       'staged changes on the manifest commits'),
@@ -1226,7 +1245,9 @@ def plan_manual_android(ctx: Context) -> StepPlan:
     def check_age():
         # Times cannot prove what m built, so a newer input is a note, not a stop.
         built = target_files.stat().st_mtime
-        newer = [path for path in state['source']['modified']
+        # Local changes, and the patch series, which also shows as changed files in the projects it patches.
+        patched = ((state['source'].get('patches') or {}).get('projects') or {})
+        newer = [path for path in sorted(set(state['source']['modified']) | set(patched))
                  if any(p.stat().st_mtime > built for p in build.changed_files(ws.src / path))]
         if (ws.state_dir / 'vendor.json').stat().st_mtime > built:
             newer.insert(0, 'the vendor files')

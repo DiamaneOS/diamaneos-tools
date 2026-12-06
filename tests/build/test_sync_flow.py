@@ -330,6 +330,27 @@ class SyncFlowTests(unittest.TestCase):
         old = {key: value for key, value in outputs.items() if key not in ('patches', 'patches_sha256')}
         self.assertFalse(plan.valid({'outputs': old}))
 
+    def test_packaging_after_m_checks_the_series_and_never_applies_it(self):
+        self.add_patch_series()
+        applied = self.sync()  # Stands in for "build vendor" before m, which puts the series on.
+        example = self.src / 'device/example'
+        manual = self.context()
+        manual.check_only = manual.manual = True
+        self.assertEqual(['Check the repo tool and manifest', 'Check the patch series', 'Clear stale inputs',
+                          'Verify the source tree'],
+                         [action.description for action in steps.plan_sync(manual).actions])
+        self.assertEqual(applied['patches_sha256'], self.sync(manual)['patches_sha256'])
+        # The series came off before m: out/ lacks it, so packaging stops and leaves the tree as it is.
+        git(example, 'reset', '-q', '--hard')
+        stamp = (example / 'example.mk').stat().st_mtime_ns
+        with self.assertRaisesRegex(bw.BuildStepError, 'the patch series is not applied to device/example. Run '
+                                    '"diamaneos patches apply", then m and "diamaneos build package" again. out/ '
+                                    'was built without the series'):
+            self.sync(manual)
+        self.assertNotIn('HARDENED', (example / 'example.mk').read_text())
+        self.assertEqual(stamp, (example / 'example.mk').stat().st_mtime_ns)
+        self.assertEqual('', git(example, 'diff', '--cached', '--name-only'))
+
     def test_build_vendor_checks_a_plain_repo_checkout_and_records_it_like_a_sync(self):
         synced = self.sync()  # Stands in for a plain "repo init" and "repo sync".
         shutil.rmtree(self.ctx.workspace.state_dir)

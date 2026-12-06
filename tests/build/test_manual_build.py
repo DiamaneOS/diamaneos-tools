@@ -3,6 +3,7 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -142,6 +143,24 @@ class ManualBuildTests(unittest.TestCase):
         os.utime(self.target_files, (1, 1))
         self.record()
         self.assertIn('    note: out/ is older than the vendor files. If m has not run since, run it and package '
+                      'again', self.lines)
+
+    def test_a_patched_file_newer_than_out_is_a_note(self):
+        example = self.ctx.workspace.src / 'device/example'
+        example.mkdir(parents=True)
+        git = lambda *args: subprocess.run(['git', '-C', str(example), '-c', 'user.name=Fixture', '-c',
+                                            'user.email=f@example.invalid', '-c', 'commit.gpgsign=false', *args],
+                                           check=True, capture_output=True)
+        git('init', '-q')
+        (example / 'example.mk').write_text('PRODUCT := example\n')
+        git('add', '-A')
+        git('commit', '-qm', 'fixture')
+        (example / 'example.mk').write_text('PRODUCT := example\nHARDENED := true\n')
+        git('add', '-A')  # The series is staged, and is no local change.
+        self.source['patches'] = {'projects': {'device/example': {'patches': ['0001']}}}
+        os.utime(self.target_files, (1, 1))
+        self.record()
+        self.assertIn('    note: out/ is older than device/example. If m has not run since, run it and package '
                       'again', self.lines)
 
 
