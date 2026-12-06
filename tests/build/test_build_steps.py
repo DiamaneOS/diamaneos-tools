@@ -144,6 +144,13 @@ class PlanTests(unittest.TestCase):
         self.assertIn('--retry-fetches=4', sync.argv)
         self.assertEqual('HTTP/1.1', sync.env['GIT_CONFIG_VALUE_0'])
 
+    def test_the_series_comes_off_before_moved_projects_are_cleared(self):
+        # A project the manifest now takes from another repository is removed only when clean, and the series
+        # patches staged on it would stop the sync.
+        names = [a.description for a in steps.plan_sync(self.context(shallow=True)).actions]
+        self.assertLess(names.index('Take the patch series off'), names.index('Clear moved projects'))
+        self.assertLess(names.index('Clear moved projects'), names.index('Download the source'))
+
     def test_allow_network_is_recorded_as_an_input(self):
         ctx = self.context(allow_network=True)
         self.assertFalse(bw.Runner(ctx.allow_network).isolated(steps.plan_kernel(ctx).actions[1]))

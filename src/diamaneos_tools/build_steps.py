@@ -587,11 +587,12 @@ def plan_sync(ctx: Context) -> StepPlan:
                           + ', '.join(settings['projects'])),
         ]
     actions += [
+        Action('Take the patch series off', func=lift_patches,
+               detail=f'unstage the patches of {patches.PROJECT}, so repo can move every project and a moved '
+                      'project is clean'),
         Action('Clear moved projects', func=clear_renamed,
                detail='remove clean checkouts of projects the manifest now takes from another repository at the '
                       'same path, so repo checks out the new one'),
-        Action('Take the patch series off', func=lift_patches,
-               detail=f'unstage the patches of {patches.PROJECT}, so repo can move every project'),
         Action('Download the source', detail='at the pinned resolved manifest' if pinned else '',
                argv=['repo', 'sync', '--no-manifest-update', '--optimized-fetch', f'-j{jobs}', '--retry-fetches=4']
                + (['-c', '--no-tags'] if ctx.shallow else []) + (['-m', ctx.pinned_manifest] if pinned else []),
