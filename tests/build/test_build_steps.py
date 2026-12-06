@@ -191,12 +191,14 @@ class PlanTests(unittest.TestCase):
         with contextlib.redirect_stderr(errors):
             for argv in (['android', '--shallow'], ['sync', '--factory-zip', 'x'],
                          ['sync', '--official'], ['vendor', 'FP6', '--no-official'], ['verify', '--official'],
+                         ['package', '--updater'], ['sync', '--no-updater'],
                          ['kernel', '--release', '2026102300']):
                 with self.subTest(argv=argv):
                     self.assertEqual(2, steps.main(argv + ['--dry-run', '--workspace', str(self.root / 'ws')],
                                                    self.lines.append))
         self.assertIn('--shallow is an option of: sync, all', errors.getvalue())
         self.assertIn('--official is an option of: android, all', errors.getvalue())
+        self.assertIn('--updater is an option of: android, all', errors.getvalue())
         self.assertIn('--release is an option of: sync, vendor, android, package, verify, all', errors.getvalue())
         self.assertEqual(0, steps.main(['android', '--official', '--dry-run', '--workspace', str(self.root / 'ws')],
                                        self.lines.append))
@@ -227,7 +229,7 @@ class PlanTests(unittest.TestCase):
         ctx.workspace.write_state('sync', {'status': 'PASS', 'inputs_sha256': 'x', 'outputs': {'project_map_sha256': 'p'}})
         with patch.object(steps, 'newest_commit_time', return_value=1):
             tools = steps.plan_vendor(ctx).actions[1]
-        self.assertEqual({'OFFICIAL_BUILD', 'DIAMANEOS_OFFICIAL_BUILD'}, set(tools.unset))
+        self.assertEqual({'OFFICIAL_BUILD', 'DIAMANEOS_OFFICIAL_BUILD', 'DIAMANEOS_UPDATER'}, set(tools.unset))
 
     def test_a_caller_environment_cannot_make_a_build_official(self):
         build = next(a for a in self.android_plan(self.context()).actions if a.argv)
@@ -269,6 +271,86 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(self.context().official)
         steps.remember_official(self.context().workspace, False)
         self.assertFalse(self.context().official)
+
+    def test_updater_builds_pass_the_updater_flag_to_the_build(self):
+        choices = {'plain': {}, 'updater': {'updater': True}, 'official': {'official': True}}
+        plans = {name: self.android_plan(self.context(**kw)) for name, kw in choices.items()}
+        build = {name: next(a for a in plan.actions if a.argv) for name, plan in plans.items()}
+        for name in ('updater', 'official'):
+            self.assertEqual('true', build[name].env['DIAMANEOS_UPDATER'])
+            self.assertNotIn('DIAMANEOS_UPDATER', build[name].unset)
+        self.assertNotIn('DIAMANEOS_UPDATER', build['plain'].env)
+        self.assertIn('DIAMANEOS_UPDATER', build['plain'].unset)
+        # --updater makes no build official.
+        self.assertNotIn('DIAMANEOS_OFFICIAL_BUILD', build['updater'].env)
+        self.assertIn('DIAMANEOS_OFFICIAL_BUILD', build['updater'].unset)
+        self.assertIn(', with the Updater)', build['updater'].description)
+        self.assertIn(', official)', build['official'].description)
+        # The input records the choice only where it adds something: official builds and plain ones keep theirs.
+        self.assertIs(True, plans['updater'].inputs['updater'])
+        self.assertNotIn('official', plans['updater'].inputs)
+        self.assertNotIn('updater', plans['official'].inputs)
+        self.assertNotIn('updater', plans['plain'].inputs)
+        # The image tools never get the flag.
+        ctx = self.context(updater=True)
+        ctx.workspace.write_state('sync', {'status': 'PASS', 'inputs_sha256': 'x', 'outputs': {'project_map_sha256': 'p'}})
+        with patch.object(steps, 'newest_commit_time', return_value=1):
+            tools = steps.plan_vendor(ctx).actions[1]
+        self.assertIn('DIAMANEOS_UPDATER', tools.unset)
+
+    def test_a_caller_environment_cannot_add_the_updater(self):
+        build = next(a for a in self.android_plan(self.context()).actions if a.argv)
+        result = self.root / 'flag'
+        probe = bw.Action('Probe', argv=['sh', '-c', 'printf "%s" "${DIAMANEOS_UPDATER-unset}" > "$PROBE"'],
+                          compile=True, env={'PROBE': str(result)}, unset=build.unset)
+        with patch.dict(os.environ, {'DIAMANEOS_UPDATER': 'true'}):
+            bw.Runner(True, self.lines.append).run(probe, self.root / 'probe.log')
+        self.assertEqual('unset', result.read_text())
+
+    def test_updater_builds_get_their_own_build_identity(self):
+        sync = {'outputs': {}}
+        with patch.object(steps.product_inputs, 'selected_inputs', return_value={'vendor': {'records': []}}), \
+                patch.object(steps.product_inputs, 'records_sha256', return_value='r'):
+            identities = {steps.android_identity(self.context(**kw), sync)
+                          for kw in ({}, {'updater': True}, {'official': True})}
+            # An official build is the same with or without --updater.
+            self.assertEqual(steps.android_identity(self.context(official=True), sync),
+                             steps.android_identity(self.context(official=True, updater=True), sync))
+        self.assertEqual(3, len(identities))
+
+    def test_the_workspace_remembers_the_updater_choice(self):
+        workspace = str(self.root / 'ws')
+        self.assertEqual((False, False), (self.context().updater, self.context().updater_given))
+        self.assertEqual(0, steps.main(['all', '--updater', '--dry-run', '--workspace', workspace], self.lines.append))
+        self.assertIn('variant user, with the Updater', '\n'.join(self.lines))
+        self.assertFalse(self.context().updater, 'a dry run changes nothing')
+        steps.remember_updater(self.context().workspace, True)
+        later = self.context()
+        self.assertEqual((True, False, False), (later.updater, later.updater_given, later.official))
+        self.lines.clear()
+        self.assertEqual(0, steps.main(['all', '--dry-run', '--workspace', workspace], self.lines.append))
+        self.assertIn('--no-updater turns that off', '\n'.join(self.lines))
+        self.assertFalse(self.context(updater=False).updater)
+        # The Android step keeps the choice once it has built with it, and only then.
+        ctx = self.context(updater=False)
+        steps.keep_official_choice(ctx, 'sync')
+        self.assertTrue(self.context().updater)
+        steps.keep_official_choice(ctx, 'android')
+        self.assertFalse(self.context().updater)
+        steps.keep_official_choice(self.context(updater=True), 'android')
+        self.assertTrue(self.context().updater)
+        # The official choice stays apart.
+        self.assertFalse((self.context().workspace.state_dir / steps.OFFICIAL_MARKER).exists())
+
+    def test_an_official_build_always_includes_the_updater(self):
+        with self.assertRaisesRegex(bw.UsageError, '--no-updater goes with --no-official'):
+            self.context(official=True, updater=False)
+        steps.remember_official(self.context().workspace, True)
+        with self.assertRaisesRegex(bw.UsageError, '--no-updater goes with --no-official'):
+            self.context(updater=False)
+        self.assertTrue(steps.includes_updater(self.context()))
+        self.assertFalse(steps.includes_updater(self.context(official=False)))
+        self.assertTrue(steps.includes_updater(self.context(official=False, updater=True)))
 
     def android_plan(self, ctx):
         for name, outputs in (('sync', {}), ('vendor', {'datad': True})):
@@ -386,6 +468,12 @@ class PlanTests(unittest.TestCase):
             'variant': 'user', 'official': True}})
         self.assertTrue(steps.recorded_context(ctx, 'android').official)
         self.assertFalse(steps.recorded_context(self.context(official=False), 'android').official)
+        # And the Updater choice.
+        ctx = self.context()
+        ctx.workspace.write_state('android', {'status': 'PASS', 'inputs_sha256': 'x', 'inputs': {
+            'variant': 'user', 'updater': True}})
+        self.assertTrue(steps.recorded_context(ctx, 'android').updater)
+        self.assertFalse(steps.recorded_context(self.context(updater=False), 'android').updater)
 
     def test_android_uses_a_given_build_number(self):
         ctx = self.context()

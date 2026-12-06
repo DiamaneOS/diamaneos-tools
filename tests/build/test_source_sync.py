@@ -114,7 +114,13 @@ class PinnedManifestTests(unittest.TestCase):
         self.record['official'] = True
         self.assertEqual(('build.json records an official build. Build it with --official to make the same images',),
                          self.load().notes)
+        # An official record has the Updater too: the one note says it.
+        self.record['updater'] = True
+        self.assertEqual(1, len(self.load().notes))
         del self.record['official']
+        self.assertEqual(('build.json records a build with the Updater. Build it with --updater to make the same '
+                          'images',), self.load().notes)
+        del self.record['updater']
         self.record['environment']['sha256'] = 'f' * 64
         notes = self.load(tools='d' * 40).notes
         self.assertEqual(2, len(notes))

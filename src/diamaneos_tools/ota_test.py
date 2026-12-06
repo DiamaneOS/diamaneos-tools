@@ -70,6 +70,10 @@ def base_facts(record: dict) -> dict:
         raise UsageError('the base build record has no build date')
     if type(facts['official']) is not bool or not isinstance(facts['variant'], str):
         raise UsageError('the base build record has no variant or official choice')
+    # Records from before --updater have no updater field: then only official builds had the Updater.
+    facts['updater'] = record.get('updater', facts['official'])
+    if type(facts['updater']) is not bool:
+        raise UsageError('the base build record has no valid updater choice')
     for key in ('build_id', 'build_identity', 'product', 'resolved_sha256'):
         if not isinstance(facts[key], str) or not facts[key]:
             raise UsageError(f'the base build record has no {key}')
@@ -97,13 +101,16 @@ def newer_number(candidate: str, base: str) -> bool:
     return number_key(candidate) > number_key(base)
 
 
-def check_context(base: dict, variant: str, official: bool) -> None:
+def check_context(base: dict, variant: str, official: bool, updater: bool) -> None:
     if variant != base['variant']:
         raise UsageError(f'the base build {base["build_number"]} is {base["variant"]}, so its successor is '
                          f'{base["variant"]} too, not {variant}. Leave out --variant')
     if official != base['official']:
         raise UsageError(f'the base build {base["build_number"]} is {"" if base["official"] else "not "}official. '
                          f'Build its successor {"with --official" if base["official"] else "with --no-official"}')
+    if updater != base['updater']:
+        raise UsageError(f'the base build {base["build_number"]} has {"" if base["updater"] else "no "}Updater. '
+                         f'Build its successor {"with --updater" if base["updater"] else "with --no-updater"}')
 
 
 def check_same_tree(base: dict, sync_outputs: dict) -> None:
@@ -128,7 +135,7 @@ def check_pair(base: dict, successor: dict) -> None:
         raise UsageError(f'the successor image set is not the OTA test build of {base["build_number"]} '
                          f'({base["build_id"]})')
     later = base_facts(successor)
-    for key in ('product', 'variant', 'official', 'resolved_sha256'):
+    for key in ('product', 'variant', 'official', 'updater', 'resolved_sha256'):
         if later[key] != base[key]:
             raise UsageError(f'the successor build has another {key} than the base build')
     if later['build_datetime'] <= base['build_datetime']:

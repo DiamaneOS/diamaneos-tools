@@ -4643,6 +4643,30 @@ class ConfigTests(unittest.TestCase):
         broken['rules'][0]['official'] = 'yes'
         self.assertRaises(ValueError, subject.validate_rules, broken)
 
+    def test_updater_rules_follow_the_updater_choice(self):
+        # Without an Updater choice, as in records from before --updater, only official builds have it.
+        self.assertTrue(subject.rule_applies({'updater': True}, 'user', True))
+        self.assertFalse(subject.rule_applies({'updater': True}, 'user', False))
+        self.assertTrue(subject.rule_applies({'updater': False}, 'user', False))
+        # A test build with the Updater.
+        self.assertTrue(subject.rule_applies({'updater': True}, 'user', False, True))
+        self.assertFalse(subject.rule_applies({'updater': False}, 'user', False, True))
+        self.assertFalse(subject.rule_applies({'official': True}, 'user', False, True))
+        # An official build has it whatever its record says.
+        self.assertTrue(subject.rule_applies({'updater': True}, 'user', True, False))
+        self.assertFalse(subject.rule_applies({'updater': False}, 'user', True, False))
+        for record, has in (({}, False), ({'official': True}, True), ({'updater': True}, True),
+                            ({'official': False, 'updater': False}, False)):
+            self.assertIs(has, subject.record_updater(record), record)
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        for rule_id in ('updater', 'updater-server', 'updater-pins', 'updater-permissions'):
+            self.assertEqual((True, None), (rules[rule_id].get('updater'), rules[rule_id].get('official')), rule_id)
+        self.assertEqual((False, None), (rules['no-updater'].get('updater'), rules['no-updater'].get('official')))
+        document = json.loads((ROOT / 'config/fp6-image-checks.json').read_text())
+        broken = copy.deepcopy(document)
+        broken['rules'][0]['updater'] = 'yes'
+        self.assertRaises(ValueError, subject.validate_rules, broken)
+
     def test_official_builds_need_the_camera_filter_in_trap_mode(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         camera, bluetooth = rules['camera-provider-seccomp-enforced'], rules['bluetooth-seccomp-enforced']
@@ -4669,6 +4693,11 @@ class ConfigTests(unittest.TestCase):
         for official, ok in ((None, True), (True, True), (False, True), ('true', False)):
             with self.subTest(official=official):
                 V.record = dict(record, **({} if official is None else {'official': official}))
+                self.assertEqual(ok, subject.check_record(V)[0])
+        for fields, ok in (({'updater': True}, True), ({'updater': False}, True), ({'updater': 'true'}, False),
+                           ({'official': True, 'updater': True}, True), ({'official': True, 'updater': False}, False)):
+            with self.subTest(fields=fields):
+                V.record = dict(record, **fields)
                 self.assertEqual(ok, subject.check_record(V)[0])
         # A carried public test key must be the file SHA256SUMS lists.
         for entry, ok in (({'file': 'avb_pkmd.bin', 'sha256': digest}, False), ({'file': 'target-files.zip'}, False)):

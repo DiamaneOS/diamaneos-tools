@@ -264,6 +264,21 @@ builds. An official build signed with the public test keys checks for updates bu
 - An official build needs `DIAMANEOS_BUILD_NUMBER` as a release number: the release date and a
   two-digit serial, such as `2026102700`.
 
+**Test builds with the Updater.** `--updater` adds the Updater to a build that is not official, so
+DiamaneOS's own test builds test it. Leave it off for your own builds.
+
+- It gives the Android build `DIAMANEOS_UPDATER=true`, which `vendor/diamaneos/product.mk` reads
+  next to `DIAMANEOS_OFFICIAL_BUILD`.
+- The build number, local changes and other checks stay those of a test build.
+- The choice is part of the build identity and recorded as `updater` in `build.json`. An official
+  build always records `updater` true.
+- The workspace remembers it (`state/updater`) until `--no-updater`. `--official` includes it, and
+  `--no-updater` goes only with `--no-official`.
+- The Updater checks `releases.diamaneos.de` as in an official build. Signed with the public test
+  keys, the build downloads and installs nothing, and Install from storage is not available.
+- A [build by hand](#building-by-hand) in such a workspace needs `DIAMANEOS_UPDATER=true` for `m`.
+  The `updater` and `no-updater` image checks find a build without it.
+
 **A release from its tag.** `--release RELEASE` builds a published release from its signed tag, after
 `repo init -b refs/tags/RELEASE` and `repo sync`:
 
@@ -318,7 +333,7 @@ tools/diamaneos/bin/diamaneos ota-test incremental --base "$N" --successor "$N1"
   --output "$OUT/n-to-n1-incr.zip" --source-root "$SOURCE_ROOT"
 ```
 
-- N+1 is N's tree with no local changes, N's variant and N's official choice.
+- N+1 is N's tree with no local changes, N's variant and N's official and Updater choices.
 - Its build date is N's plus 60 seconds and its build number N's with `.1`, such as `2026102700.1`.
   `DIAMANEOS_BUILD_NUMBER` must be unset.
 - `build.json` marks it `ota_test`, and release signing refuses it.

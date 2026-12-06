@@ -29,7 +29,7 @@ def target_files(path: Path, number: str, date: int) -> Path:
 
 
 def image_set(directory: Path, number: str, date: int, variant='userdebug', official=False, mark=None,
-              build_id=None, signing='public-test-keys') -> Path:
+              build_id=None, signing='public-test-keys', updater=None) -> Path:
     """An image set with build.json, SHA256SUMS, target-files and an otatools.zip that can make packages."""
     directory.mkdir(parents=True)
     tf = target_files(directory / 'target-files.zip', number, date)
@@ -43,6 +43,8 @@ def image_set(directory: Path, number: str, date: int, variant='userdebug', offi
               'otatools': {'file': 'otatools.zip', 'sha256': bw.sha_file(directory / 'otatools.zip')}}
     if mark:
         record['ota_test'] = mark
+    if updater is not None:
+        record['updater'] = updater
     (directory / 'build.json').write_bytes(bw.encoded(record))
     image_package.write_sums(directory)
     return directory
@@ -115,13 +117,28 @@ class BaseRecords(unittest.TestCase):
         with self.assertRaisesRegex(bw.UsageError, 'no build date'):
             ota_test.base_facts(dict(record, build_datetime='1'))
 
+    def test_the_updater_choice_comes_from_the_record_or_the_official_choice(self):
+        record = ota_test.load_record(image_set(self.root / 'n', '2026111100', BASE_DATE))
+        # Records from before --updater: only official builds had the Updater.
+        self.assertIs(False, ota_test.base_facts(record)['updater'])
+        self.assertIs(True, ota_test.base_facts(dict(record, official=True))['updater'])
+        self.assertIs(True, ota_test.base_facts(dict(record, updater=True))['updater'])
+        with self.assertRaisesRegex(bw.UsageError, 'no valid updater choice'):
+            ota_test.base_facts(dict(record, updater='yes'))
+        base = ota_test.base_facts(dict(record, updater=True))
+        ota_test.check_context(base, 'userdebug', False, True)
+        with self.assertRaisesRegex(bw.UsageError, 'with --updater'):
+            ota_test.check_context(base, 'userdebug', False, False)
+
     def test_the_successor_is_built_like_its_base_from_its_tree(self):
         base = ota_test.base_facts(ota_test.load_record(image_set(self.root / 'n', '2026111100', BASE_DATE)))
-        ota_test.check_context(base, 'userdebug', False)
+        ota_test.check_context(base, 'userdebug', False, False)
         with self.assertRaisesRegex(bw.UsageError, 'is userdebug'):
-            ota_test.check_context(base, 'user', False)
+            ota_test.check_context(base, 'user', False, False)
         with self.assertRaisesRegex(bw.UsageError, '--no-official'):
-            ota_test.check_context(base, 'userdebug', True)
+            ota_test.check_context(base, 'userdebug', True, True)
+        with self.assertRaisesRegex(bw.UsageError, 'with --no-updater'):
+            ota_test.check_context(base, 'userdebug', False, True)
         ota_test.check_same_tree(base, {'resolved_manifest_sha256': RESOLVED})
         with self.assertRaisesRegex(bw.UsageError, 'not the tree of the base build'):
             ota_test.check_same_tree(base, {'resolved_manifest_sha256': 'f' * 64})
@@ -174,6 +191,8 @@ class SuccessorBuild(unittest.TestCase):
             self.context(variant='userdebug')
         with self.assertRaisesRegex(bw.UsageError, 'with --official'):
             self.context(official=False)
+        with self.assertRaisesRegex(bw.UsageError, '--no-updater goes with --no-official'):
+            self.context(updater=False)
         with patch.dict(os.environ, {'DIAMANEOS_BUILD_NUMBER': '2026111101'}):
             with self.assertRaisesRegex(bw.UsageError, 'Unset DIAMANEOS_BUILD_NUMBER'):
                 self.context()
@@ -190,6 +209,16 @@ class SuccessorBuild(unittest.TestCase):
         self.assertEqual(plan.inputs, self.plan(recorded).inputs)
         # Other builds keep the inputs they had before the option existed.
         self.assertNotIn('ota_successor', self.plan(replace(plain, official=False)).inputs)
+
+    def test_a_successor_keeps_the_updater_of_its_base(self):
+        base = image_set(self.root / 'u', '2026111200', BASE_DATE, variant='user', updater=True)
+        ctx = self.context(ota_successor_of=str(base))
+        self.assertEqual((False, True), (ctx.official, ctx.updater))
+        build = next(a for a in self.plan(ctx).actions if a.argv)
+        self.assertEqual('true', build.env['DIAMANEOS_UPDATER'])
+        self.assertNotIn('DIAMANEOS_OFFICIAL_BUILD', build.env)
+        with self.assertRaisesRegex(bw.UsageError, 'with --updater'):
+            self.context(ota_successor_of=str(base), updater=False)
 
     def test_the_option_belongs_to_android_and_all(self):
         self.assertEqual(('android', 'all'), steps.STEP_OPTIONS['ota_successor_of'])

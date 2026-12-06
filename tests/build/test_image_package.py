@@ -108,6 +108,8 @@ class PackageTests(unittest.TestCase):
         record = json.loads((directory / 'build.json').read_text())
         self.assertIs(False, record['release'])
         self.assertIs(False, record['official'])
+        self.assertIs(False, record['updater'])
+        self.assertNotIn('Updater', record['notice'])
         self.assertEqual('public-test-keys', record['signing'])
         self.assertTrue(record['never_lock'])
         # The public test key, which the scripts install only after their warning.
@@ -188,8 +190,20 @@ class PackageTests(unittest.TestCase):
         outputs = run_plan(self.ctx, image_package.plan(self.ctx))
         record = json.loads((self.ctx.workspace.root / outputs['directory'] / 'build.json').read_text())
         self.assertIs(True, record['official'])
+        self.assertIs(True, record['updater'], 'an official build always has the Updater')
         self.assertEqual('public-test-keys', record['signing'])
         self.assertIn('installs none while the build is signed with public test keys', record['notice'])
+
+    def test_a_test_build_with_the_updater_says_so_in_its_record(self):
+        android = self.ctx.workspace.passed('android')
+        android['outputs']['updater'] = True
+        self.ctx.workspace.write_state('android', android)
+        outputs = run_plan(self.ctx, image_package.plan(self.ctx))
+        record = json.loads((self.ctx.workspace.root / outputs['directory'] / 'build.json').read_text())
+        self.assertEqual((False, True), (record['official'], record['updater']))
+        self.assertNotIn('Official', record['notice'])
+        self.assertIn('Its Updater checks for updates but installs none while the build is signed with public test '
+                      'keys', record['notice'])
 
     def test_missing_factory_archive_is_refused_without_probing_the_working_directory(self):
         # The firmware comes from the factory package, so packaging needs it.

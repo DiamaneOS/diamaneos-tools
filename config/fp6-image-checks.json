@@ -3019,8 +3019,8 @@
     },
     {
       "id": "no-updater",
-      "why": "Only official builds include the Updater and its overlay. Other builds ask no update server.",
-      "official": false,
+      "why": "Only official builds and DiamaneOS's test builds made with --updater include the Updater and its overlay. Other builds ask no update server.",
+      "updater": false,
       "type": "files_absent",
       "paths": [
         "SYSTEM/priv-app/Updater",
@@ -3029,8 +3029,8 @@
     },
     {
       "id": "updater",
-      "why": "Official builds include the Updater with its privileged permissions, power-save exemption and notification grant.",
-      "official": true,
+      "why": "Builds with the Updater (official builds and --updater) include it with its privileged permissions, power-save exemption and notification grant.",
+      "updater": true,
       "type": "files_present",
       "paths": [
         "SYSTEM/priv-app/Updater/Updater.apk",
@@ -3042,7 +3042,7 @@
     {
       "id": "updater-server",
       "why": "The Updater's download code (the shared download policy) builds its URLs as https://, releases, an optional -na and .diamaneos.de/. They must name exactly DiamaneOS's production update servers, not a staging, test or other host, not http and not GrapheneOS's.",
-      "official": true,
+      "updater": true,
       "type": "dex_url_hosts",
       "file": "SYSTEM/priv-app/Updater/Updater.apk",
       "hosts": [
@@ -3069,7 +3069,7 @@
     {
       "id": "updater-pins",
       "why": "The Updater pins exactly the two DiamaneOS update servers to the expected roots, and the pins stay enforced well past the build. The overlay sets them. No other domain may appear, except the GrapheneOS host of the Updater's own file.",
-      "official": true,
+      "updater": true,
       "type": "overlay",
       "apk": "PRODUCT/overlay/DiamaneOSUpdaterOverlay.apk",
       "target": "app.seamlessupdate.client",
@@ -3126,7 +3126,7 @@
     {
       "id": "updater-permissions",
       "why": "The Updater asks for the permissions of GrapheneOS's Updater at the pin and nothing more (the last one comes from AndroidX).",
-      "official": true,
+      "updater": true,
       "type": "apk",
       "path": "SYSTEM/priv-app/Updater/Updater.apk",
       "permissions": [

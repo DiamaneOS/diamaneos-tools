@@ -76,6 +76,12 @@ MAX_UNKNOWN_DOWNLOAD = 16 * 1024 * 1024
 # stays official. --no-official removes it.
 OFFICIAL_FLAG = 'DIAMANEOS_OFFICIAL_BUILD'
 OFFICIAL_MARKER = 'official'
+# --updater adds the Updater to a test build of DiamaneOS's builder, so it is
+# tested like the rest (DIAMANEOS_UPDATER=true, read by product.mk next to the
+# official flag). An official build always includes it. The workspace remembers
+# --updater as it does --official.
+UPDATER_FLAG = 'DIAMANEOS_UPDATER'
+UPDATER_MARKER = 'updater'
 # The open data stack: the vendor tree is made without the stock nicmd files. Step records and identities name it.
 DATAD_RECORD = {'datad': True}
 # Long transfers from android.googlesource.com break off over HTTP/2 ("bytes of
@@ -151,6 +157,9 @@ class Context:
     official: bool = False
     # False when the choice comes from the workspace because the command named none.
     official_given: bool = True
+    # A build that is not official includes the Updater too (--updater).
+    updater: bool = False
+    updater_given: bool = True
     # Set only to check a prerequisite with the build number it was built with.
     build_number: str | None = None
     # A recorded resolved manifest to reproduce (build sync --resolved-manifest).
@@ -773,7 +782,7 @@ def plan_vendor(ctx: Context) -> StepPlan:
     host_tools = Action(
         'Build the image tools', detail='aapt2, simg2img, lpunpack and debugfs_static from the synced source',
         argv=['bash', '-c', HOST_TOOLS_SCRIPT], cwd=ws.src, compile=True,
-        unset=('OFFICIAL_BUILD', OFFICIAL_FLAG),
+        unset=('OFFICIAL_BUILD', OFFICIAL_FLAG, UPDATER_FLAG),
         env=tool_env)
 
     def clear_installed():
@@ -897,9 +906,17 @@ def android_identity(ctx: Context, sync: dict) -> str:
 
 
 def official_input(ctx: Context) -> dict:
-    """The official choice as a step input: only when set, so the digests of
-    other builds stay as they were."""
-    return {'official': True} if ctx.official else {}
+    """The official and Updater choices as a step input: only when set, so the
+    digests of other builds stay as they were. An official build always has the
+    Updater, so it records only that it is official."""
+    if ctx.official:
+        return {'official': True}
+    return {'updater': True} if ctx.updater else {}
+
+
+def includes_updater(ctx: Context) -> bool:
+    """The Android build adds the Updater: official builds and --updater."""
+    return ctx.official or ctx.updater
 
 
 def successor_input(ctx: Context) -> dict:
@@ -1094,19 +1111,21 @@ def plan_android(ctx: Context) -> StepPlan:
         return check
 
     # GrapheneOS's OFFICIAL_BUILD never reaches the build. DIAMANEOS_OFFICIAL_BUILD
-    # does only as --official sets it, never from the caller's environment.
+    # and DIAMANEOS_UPDATER do only as --official and --updater set them, never
+    # from the caller's environment.
+    updater = includes_updater(ctx)
     compile_action = Action(
-        f'Build Android ({lunch}{", official" if ctx.official else ""})',
+        f'Build Android ({lunch}{", official" if ctx.official else ", with the Updater" if updater else ""})',
         argv=['bash', '-c', ANDROID_SCRIPT],
         cwd=ws.src, compile=True,
-        unset=('OFFICIAL_BUILD',) + (() if ctx.official else (OFFICIAL_FLAG,)),
+        unset=('OFFICIAL_BUILD',) + (() if ctx.official else (OFFICIAL_FLAG,)) + (() if updater else (UPDATER_FLAG,)),
         env={'OUT_DIR': config['out_dir'], 'DIAMANEOS_LUNCH': lunch, 'DIAMANEOS_PRODUCT': config['product'],
              'DIAMANEOS_TARGETS': ' '.join(targets), 'DIAMANEOS_JOBS': f'-j{ctx.jobs_for()}',
              'BUILD_NUMBER': number or '<from the build identity>',
              'BUILD_DATETIME': datetime if datetime is not None else '<newest source commit time>',
              'BUILD_USERNAME': config['build_identity']['username'],
              'BUILD_HOSTNAME': config['build_identity']['hostname'],
-             **({OFFICIAL_FLAG: 'true'} if ctx.official else {})})
+             **({OFFICIAL_FLAG: 'true'} if ctx.official else {}), **({UPDATER_FLAG: 'true'} if updater else {})})
     def fresh_date():
         dropped = drop_stale_build_properties(ctx.out, datetime) if datetime is not None else []
         if dropped:
@@ -1141,7 +1160,7 @@ def plan_android(ctx: Context) -> StepPlan:
                 'source_identity': identity, 'build_identity': build_identity, 'build_number': number,
                 'tools': tools, 'otatools': otatools,
                 'build_datetime': datetime,
-                'variant': ctx.variant, 'lunch': lunch, 'official': ctx.official,
+                'variant': ctx.variant, 'lunch': lunch, 'official': ctx.official, 'updater': updater,
                 'modified': after['modified'],
                 'descriptor_sha256': after['generated_input_descriptor_sha256'],
                 'network_isolation': isolation, **DATAD_RECORD,
@@ -1197,7 +1216,7 @@ def plan_manual_android(ctx: Context) -> StepPlan:
     lunch = f'{config["product"]}-{config["release_config"]}-{variant}'
     inputs = {'environment_sha256': ctx.environment_sha256, 'sync': source_record(sync), 'vendor': vendor['outputs'],
               'variant': variant, 'build_config': config_subset(config, ANDROID_CONFIG), 'android_build': 'manual',
-              **DATAD_RECORD}
+              **official_input(ctx), **DATAD_RECORD}
     state = {}
 
     def check_out():
@@ -1281,7 +1300,7 @@ def plan_manual_android(ctx: Context) -> StepPlan:
         return {'target_files': ws.relative(target_files), 'target_files_sha256': target_sha256,
                 'source_identity': identity, 'build_identity': build_identity, 'build_number': number,
                 'tools': tools, 'otatools': otatools, 'build_datetime': datetime, 'variant': variant, 'lunch': lunch, 'official': False,
-                'modified': result['modified'], 'descriptor_sha256': result['generated_input_descriptor_sha256'],
+                'updater': ctx.updater, 'modified': result['modified'], 'descriptor_sha256': result['generated_input_descriptor_sha256'],
                 'network_isolation': 'off', 'android_build': 'manual'}
 
     def valid(previous):
@@ -1343,6 +1362,8 @@ def recorded_context(ctx: Context, name: str) -> Context:
         changes['build_number'] = inputs['build_number']
     if not ctx.official_given and inputs.get('official') is True:
         changes['official'] = True
+    if not ctx.updater_given and inputs.get('updater') is True:
+        changes['updater'] = True
     if ctx.ota_successor is None and isinstance(inputs.get('ota_successor'), dict):
         changes['ota_successor'] = inputs['ota_successor']
     if name == 'android' and inputs.get('android_build') == 'manual':
@@ -1513,11 +1534,13 @@ def run_each(ctx: Context, steps, force, dry_run) -> None:
 
 
 def keep_official_choice(ctx: Context, name: str) -> None:
-    """The workspace takes --official or --no-official only once the Android
-    step has built its images that way, so a refused or failed command leaves
-    the earlier choice."""
+    """The workspace takes --official, --updater or their --no- forms only once
+    the Android step has built its images that way, so a refused or failed
+    command leaves the earlier choice."""
     if name == 'android' and ctx.official_given and not ctx.manual:
         remember_official(ctx.workspace, ctx.official)
+    if name == 'android' and ctx.updater_given and not ctx.manual:
+        remember_updater(ctx.workspace, ctx.updater)
 
 
 def refuse_after_failed_android(ctx: Context) -> None:
@@ -1545,6 +1568,17 @@ def remember_official(ws: bw.Workspace, official: bool) -> None:
         ws.state_dir.mkdir(parents=True, exist_ok=True)
         marker.write_text('Build official images in this workspace (DIAMANEOS_OFFICIAL_BUILD=true). '
                           '"diamaneos build all --no-official" turns it off.\n')
+    else:
+        marker.unlink(missing_ok=True)
+
+
+def remember_updater(ws: bw.Workspace, updater: bool) -> None:
+    """Keep --updater for later commands in this workspace, or forget it."""
+    marker = ws.state_dir / UPDATER_MARKER
+    if updater:
+        ws.state_dir.mkdir(parents=True, exist_ok=True)
+        marker.write_text('Add the Updater to the test images of this workspace (DIAMANEOS_UPDATER=true). '
+                          '"diamaneos build all --no-updater" turns it off.\n')
     else:
         marker.unlink(missing_ok=True)
 
@@ -1629,6 +1663,9 @@ def make_context(args, echo=print) -> Context:
     # Likewise a workspace that built with --official keeps building official images.
     given = getattr(args, 'official', None)
     official = given if given is not None else (workspace.state_dir / OFFICIAL_MARKER).is_file()
+    # And one that built with --updater keeps the Updater in its test images.
+    updater_given = getattr(args, 'updater', None)
+    updater = updater_given if updater_given is not None else (workspace.state_dir / UPDATER_MARKER).is_file()
     successor = None
     if getattr(args, 'ota_successor_of', None):
         if os.environ.get('DIAMANEOS_BUILD_NUMBER'):
@@ -1637,9 +1674,12 @@ def make_context(args, echo=print) -> Context:
         # The successor is built like its base unless the command says otherwise, and then it must agree.
         variant = variant if args.variant else successor['variant']
         official = given if given is not None else successor['official']
+        updater = updater_given if updater_given is not None else successor['updater']
         if variant not in config['variants']:
             raise UsageError('unknown variant of the base build: ' + variant)
-        ota_test.check_context(successor, variant, official)
+        ota_test.check_context(successor, variant, official, official or updater)
+    if official and updater_given is False:
+        raise UsageError('an official build always includes the Updater. --no-updater goes with --no-official')
     pinned = None
     tools_commit = product_inputs.tools_identity().get('commit')
     if getattr(args, 'resolved_manifest', None):
@@ -1651,6 +1691,7 @@ def make_context(args, echo=print) -> Context:
                    environment_path=environment_path, environment=environment, environment_raw=environment_raw,
                    config=config, config_raw=config_raw, variant=variant, variant_given=bool(args.variant),
                    device=device, official=official, official_given=given is not None,
+                   updater=updater, updater_given=updater_given is not None,
                    jobs=args.jobs, allow_network=args.allow_network,
                    factory_zip=Path(args.factory_zip).absolute() if args.factory_zip else None,
                    shallow=shallow, pinned=pinned, release=release, echo=echo,
@@ -1675,6 +1716,11 @@ def parser() -> argparse.ArgumentParser:
                         help='build official images (DIAMANEOS_OFFICIAL_BUILD=true): they include the Updater, '
                              'which checks DiamaneOS\'s update server. For DiamaneOS\'s own builder. Leave it off '
                              'for other builds. The workspace remembers the choice. --no-official turns it off')
+    result.add_argument('--updater', action=argparse.BooleanOptionalAction, default=None,
+                        help='add the Updater to a build that is not official (DIAMANEOS_UPDATER=true), so '
+                             'DiamaneOS\'s own test builds test it. It checks DiamaneOS\'s update server but installs '
+                             'nothing on a build signed with public test keys. Leave it off for other builds. The '
+                             'workspace remembers the choice. --no-updater turns it off. --official includes it')
     result.add_argument('--jobs', type=int, help='parallel jobs (default: CPU count, limited by RAM)')
     result.add_argument('--allow-network', action='store_true',
                         help='compile with network access instead of without it. Only for hosts where '
@@ -1710,6 +1756,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 STEP_OPTIONS = {'shallow': ('sync', 'all'), 'factory_zip': ('vendor', 'all'), 'official': ('android', 'all'),
+                'updater': ('android', 'all'),
                 'from_step': ('all',), 'resolved_manifest': ('sync', 'all'), 'build_json': ('sync', 'all'),
                 'manifest_commit': ('sync', 'all'), 'release': bw.STEPS + ('all',),
                 'ota_successor_of': ('android', 'all')}
@@ -1725,8 +1772,8 @@ def main(argv=None, echo=print) -> int:
             raise UsageError('name the device: diamaneos build vendor CODENAME. ' + devices.supported())
         for option, steps in STEP_OPTIONS.items():
             value = getattr(args, option)
-            # --no-official is given too, as False.
-            given = value is not None if option == 'official' else bool(value)
+            # --no-official and --no-updater are given too, as False.
+            given = value is not None if option in ('official', 'updater') else bool(value)
             if given and args.step not in steps:
                 raise UsageError(f'--{option.replace("_", "-")} is an option of: ' + ', '.join(steps))
         if (args.build_json or args.manifest_commit) and not args.resolved_manifest:
@@ -1777,13 +1824,17 @@ def main(argv=None, echo=print) -> int:
         if ctx.official and not ctx.official_given:
             echo('note: this workspace builds official images (DIAMANEOS_OFFICIAL_BUILD=true), which include the '
                  'Updater. --no-official turns that off')
+        if ctx.updater and not ctx.updater_given and not ctx.official:
+            echo('note: this workspace adds the Updater to its test images (DIAMANEOS_UPDATER=true). --no-updater '
+                 'turns that off')
         if ctx.ota_successor:
             echo('note: an OTA test build for the update test, never a release:\n'
                  + ota_test.plan_text(ctx.ota_successor))
         if not args.workspace and not os.environ.get('DIAMANEOS_WORKSPACE') and not args.dry_run:
             echo(f'workspace: {ctx.workspace.root}')
         if args.dry_run:
-            echo(f'Workspace: {ctx.workspace.root} (variant {ctx.variant}{", official" if ctx.official else ""})')
+            echo(f'Workspace: {ctx.workspace.root} (variant {ctx.variant}'
+                 f'{", official" if ctx.official else ", with the Updater" if ctx.updater else ""})')
             run_steps(ctx, steps, force, dry_run=True)
             return 0
         pending = steps_to_run(ctx, steps, force)

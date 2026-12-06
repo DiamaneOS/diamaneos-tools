@@ -178,6 +178,9 @@ def load_pinned(resolved_path: Path, build_json_path: Path | None, manifest_comm
                          'build number will differ')
         if record.get('official') is True:
             notes.append('build.json records an official build. Build it with --official to make the same images')
+        elif record.get('updater') is True:
+            notes.append('build.json records a build with the Updater. Build it with --updater to make the same '
+                         'images')
         recorded_tools = part('tools', 'commit')
         if tools_commit and recorded_tools != tools_commit:
             notes.append(f'build.json records tools commit {shown(recorded_tools, build.SHA1_RE)}, this checkout is '

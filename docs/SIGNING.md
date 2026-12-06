@@ -103,8 +103,8 @@ rm -rf "$KEY_DIR"
   and stops in the bootloader for the lock.
 - A build of changed source keeps its changes in that `build.json`: `modified` lists the projects with
   local changes, and `deviations` the other differences.
-- A build without `--official` has no Updater. Install the full OTA of a newer build with
-  `adb sideload` in recovery.
+- A build without `--official` or `--updater` has no Updater. Install the full OTA of a newer build
+  with `adb sideload` in recovery.
 
 An update server of your own is a source change, as on GrapheneOS:
 
@@ -114,7 +114,8 @@ An update server of your own is a source change, as on GrapheneOS:
   server domains and their TLS pins.
 - The `updater-server` and `updater-pins` image checks in `config/fp6-image-checks.json` hold exactly
   these hosts, domains and pins.
-- `vendor/diamaneos/product.mk` adds the Updater only when `DIAMANEOS_OFFICIAL_BUILD` is `true`.
+- `vendor/diamaneos/product.mk` adds the Updater only when `DIAMANEOS_OFFICIAL_BUILD` or
+  `DIAMANEOS_UPDATER` is `true`.
 
 ## Prepare
 

@@ -64,12 +64,12 @@ class ManualBuildTests(unittest.TestCase):
         outputs = self.record()
         self.assertEqual({'android_build': 'manual', 'variant': 'userdebug', 'lunch': 'FP6-cur-userdebug',
                           'build_number': 'eng.builder.20261009', 'build_datetime': 1791500000,
-                          'network_isolation': 'off', 'official': False, 'modified': [],
+                          'network_isolation': 'off', 'official': False, 'updater': False, 'modified': [],
                           'tools': {'commit': None, 'clean': None},
                           'target_files_sha256': bw.sha_file(self.target_files)},
                          {key: outputs[key] for key in ('android_build', 'variant', 'lunch', 'build_number',
                                                         'build_datetime', 'network_isolation', 'official',
-                                                        'modified', 'tools', 'target_files_sha256')})
+                                                        'updater', 'modified', 'tools', 'target_files_sha256')})
         self.assertEqual(bw.sha_file(self.otatools), outputs['otatools']['sha256'])
         plan = steps.plan_android(self.ctx)
         self.assertEqual('manual', plan.inputs['android_build'])
@@ -108,6 +108,12 @@ class ManualBuildTests(unittest.TestCase):
                 change()
                 with self.assertRaisesRegex(bw.BuildStepError, message):
                     self.record()
+
+    def test_a_workspace_with_the_updater_records_it_for_the_manual_build(self):
+        ctx = replace(self.ctx, updater=True)
+        self.assertIs(True, self.record(ctx)['updater'])
+        self.assertIs(True, steps.plan_android(ctx).inputs['updater'])
+        self.assertNotIn('updater', steps.plan_android(self.ctx).inputs)
 
     def test_a_missing_build_another_variant_and_official_stop_before_anything_runs(self):
         with self.assertRaisesRegex(bw.UsageError, 'out/ holds a userdebug build, not user: run lunch FP6-cur-user '

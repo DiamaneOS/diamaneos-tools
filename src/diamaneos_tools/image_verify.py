@@ -2216,18 +2216,27 @@ def validate_rules(document: dict) -> list:
             raise ValueError('invalid or duplicate image check id: ' + str(rule.get('id')))
         if not isinstance(rule.get('why'), str) or not rule['why'].strip():
             raise ValueError('image check needs a reason: ' + rule['id'])
-        if 'official' in rule and not isinstance(rule['official'], bool):
-            raise ValueError('image check "official" must be true or false: ' + rule['id'])
+        for key in ('official', 'updater'):
+            if key in rule and not isinstance(rule[key], bool):
+                raise ValueError(f'image check "{key}" must be true or false: ' + rule['id'])
         ids.add(rule['id'])
     return document['rules']
 
 
-def rule_applies(rule: dict, variant: str, official: bool) -> bool:
-    """A rule may name the variants it checks, and whether it checks only
-    official builds (true) or only the others (false)."""
+def rule_applies(rule: dict, variant: str, official: bool, updater: bool | None = None) -> bool:
+    """A rule may name the variants it checks, whether it checks only
+    official builds (true) or only the others (false), and likewise for builds
+    with the Updater. Official builds always have it."""
     if rule.get('variants') and variant not in rule['variants']:
         return False
-    return rule.get('official', official) == official
+    updater = official if updater is None else official or updater
+    return rule.get('official', official) == official and rule.get('updater', updater) == updater
+
+
+def record_updater(record: dict) -> bool:
+    """Whether build.json says the images include the Updater. Records from
+    before --updater say only whether the build is official."""
+    return record.get('official') is True or record.get('updater') is True
 
 
 # ------------------------------------------------------ generic checks
@@ -2279,6 +2288,10 @@ def record_problems(v) -> list:
     problems = []
     if not isinstance(v.record.get('official', False), bool):
         problems.append('build.json official is not true or false')
+    if not isinstance(v.record.get('updater', False), bool):
+        problems.append('build.json updater is not true or false')
+    elif v.record.get('official') is True and v.record.get('updater') is False:
+        problems.append('build.json records an official build without the Updater')
     if sums.get(v.record['target_files']['file']) != v.record['target_files']['sha256']:
         problems.append('target-files copy differs from the build record')
     for name, digest in v.record['images'].items():
@@ -3025,9 +3038,9 @@ def verify(images: Path, config: dict, checks: dict, tools: Tools, kernel_dir: P
         v.kernel_problem = kernel_problem
         for check_id, why, func in generic:
             v.add(check_id, why, lambda func=func: func(v))
-        official = v.record.get('official') is True
+        official, updater = v.record.get('official') is True, record_updater(v.record)
         for rule in validate_rules(checks):
-            if not rule_applies(rule, v.variant, official):
+            if not rule_applies(rule, v.variant, official, updater):
                 continue
             v.add(rule['id'], rule['why'], lambda rule=rule: RULES[rule['type']](rule, v))
     finally:

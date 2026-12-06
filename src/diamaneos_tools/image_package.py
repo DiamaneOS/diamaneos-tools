@@ -353,6 +353,8 @@ def plan(ctx):
         tools = out.get('tools') or {'commit': None, 'clean': None}
         packaging_tools = product_inputs.tools_identity()
         official = out.get('official') is True
+        # Official builds always have the Updater. Records from before --updater say only "official".
+        updater = official or out.get('updater') is True
         # Projects the Android build took with local changes (never official).
         modified = out.get('modified') or []
         deviations = sync['outputs'].get('deviations') or []
@@ -370,9 +372,11 @@ def plan(ctx):
             'device': config['device'], 'release': False, 'signing': 'public-test-keys', 'never_lock': True,
             'notice': 'Test build signed with public test keys. Keep the bootloader unlocked.'
                       + (' Official build: its Updater checks for updates but installs none while the build is '
-                         'signed with public test keys.' if official else '')
+                         'signed with public test keys.' if official else
+                         ' Its Updater checks for updates but installs none while the build is signed with public '
+                         'test keys.' if updater else '')
                       + (' ' + out['ota_test']['notice'] if out.get('ota_test') else ''),
-            'official': official,
+            'official': official, 'updater': updater,
             # An OTA test build N+1 names its base build N. Release signing refuses it.
             **({'ota_test': out['ota_test']} if out.get('ota_test') else {}),
             'variant': out['variant'], 'lunch': out['lunch'], 'build_number': out['build_number'],

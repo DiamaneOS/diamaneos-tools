@@ -274,6 +274,7 @@ def verified_build(record_path, report_path, target_files, resolved_manifest, *,
         require(isinstance(rule, dict) and isinstance(rule.get('id'), str)
                 and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', rule['id'])
                 and ('official' not in rule or isinstance(rule['official'], bool))
+                and ('updater' not in rule or isinstance(rule['updater'], bool))
                 and ('variants' not in rule or isinstance(rule['variants'], list)
                      and set(rule['variants']) <= {'user', 'userdebug', 'eng'}), 'Invalid resolved device rule')
         ids.append(rule['id'])
@@ -281,7 +282,8 @@ def verified_build(record_path, report_path, target_files, resolved_manifest, *,
     # The resolved verifier implements rule types. Signing requires their complete PASS coverage.
     required = set(image_verify.REQUIRED_CHECKS) | {
         rule['id'] for rule in rules['rules']
-        if image_verify.rule_applies(rule, record.get('variant'), record.get('official') is True)}
+        if image_verify.rule_applies(rule, record.get('variant'), record.get('official') is True,
+                                     image_verify.record_updater(record))}
     require(required <= {check['id'] for check in report['checks']}, 'Build verification lacks applicable device checks')
     return {'record_sha256': sha256_file(record_path), 'verification_sha256': sha256_file(report_path),
             'manifest_sha256': sha256_file(resolved_manifest), 'projects': revisions,
