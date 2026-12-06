@@ -122,6 +122,15 @@ class ReleaseKeyTests(unittest.TestCase):
         self.assertEqual([], release.factory_problems(signers[:1], signers, 'diamaneos'))
         self.assertEqual([], release.policy_problems(self.policy))
 
+    def test_pinned_factory_key_is_p521_after_the_ed25519_key(self):
+        current, previous = self.pins['factory_signer'], self.pins['previous_factory_signers']
+        self.assertEqual(current.split()[:2], ['diamaneos', 'ecdsa-sha2-nistp521'])
+        self.assertEqual([line.split()[:2] for line in previous], [['diamaneos', 'ssh-ed25519']])
+        for line, kind in ((current, 'ecdsa-sha2-nistp521'), (previous[0], 'ssh-ed25519')):
+            path = self.root / (kind + '.pub')
+            path.write_text(' '.join(line.split()[1:]) + '\n')
+            self.assertEqual(' '.join(line.split()[1:]), keys.ssh_public_key(path, kind))
+
     def test_throwaway_keys_fail_loudly(self):
         directory = self.throwaway()
         self.assertEqual(ROLES, release.key_dir_problems(directory))

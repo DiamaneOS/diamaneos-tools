@@ -14,8 +14,10 @@
   "avb_pkmd_sha256": "5c4c94ba54e9f4fe81dcfd77e9b919204f0a493593a2677b50498cbcb6cd8f8d",
   "avb_public_key_sha256": "f6e3b91d16fbaccd13e10cf9785bee6154f7dbaec4fb3f8d8800cb70e2eea428",
   "release_list_signer_sha256": "0b0a4d2cd3680ff4f3993ca8a61cda93417680f5151090154edcd52655c7e4ab",
-  "factory_signer": "diamaneos ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB+N9xKoysBkgXsI9di16Bamn6d2wIULS5SfJazATsZ0",
-  "previous_factory_signers": [],
+  "factory_signer": "diamaneos ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBACmJiiZP4pfW69if2vZD+cF+mjSCsiL0o7WS97l6zzdqCr7WbyJxOIZq26UF1Fuhg2ZhkoelFwuTjMu7bDDk82l3QGz5MzhsivtpLaFALYYMV9V1r6pdsXziJCv8gAIb7oKoKEAqysvvEHnkyPGeTG3pR1W5CXDPvi2/W2drUQbzb9WLw==",
+  "previous_factory_signers": [
+    "diamaneos ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB+N9xKoysBkgXsI9di16Bamn6d2wIULS5SfJazATsZ0"
+  ],
   "apps": {
     "AppStore.apk": "559ffb104edd9386a39d512063cb7458c5ec0e29c9b52a91068ce950dd768a47",
     "Auditor.apk": "427bfd360586b829475f37abffd2548d93db3618e45c994de416469ef04bc2ec",
