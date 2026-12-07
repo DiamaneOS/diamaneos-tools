@@ -8,18 +8,18 @@
   },
   "upstream": {
     "manifest_url": "https://github.com/GrapheneOS/platform_manifest.git",
-    "release_tag": "2026120400",
-    "release_ref": "refs/tags/2026120400",
-    "tag_object": "0ee88ae1721f6dafb9616945ac552207330aabb3",
-    "peeled_commit": "5f99eeb90946212f767fedb3be4cd975f79a2cfa",
-    "default_manifest_sha256": "4122af8c43d3a7d471ef9c1d8745dd4c474b7abc60d606bad2448f9b28c6fbd9",
-    "project_count": 1061,
-    "project_map_sha256": "622d45941dc17c70a065b3bb986fbb9311cce1889fc6a035817f6c85ef30ea25",
+    "release_tag": "2026120600",
+    "release_ref": "refs/tags/2026120600",
+    "tag_object": "af4e18bfe4b022a46f999e1218fe3fb76a163e25",
+    "peeled_commit": "c7725f8935c211d53362535e9ebfda4f06216a80",
+    "default_manifest_sha256": "132382dccb7a8a7d6cddbeae80b0ddc83afbca15f221e762388ff1ef578eaff0",
+    "project_count": 1062,
+    "project_map_sha256": "1b06e47a00196c3d6e19bd9fbc070ef717afb6c5c93e82c49f2dbdab529f0c59",
     "project_map_format": "UTF-8 lines sorted bytewise: path TAB name TAB remote TAB 40-lowercase-hex-revision LF; missing path uses name and missing remote uses manifest default remote",
     "allowed_signers_url": "https://grapheneos.org/allowed_signers",
-    "allowed_signers_sha256": "344f59c6f058699e63fea68e35953b341c14e3bf1fbc1256f6baa84aa2aca1d0",
+    "allowed_signers_sha256": "e961fb1f44a4c069ca44d311a98ebecf2dc7fee39d5485629b8d66ec8bec98b3",
     "signer_identity": "contact@grapheneos.org",
-    "signer_key_fingerprint": "SHA256:AhgHif0mei+9aNyKLfMZBh2yptHdw/aN7Tlh/j2eFwM",
+    "signer_key_fingerprint": "SHA256:76bgcCAUVFSZK6VuQm/f1VyzoXGATL7R9ib+b8RIzDc",
     "repo_tool": {
       "url": "https://gerrit.googlesource.com/git-repo",
       "release_tag": "v2.74.1",
@@ -28,7 +28,7 @@
       "verification": "repo-launcher-gpg-required"
     },
     "release_scope": "stable, explicitly listed for emulator, generic and other targets",
-    "verified_on": "2026-12-05"
+    "verified_on": "2026-12-07"
   },
   "host": {
     "architecture": "x86_64",
