@@ -592,7 +592,7 @@
       "follow_note": "GrapheneOS Camera app with DiamaneOS changes for the FP6. Not part of the image build. Follow GrapheneOS Camera release tags.",
       "upstream": {
         "url": "https://github.com/GrapheneOS/Camera",
-        "ref": "93",
+        "ref": "94",
         "kind": "tag"
       },
       "newer": {
