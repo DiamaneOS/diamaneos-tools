@@ -577,7 +577,7 @@
       "follow_note": "GrapheneOS Auditor app with DiamaneOS changes for the FP6, built as de.diamaneos.auditor and preinstalled from vendor/diamaneos/apps/Auditor. Follow GrapheneOS Auditor release tags.",
       "upstream": {
         "url": "https://github.com/GrapheneOS/Auditor",
-        "ref": "92",
+        "ref": "93",
         "kind": "tag"
       },
       "newer": {
