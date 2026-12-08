@@ -2823,12 +2823,59 @@ def check_firmware_release_table(v):
     return not problems, '; '.join(problems) if problems else 'releases ' + ', '.join(releases)
 
 
+SELINUX_REQUIRED_SPLIT = (
+    'SYSTEM/etc/selinux/plat_sepolicy.cil',
+    'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil',
+    'PRODUCT/etc/selinux/product_sepolicy.cil',
+    'VENDOR/etc/selinux/vendor_sepolicy.cil',
+    'VENDOR/etc/selinux/vendor_file_contexts',
+)
+SELINUX_PRECOMPILED_NAMES = (
+    'precompiled_sepolicy',
+    'precompiled_sepolicy.plat_sepolicy_and_mapping.sha256',
+    'precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256',
+    'precompiled_sepolicy.product_sepolicy_and_mapping.sha256',
+)
+
+
+def missing_selinux_policy(tf) -> list[str]:
+    """Required split and precompiled SELinux policy files absent or empty in target-files.
+
+    Running target-files-package without droid can leave VENDOR/etc/selinux and
+    ODM/etc/selinux empty, which otherwise passes permissive-domain scanning on user
+    builds and drops the phone back to the bootloader."""
+    missing = []
+    for name in SELINUX_REQUIRED_SPLIT:
+        info = tf.infos.get(name)
+        if info is None or info.file_size == 0:
+            missing.append(name)
+    has_odm = any(n.startswith('ODM/') for n in tf.names)
+    prefix = 'ODM/etc/selinux/' if has_odm else 'VENDOR/etc/selinux/'
+    for leaf in SELINUX_PRECOMPILED_NAMES:
+        name = prefix + leaf
+        info = tf.infos.get(name)
+        if info is None or info.file_size == 0:
+            missing.append(name)
+    return missing
+
+
+def check_selinux_policy(v):
+    missing = missing_selinux_policy(v.tf)
+    if missing:
+        return False, 'missing or empty: ' + ', '.join(missing)
+    return True, 'split and precompiled SELinux policy present'
+
+
 def check_permissive(v):
     allowed = set(v.config['variants'][v.variant]['permissive_domains'])
     found = set()
+    cil_files = 0
     for name in v.tf.names:
         if name.endswith('.cil') and '/etc/selinux/' in name:
+            cil_files += 1
             found |= set(re.findall(r'^\(typepermissive (\S+)\)$', text_of(v.tf.read(name)), re.M))
+    if cil_files == 0:
+        return False, 'no SELinux .cil files found in target-files'
     return found == allowed, f'permissive domains: {sorted(found)} (allowed {sorted(allowed)})'
 
 
@@ -2968,6 +3015,8 @@ GENERIC = [
      'from.', check_vendor_patch_level),
     ('firmware-release-table', 'The vendor image carries the firmware release table the firmware inventory gives, so '
      'Settings names the installed stock firmware from current hashes.', check_firmware_release_table),
+    ('selinux-policy', 'Required split and precompiled SELinux policy files are present and non-empty.',
+     check_selinux_policy),
     ('selinux-enforcing', 'No permissive domain beyond the variant\'s allowance.', check_permissive),
     ('bootconfig', 'Required bootconfig present. Nothing overrides SELinux or turns the EUD debugger on.', check_bootconfig),
     ('kernel-arguments', 'No device tree, overlay, boot image header or bootconfig entry sets a kernel argument '

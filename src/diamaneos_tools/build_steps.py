@@ -933,6 +933,20 @@ def find_target_files(ctx: Context) -> Path:
     return matches[0]
 
 
+def check_target_files_selinux(target_files: Path) -> None:
+    """Fail at build time if target-files lacks required split or precompiled SELinux policy files."""
+    from . import image_verify
+    archive = image_verify.TargetFiles(target_files)
+    try:
+        missing = image_verify.missing_selinux_policy(archive)
+    finally:
+        archive.close()
+    if missing:
+        raise BuildStepError(
+            f'the target-files archive lacks required SELinux policy files ({", ".join(missing)}). '
+            f'Remove {target_files.parent} and run "{MANUAL_TARGETS}" again')
+
+
 def member_sha256(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
     with archive.open(info) as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -1148,6 +1162,7 @@ def plan_android(ctx: Context) -> StepPlan:
                            'patches_sha256')):
             raise BuildStepError('the source tree changed during the build')
         target_files = find_target_files(ctx)
+        check_target_files_selinux(target_files)
         target_sha256 = bw.sha_file(target_files)
         otatools = otatools_record(ctx)
         isolation = 'off' if ctx.allow_network else 'on'
@@ -1227,6 +1242,7 @@ def plan_manual_android(ctx: Context) -> StepPlan:
             raise BuildStepError(f'the target-files archive is stale: m installed files in out/ after it, which it '
                                  f'lacks or holds with other bytes ({", ".join(stale)}). Remove {target_files.parent} '
                                  f'and run "{MANUAL_TARGETS}" again')
+        check_target_files_selinux(target_files)
 
     def check_source():
         commit = sync['outputs'].get('manifest_commit') if sync['outputs'].get('pinned_manifest') else None

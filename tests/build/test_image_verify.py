@@ -3839,6 +3839,32 @@ class GenericCheckTests(unittest.TestCase):
         members = {'VENDOR/etc/selinux/vendor_sepolicy.cil': b'(typepermissive su)\n'}
         self.assertTrue(subject.check_permissive(self.harness(members, variant='userdebug'))[0])
         self.assertFalse(subject.check_permissive(self.harness(members, variant='user'))[0])
+        self.assertFalse(subject.check_permissive(self.harness({'SYSTEM/build.prop': b''}, variant='user'))[0])
+
+    def test_selinux_policy_requires_split_and_precompiled_files(self):
+        full = {
+            'SYSTEM/etc/selinux/plat_sepolicy.cil': b'(type a)\n',
+            'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'(type b)\n',
+            'PRODUCT/etc/selinux/product_sepolicy.cil': b'(type c)\n',
+            'VENDOR/etc/selinux/vendor_sepolicy.cil': b'(type d)\n',
+            'VENDOR/etc/selinux/vendor_file_contexts': b'/vendor u:object_r:vendor_file:s0\n',
+            'ODM/etc/selinux/precompiled_sepolicy': b'SEPOLICY',
+            'ODM/etc/selinux/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256': b'aa',
+            'ODM/etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256': b'bb',
+            'ODM/etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256': b'cc',
+        }
+        self.assertTrue(subject.check_selinux_policy(self.harness(full))[0])
+        no_odm_sepolicy = {k: v for k, v in full.items() if not k.startswith('ODM/etc/selinux/')}
+        no_odm_sepolicy['ODM/etc/build.prop'] = b'ro.odm.build.id=1\n'
+        ok, detail = subject.check_selinux_policy(self.harness(no_odm_sepolicy))
+        self.assertFalse(ok)
+        self.assertIn('ODM/etc/selinux/precompiled_sepolicy', detail)
+        empty_policy = dict(full, **{'ODM/etc/selinux/precompiled_sepolicy': b''})
+        self.assertFalse(subject.check_selinux_policy(self.harness(empty_policy))[0])
+        no_vendor = {k: v for k, v in full.items() if k != 'VENDOR/etc/selinux/vendor_sepolicy.cil'}
+        ok, detail = subject.check_selinux_policy(self.harness(no_vendor))
+        self.assertFalse(ok)
+        self.assertIn('VENDOR/etc/selinux/vendor_sepolicy.cil', detail)
 
     def test_only_the_aosp_adb_keys_link_is_allowed(self):
         link = {'ROOT/adb_keys': '/product/etc/security/adb_keys'}

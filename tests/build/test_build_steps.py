@@ -1194,6 +1194,33 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(bw.UsageError, 'build sync'):
             steps.run_steps(self.ctx, ('android',))
 
+    def test_check_target_files_selinux_rejects_missing_odm_and_vendor_policy(self):
+        import zipfile
+        full = {
+            'SYSTEM/etc/selinux/plat_sepolicy.cil': b'(type a)\n',
+            'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'(type b)\n',
+            'PRODUCT/etc/selinux/product_sepolicy.cil': b'(type c)\n',
+            'VENDOR/etc/selinux/vendor_sepolicy.cil': b'(type d)\n',
+            'VENDOR/etc/selinux/vendor_file_contexts': b'/vendor u:object_r:vendor_file:s0\n',
+            'ODM/etc/selinux/precompiled_sepolicy': b'SEPOLICY',
+            'ODM/etc/selinux/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256': b'aa',
+            'ODM/etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256': b'bb',
+            'ODM/etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256': b'cc',
+        }
+        good = self.root / 'good.zip'
+        with zipfile.ZipFile(good, 'w') as zf:
+            for k, v in full.items():
+                zf.writestr(k, v)
+        steps.check_target_files_selinux(good)
+        bad = self.root / 'bad.zip'
+        with zipfile.ZipFile(bad, 'w') as zf:
+            for k, v in full.items():
+                if not k.startswith('ODM/etc/selinux/'):
+                    zf.writestr(k, v)
+            zf.writestr('ODM/etc/build.prop', b'ro.odm.build.id=1\n')
+        with self.assertRaisesRegex(bw.BuildStepError, 'ODM/etc/selinux/precompiled_sepolicy'):
+            steps.check_target_files_selinux(bad)
+
 
 if __name__ == '__main__':
     unittest.main()
