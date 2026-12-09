@@ -1033,7 +1033,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "ce9f04dadea417e3f433fe29aa028f98cef0e5a9",
-      "reviewed": "0dcdc6e8ef49857b9419a3f7fbfcfd4d14c1497b",
+      "reviewed": "4bfa01a9d011b1be240a5a724dd310ef95504548",
       "upstream": {
         "url": "https://github.com/GrapheneOS/releases.grapheneos.org",
         "ref": "main",
