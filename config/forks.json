@@ -268,8 +268,8 @@
       "newer": {
         "branches": "^lineage-([0-9]+\\.[0-9]+)$"
       },
-      "reviewed": "35a8a23815eb3fdca81714208211ed6bd133c1ea",
-      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take. 2026-12-03: one more, a touch-key LED device in the light HAL, which the FP6 does not build. Nothing to take."
+      "reviewed": "17defbdde35213d2fe2cb64815b128b0b690b10f",
+      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take. 2026-12-03: one more, a touch-key LED device in the light HAL, which the FP6 does not build. Nothing to take. 2026-12-14: four more, a new accessories interface with a support library and a mock service, optional in the compatibility matrix. The FP6 builds none of it. Nothing to take."
     },
     {
       "id": "bluetooth-module",
@@ -1276,7 +1276,7 @@
         "file": "diamaneos.xml",
         "xml_project_path": "vendor/qcom/opensource/commonsys-intf/display"
       },
-      "reviewed": "0f88d75f764d91335ea3e8ff876b55729da31e98"
+      "reviewed": "6ebe925784ceb2ea8d05047a3bed4bdf119138b9"
     },
     {
       "id": "qcom-interfaces",
