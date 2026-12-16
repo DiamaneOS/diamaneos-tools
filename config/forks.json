@@ -643,7 +643,7 @@
       },
       "scope": "server",
       "upstream_revision": "4abc3c25a6c43bb3313f27687aafc1be234978af",
-      "reviewed": "5ce5de3905f9265686e585868b0d0072312970c6"
+      "reviewed": "9d183124f5cf54c746d6cf4ec32ea3ec5c2e0153"
     },
     {
       "id": "network-location",
@@ -1019,7 +1019,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "4cce18b4e93c60e18e80993a8e1da5e9e78def34",
-      "reviewed": "303340f047d1dbf871de8752a543fa45a4e9cbfe",
+      "reviewed": "a30dbb5881e39e21336eeb3801ca3745ff7eff57",
       "upstream": {
         "url": "https://github.com/GrapheneOS/grapheneos.org",
         "ref": "main",
@@ -1033,7 +1033,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "ce9f04dadea417e3f433fe29aa028f98cef0e5a9",
-      "reviewed": "4bfa01a9d011b1be240a5a724dd310ef95504548",
+      "reviewed": "b504caf96836eb4bdc390e25dce4b040edca7fe3",
       "upstream": {
         "url": "https://github.com/GrapheneOS/releases.grapheneos.org",
         "ref": "main",
@@ -1047,7 +1047,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "0b419ccb942f648857364120891f4a28ee65d623",
-      "reviewed": "18b2c169dd2bf267260791eb27cd230e6469e107",
+      "reviewed": "abbe8a2b93a6dba8005f1b1c6f014482000f313a",
       "upstream": {
         "url": "https://github.com/GrapheneOS/apps.grapheneos.org",
         "ref": "main",
