@@ -156,7 +156,8 @@
       "newer": {
         "tags": "^DISPLAY\\.LA\\.4\\.0\\.r2-([0-9]+)-lanai\\.0$"
       },
-      "reviewed": "DISPLAY.LA.4.0.r2-10400-lanai.0"
+      "reviewed": "DISPLAY.LA.4.0.r2-10600-lanai.0",
+      "review_note": "2026-12-16: 10400 to 10600, 6 changes: panel self-refresh cadence, the doze cancel state, refresh-rate switching, virtual display power-off and a fence descriptor leak when a NullCommit fails. No security fix. Nothing to take."
     },
     {
       "id": "telephony-framework",
@@ -187,7 +188,8 @@
       "newer": {
         "tags": "^LA\\.VENDOR\\.14\\.3\\.0\\.r1-([0-9]+)-lanai\\.QSSI16\\.0$"
       },
-      "reviewed": "LA.VENDOR.14.3.0.r1-23500-lanai.QSSI16.0"
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: 23500 to 23800, 1 commit. Taken: b2d3996d3b45 (the NAN follow-up event buffer sized for every TLV, a heap overflow from a nearby peer while Wi-Fi Aware is on)."
     },
     {
       "id": "build-make",
@@ -953,7 +955,8 @@
       "newer": {
         "tags": "^LA\\.VENDOR\\.14\\.3\\.0\\.r1-([0-9]+)-lanai\\.QSSI16\\.0$"
       },
-      "reviewed": "LA.VENDOR.14.3.0.r1-23500-lanai.QSSI16.0"
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: 23500 to 23800, 2 commits. 7f80f0f6ccdd bounds the LocIpc message reassembly, but the fork starts no LocIpc listener and ships no closed location daemons. Nothing to take."
     },
     {
       "id": "location",
@@ -969,7 +972,8 @@
       "newer": {
         "tags": "^LA\\.VENDOR\\.14\\.3\\.0\\.r1-([0-9]+)-lanai\\.QSSI16\\.0$"
       },
-      "reviewed": "LA.VENDOR.14.3.0.r1-23500-lanai.QSSI16.0"
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: 23500 to 23800, 1 commit, a deprecated API removed from the daemon, which is not built. Nothing to take."
     },
     {
       "id": "qmi-framework",
@@ -1416,7 +1420,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "KERNEL.PLATFORM.3.0.r1-13700-kernel.0",
+      "review_note": "2026-12-16: 13600 to 13700, 1893 commits. 1812 come from the android14-6.1 keystone merge, which the 6.18 common kernel replaces. Of the 81 Qualcomm commits, the files kernel_qcom-6.18 still ports get only UFS interrupt affinity and an msm_performance fix for offline CPUs, both functional. Nothing to take."
     },
     {
       "id": "kernel-camera",
@@ -1436,7 +1442,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "CAMERA.LA.4.0.r2-09800-lanai.0",
+      "review_note": "2026-12-16: 09700 to 09800, 16 commits. Taken into kernel_qcom-6.18: 6b61b3449d90 (the bandwidth blob length checked before the copy, with the same check added for BW_CONFIG_V3, which upstream left out), ce70c62a98a9 (an unmapped port in the dual configuration) and d7a0fd1622cc (a context use-after-free on release). Not taken: c11be8d465c8 (ICP event injection, which needs a root write to a module parameter), 9b9bdef6752a and 6471ad58e1ca (JPEG, not built), debae403c5f5 (OPE, not built) and the TFE feature work. ab4648edd072 is already in."
     },
     {
       "id": "kernel-dataipa",
@@ -1456,7 +1464,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: the pin to 23800: 3a43abec82ea (MHI proxy SMMU mapping), already in the pin and in kernel_qcom-6.18. Nothing to take."
     },
     {
       "id": "kernel-display",
@@ -1476,7 +1486,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "DISPLAY.LA.4.0.r2-10600-lanai.0",
+      "review_note": "2026-12-16: the pin to 10600, 28 commits, mostly feature work (autorefresh, panel self-refresh, panel sync DCS, the DSI trigger type, SMMU proxy for CSF 2.5). Taken into kernel_qcom-6.18: cecc5eb1b47f (a frame data buffer overflow and use-after-free), with a mutex instead of upstream's spinlock, which it held across calls that sleep. Not taken: 9ead81de360a and a256c1c1b3d4 (a race while the display power domain comes up, not seen on the FP6)."
     },
     {
       "id": "kernel-wlan-common",
@@ -1496,7 +1508,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: the pin to 23800, 1 commit, taken into kernel_qcom-6.18: 3a64a21e4411 (TX and RX descriptor cookies from the firmware or hardware bounds-checked before the lookup)."
     },
     {
       "id": "kernel-securemsm",
@@ -1516,7 +1530,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: the pin to 23800, 7 commits in qseecom, tz_log, qcedev, the SMMU proxy for TVMs and the HDCP test driver. kernel_qcom-6.18 ports only smcinvoke and the headers. Nothing to take."
     },
     {
       "id": "kernel-touch",
@@ -1695,7 +1711,8 @@
         "field": "commit",
         "release_field": "release"
       },
-      "reviewed": "LA.VENDOR.14.3.0.r1-23500-lanai.QSSI16.0"
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: 23500 to 23800: no change."
     },
     {
       "id": "kernel-qcom-synx",
@@ -1715,7 +1732,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: the pin to 23800, 1 commit, a merge use-after-free in synx.c. Nothing from synx ships. Nothing to take."
     },
     {
       "id": "kernel-qcom-wlan-platform",
@@ -1755,7 +1774,9 @@
         },
         "field": "commit",
         "release_field": "release"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: the pin to 23800, 4 commits, all taken into kernel_qcom-6.18: 86dace999412 (MMIE length underflow in protected disconnect frames), c6c123a193f1 (FILS authentication tag read past the frame), 67f4fe5f67bf (MSCS request frame 18 bytes short) and f26d19673bed (empty firmware debug print event)."
     }
   ]
 }
