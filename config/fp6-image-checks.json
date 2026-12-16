@@ -4003,7 +4003,7 @@
     },
     {
       "id": "wifi-hostapd-source-built",
-      "why": "hostapd is AOSP's source build, not stock's (FP6.QREL.17.43.0).",
+      "why": "hostapd is AOSP's source build, not stock's (FP6.QREL.17.48.0).",
       "type": "files_not_stock",
       "files": {
         "VENDOR/bin/hw/hostapd": "31933e77dea78dcf10822988717631101a4113f7bd327e855a109295a5d2572f"

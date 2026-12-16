@@ -632,7 +632,7 @@
     },
     {
       "path": "vendor/lib64/com.qti.chiusecaseselector.so",
-      "sha256": "69ee14f31aaa0cab0216122fe0051b7462d5f096305265195c7afe47596b4238",
+      "sha256": "c09468767a9a92c1f9594b363ff6890987b54404cb37b197e41ab5a877e99151",
       "bytes": 680816
     },
     {
@@ -892,7 +892,7 @@
     },
     {
       "path": "vendor/lib64/hw/camera.qcom.so",
-      "sha256": "1c89709b6e2cfd0ab8bd88b7a9ac6ac84315ecad39e81eccbfe6de8b0c478fe9",
+      "sha256": "1f892245312d76115fc96313faf92c6087f01b107616e8fd4b5cffff60bce200",
       "bytes": 33362800
     },
     {
@@ -48310,7 +48310,7 @@
     },
     {
       "path": "vendor/firmware/gen80300_zap.mbn",
-      "sha256": "b07b06b10cbfd8146836d4c76aa9577705604cafd45ada6db6d3be544eb93c76",
+      "sha256": "ac9478cb95c4434b80cddcccafd8b14aa523dfc1e9684bc5015bb516fc34d27d",
       "bytes": 12088,
       "consumer": "qcom,adreno-gpu-gen8-3-0",
       "source": "vendor/qcom/opensource/graphics-kernel/adreno-gpulist.h:adreno_gpu_core_gen8_3_0"
@@ -48324,7 +48324,7 @@
     },
     {
       "path": "vendor/firmware/CAMERA_ICP.mbn",
-      "sha256": "8a643769ffa0738048ac4b3b510424f1627267e0322d213c7f3b69adb32ebc90",
+      "sha256": "44a09ea17db70b4e1cd6bef20c557600dec98899113349756bc10b58226d025c",
       "bytes": 516760,
       "consumer": "qcom,cam-icp (camera.ko, cam_icp_v2 secure PIL)",
       "source": "kernel_qcom_camera drivers/cam_icp/icp_hw/icp_proc/icp_v2_hw/cam_icp_v2_core.c __load_firmware (\"%s.mbn\")"
@@ -48352,7 +48352,7 @@
     },
     {
       "path": "vendor/firmware/vpu20_2v.mbn",
-      "sha256": "cf95f9072aa7e1be7d1858915299643b6ea8e6dff3cdd9172edc779f48df4e14",
+      "sha256": "4049c29518adbc88d0abd08c5951258419dd743fc6ffee8de7c3daedb3a55c04",
       "bytes": 2040424,
       "consumer": "qcom,volcano-vidc (msm_video.ko, Iris video core)",
       "source": "kernel_qcom_video driver/platform/volcano/src/msm_vidc_volcano.c .fwname \"vpu20_2v\"; driver/vidc/src/firmware.c request_firmware(\"%s.mbn\")"

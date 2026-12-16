@@ -1,50 +1,50 @@
 {
   "schema_version": 1,
-  "stock_build": "FP6.QREL.17.43.0",
+  "stock_build": "FP6.QREL.17.48.0",
   "region": "EU",
-  "archive_sha256": "04c888b8cfe8e06b7fcddd3f80e8273350db8fdaeb1e990752f1553975f38a9c",
-  "archive_bytes": 4113021511,
+  "archive_sha256": "285a0ff3b00313ae445f952a4971c6db47acdd757c05c9433ffe35238ee86330",
+  "archive_bytes": 4113044055,
   "images": [
     {
       "partition": "boot",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/boot.img",
-      "sha256": "7016df6d876aaacf1b419b691e19afd40f3474222ddf9bce0e1fc4d89f567648",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/boot.img",
+      "sha256": "a47dedb709353fd4a7d08da1367e35092f8550497c7715b03706d82d9aef6e84",
       "bytes": 100663296
     },
     {
       "partition": "dtbo",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/dtbo.img",
-      "sha256": "a1274b08f2088bb14f7bdd58d439b6894c70c82784f0ac76fa8598c1bc8ca3e0",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/dtbo.img",
+      "sha256": "c9d44cdf80812775029a91a99ecbf0c4f345d8b6bd93f42e6cdf964f823e3795",
       "bytes": 31457280
     },
     {
       "partition": "init_boot",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/init_boot.img",
-      "sha256": "2716cd30d62dd40bbab50562e7b57a492357b9495a15edc18f4a17a41a72f5e1",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/init_boot.img",
+      "sha256": "77dc87f5af9fa7f2be3186f5640a9461f5a73cf9e1f639eeac244edf3486de86",
       "bytes": 8388608
     },
     {
       "partition": "super",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/super.img",
-      "sha256": "e3dfd800f119ff99987bc8a7b053c8311c60ff055762ad38547f9f1ccc44a93e",
-      "bytes": 7407911140
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/super.img",
+      "sha256": "fafedac28f0674d6b6258d15c95efa7b5e05312d3e193aa187c3f6122d4f55cd",
+      "bytes": 7407935716
     },
     {
       "partition": "vbmeta",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/vbmeta.img",
-      "sha256": "2e0671271b274e52205beca4171a3c60a32a9430e355a8bebd0f1614d204de74",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/vbmeta.img",
+      "sha256": "6ad07e18409ee5a5e9a3fa9688e956e80c3d36525ee24932bed599ebe1ffd11d",
       "bytes": 8192
     },
     {
       "partition": "vbmeta_system",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/vbmeta_system.img",
-      "sha256": "01efe423fd5e1c028331404dc23b0e8ab2bd1b4cf749ed1ce296d1651d691ab9",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/vbmeta_system.img",
+      "sha256": "bfc20c61e57d16dda2138dc5960661101c8c5bb1a1c8dcd748950f7bf49b4f9a",
       "bytes": 8192
     },
     {
       "partition": "vendor_boot",
-      "member": "FP6.QREL.17.43.0.20261103155610_XS13-factory/images/vendor_boot.img",
-      "sha256": "28bd01e22c4fe047b40b8c333c59d9574891c9c6057620809e26543ca725e341",
+      "member": "FP6.SREL.17.48.0.20261120160505_XS16-factory/images/vendor_boot.img",
+      "sha256": "8af33eef35b23a475649944d1b5b7963a7914b4d5593dfda573ef8aec4c42e65",
       "bytes": 100663296
     }
   ]

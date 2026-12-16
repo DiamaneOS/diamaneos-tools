@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "scope": "Per-image identity of the firmware in the official Fairphone FP6 factory packages that DiamaneOS tracks. Read from the archives only; nothing here was read from a phone. See docs/FIRMWARE.md.",
-  "selected_build": "FP6.QREL.17.43.0",
-  "previous_build": "FP6.QREL.16.115.0",
+  "selected_build": "FP6.QREL.17.48.0",
+  "previous_build": "FP6.QREL.17.43.0",
   "fastboot_versions": "Per release, fastboot_versions holds the version-bootloader and version-baseband values fastboot getvar reports on a phone running that release, or null where none is recorded. flash-steps refuses firmware steps for a phone that reports values its stated release does not record.",
   "stock_flash_script": {
     "sha256": "9dd60caefbaa811e610d52ccfe3747b2ae2f1ef493e609b3bdd1508b609ca736",
@@ -335,11 +335,738 @@
       "FP6.QREL.16.111.0": 1788566400,
       "FP6.QREL.16.115.0": 1791158400,
       "FP6.QREL.17.43.0": 1793836800,
-      "meaning": "security patch date as Unix time (2026-08-05, 2026-09-05, 2026-10-05 and 2026-11-05, 00:00 UTC)"
+      "FP6.QREL.17.48.0": 1796428800,
+      "meaning": "security patch date as Unix time (2026-08-05, 2026-09-05, 2026-10-05, 2026-11-05 and 2026-12-05, 00:00 UTC)"
     },
     "qualcomm_anti_rollback_version": "OEM metadata anti-rollback version 1 in every signed firmware image of every build; QTI metadata version 0 where present. Unchanged."
   },
   "releases": {
+    "FP6.QREL.17.48.0": {
+      "archive": {
+        "filename": "FP6.SREL.17.48.0.20261120160505_XS16-factory.zip",
+        "bytes": 4113044055,
+        "sha256": "285a0ff3b00313ae445f952a4971c6db47acdd757c05c9433ffe35238ee86330"
+      },
+      "zip_crc": "PASS",
+      "embedded_sha256sums": "76/76 match",
+      "flash_script_sha256": "9dd60caefbaa811e610d52ccfe3747b2ae2f1ef493e609b3bdd1508b609ca736",
+      "fastboot_versions": null,
+      "images": {
+        "firmware": {
+          "BTFM.bin": {
+            "bytes": 897024,
+            "sha256": "98417a59a5a11aad041c26133c55bffdce1dd98e84696a13f06b53b4aea6db1e",
+            "fastboot_partitions": [
+              "bluetooth_a",
+              "bluetooth_b"
+            ],
+            "role": "Bluetooth controller firmware"
+          },
+          "NON-HLOS.bin": {
+            "bytes": 186724352,
+            "sha256": "7305aeb2d24513c59482ad94477e8498c9864c989b53b4fc5ef5d40e83251001",
+            "fastboot_partitions": [
+              "modem_a",
+              "modem_b"
+            ],
+            "qc_image_version": [
+              "LPAIDSP.HT.1.0-01111-LANAI-1",
+              "CDSP.HT.3.0-00953-LANAI-1",
+              "MPSS.DE.3.1.4.c4-00209-MILOS_GEN_PACK-1",
+              "WLAN.MSL.3.0.1-00716-QCAMSLSWPLZ-1.188969.4"
+            ],
+            "role": "modem partition: MPSS modem, ADSP, CDSP, WPSS Wi-Fi (qca6750), IPA and trusted apps"
+          },
+          "XblRamdump.elf": {
+            "bytes": 860056,
+            "sha256": "170fe70d0f4b32e735bed8f7c4bb0a39fc1ddb409369952d324f3711e0051531",
+            "fastboot_partitions": [
+              "xbl_ramdump_a",
+              "xbl_ramdump_b"
+            ],
+            "qc_image_version": "BOOT.MXF.2.1-02050-LANAI-1",
+            "oem_build_stamp": "Q_SENTINEL_{9309A868-647E-4AE3-B411-5171930F9089}_20261120_1715",
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x42",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "XBL crash-dump handler"
+          },
+          "abl.elf": {
+            "bytes": 257848,
+            "sha256": "d1259c0504a58c9c59efae7019e6d7f5a77e8629d8409538e970e360ba4c4a78",
+            "fastboot_partitions": [
+              "abl_a",
+              "abl_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x1c",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "Android boot loader (fastboot, AVB)"
+          },
+          "aop.mbn": {
+            "bytes": 318528,
+            "sha256": "48bf1d7dc2c6ebd3f8549175a134bc2c5f841f3a5d5787ca9405c99dc7688067",
+            "fastboot_partitions": [
+              "aop_a",
+              "aop_b"
+            ],
+            "qc_image_version": "AOP.HO.5.0-00813-LANAI_E-1",
+            "oem_build_stamp": "Q_SENTINEL_{3A4E11ED-51FC-4B02-BDFD-A651E4A7BBEF}_20250430_1132",
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x21",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "always-on processor"
+          },
+          "aop_devcfg.mbn": {
+            "bytes": 20328,
+            "sha256": "aef7743b7f110f81ea7475a3a9069794091a158641dd8f1b383456cedce320e6",
+            "fastboot_partitions": [
+              "aop_config_a",
+              "aop_config_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x3d",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "AOP configuration"
+          },
+          "cpucp.elf": {
+            "bytes": 212128,
+            "sha256": "d3349ccdf9308c69c4b174749022e113db498c7fb160c92def0b9eee0fe894ee",
+            "fastboot_partitions": [
+              "cpucp_a",
+              "cpucp_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x31",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "CPU control processor"
+          },
+          "cpucp_dtbs.elf": {
+            "bytes": 12088,
+            "sha256": "d7e025d6c519a29e54b8f6f04a42166a19d11b6840c6820738aa085f515c4e9a",
+            "fastboot_partitions": [
+              "cpucp_dtb_a",
+              "cpucp_dtb_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x64",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "CPUCP device trees"
+          },
+          "devcfg.mbn": {
+            "bytes": 53096,
+            "sha256": "bf349d8727acb3e2db3630c242da56a28de6c37ffd4fc9b99e1366945c51c2c7",
+            "fastboot_partitions": [
+              "devcfg_a",
+              "devcfg_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x5",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "TrustZone device configuration"
+          },
+          "dspso.bin": {
+            "bytes": 67108864,
+            "sha256": "04c93ed3904f1efda803ab1d1095164b5f5d82fab4eadaa9d06cbbc6b9631d76",
+            "fastboot_partitions": [
+              "dsp_a",
+              "dsp_b"
+            ],
+            "role": "DSP shared objects (sensors, audio)"
+          },
+          "featenabler.mbn": {
+            "bytes": 105440,
+            "sha256": "f7e0d0780e1fca46185d203f235ddc084b8c5e6de03ee3c76ed9bd07ec707972",
+            "fastboot_partitions": [
+              "featenabler_a",
+              "featenabler_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0xc",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "feature enabler trusted application"
+          },
+          "hypvm.mbn": {
+            "bytes": 1682304,
+            "sha256": "e4db59cbf4fda5822322d41c56353e5a099cd60652d864ea2a6f60baf0c5412f",
+            "fastboot_partitions": [
+              "hyp_a",
+              "hyp_b"
+            ],
+            "qc_image_version": "TZ.XF.5.28.0-00068-LANAIAAAAANAZT-1",
+            "oem_build_stamp": "BAFAANAAA_20260803_0547",
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x15",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "hypervisor (Gunyah)"
+          },
+          "imagefv.elf": {
+            "bytes": 53048,
+            "sha256": "42e68fe50e5d17113d8bafbc922b7a171e3f2fc753ec6d3cf98f781ebc6a71b4",
+            "fastboot_partitions": [
+              "imagefv_a",
+              "imagefv_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x27",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "UEFI image firmware volume"
+          },
+          "keymint.mbn": {
+            "bytes": 457696,
+            "sha256": "a0f726de6740dad4e463aa209ca7d22b1611c3caf4941f75e50c082c7a56b8b9",
+            "fastboot_partitions": [
+              "keymaster_a",
+              "keymaster_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0xc",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "KeyMint trusted application"
+          },
+          "logfs_ufs_8mb.bin": {
+            "bytes": 16384,
+            "sha256": "cadf6d7179d79ad39cbead824e2aa5394dd6447058d7990a2e37a94bb22e9e55",
+            "fastboot_partitions": [
+              "logfs"
+            ],
+            "role": "boot log filesystem (empty)"
+          },
+          "multi_image.mbn": {
+            "bytes": 12088,
+            "sha256": "2e5b3ed80470ab453c718640b07e0670eb6cb1a5f71cdaf846a52655dd9d12e4",
+            "fastboot_partitions": [
+              "multiimgoem_a",
+              "multiimgoem_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x22",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "OEM multi-image signing metadata"
+          },
+          "pvmfw.img": {
+            "bytes": 1048576,
+            "sha256": "bd056b07ebc48997f52affa8997c79c54e6b4fe5d1d778d0523c137760dd0298",
+            "fastboot_partitions": [
+              "pvmfw_a",
+              "pvmfw_b"
+            ],
+            "avb": {
+              "rollback_index": 0,
+              "rollback_index_location": 0,
+              "algorithm_type": 0
+            },
+            "role": "protected VM firmware",
+            "diamaneos_source": "DiamaneOS builds pvmfw from source (PRODUCT_BUILD_PVMFW_IMAGE) and ships it in its own OTA"
+          },
+          "qupv3fw.elf": {
+            "bytes": 60576,
+            "sha256": "42e423b17151ccb0d71b243714b3b161efbd30fa6d582061001e311305107440",
+            "fastboot_partitions": [
+              "qupfw_a",
+              "qupfw_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x24",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "serial engine (QUP) firmware"
+          },
+          "shrm.elf": {
+            "bytes": 51952,
+            "sha256": "c94fbd34c551b36453dfee2090484afe82aed1425e75ad706fca016978e6f721",
+            "fastboot_partitions": [
+              "shrm_a",
+              "shrm_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x20",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "shared-memory DDR controller firmware"
+          },
+          "storsec.mbn": {
+            "bytes": 32856,
+            "sha256": "c2e692edd431cab37a351e7bb5f1d299106877cca48d5e372f54d2297996c09a",
+            "fastboot_partitions": [
+              "storsec"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0xc",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "UFS secure storage configuration"
+          },
+          "study.img": {
+            "bytes": 3350528,
+            "sha256": "25de8fab0a2c7cebe7ae79135d413a33a874ccdfd34152f3c9d1970f5d90555d",
+            "fastboot_partitions": [
+              "study",
+              "studybk_a",
+              "studybk_b"
+            ],
+            "role": "Fairphone study partition image"
+          },
+          "tools.fv": {
+            "bytes": 393216,
+            "sha256": "3505996db355cd9158f798bacd4deaae145167212d7ed759b2d7b863369539ba",
+            "fastboot_partitions": [
+              "toolsfv"
+            ],
+            "role": "UEFI tools firmware volume"
+          },
+          "tz.mbn": {
+            "bytes": 4088480,
+            "sha256": "c2bce9943a4ad08669ee5ddabb63c1582c284121824106142616f8d4d38ac800",
+            "fastboot_partitions": [
+              "tz_a",
+              "tz_b"
+            ],
+            "qc_image_version": "TZ.XF.5.28.0-00068-LANAIAAAAANAZT-1",
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x7",
+              "qti_signed": true,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1,
+              "qti_anti_rollback_version": 0
+            },
+            "role": "TrustZone (QTEE)"
+          },
+          "uefi.elf": {
+            "bytes": 2903864,
+            "sha256": "38911700e5465e16debf3c0efb3ff96f40de1741db446b8fa4de25974a937d44",
+            "fastboot_partitions": [
+              "uefi_a",
+              "uefi_b"
+            ],
+            "qc_image_version": "BOOT.MXF.2.1-02050-LANAI-1",
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x9",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "UEFI core"
+          },
+          "uefi_sec.mbn": {
+            "bytes": 200792,
+            "sha256": "ad1372dc80b684cd99f5b596ffdac948c408fe50b5d45c143b4189cd3dc52875",
+            "fastboot_partitions": [
+              "uefisecapp_a",
+              "uefisecapp_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0xc",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "UEFI secure application"
+          },
+          "vm-bootsys.img": {
+            "bytes": 515846748,
+            "sha256": "4c04bd9eb8f6caa96525302c4cefe6ba537eadd660a1367525b61dd64edff1d0",
+            "fastboot_partitions": [
+              "vm-bootsys_a",
+              "vm-bootsys_b"
+            ],
+            "role": "Qualcomm trusted VM system image",
+            "sparse": true
+          },
+          "vm-persist.img": {
+            "bytes": 125218988,
+            "sha256": "b7a0bed51bf112bda03ae47c96e9d8333de37466c5c06aae5598c0167747dc5c",
+            "fastboot_partitions": [
+              "vm-persist"
+            ],
+            "role": "trusted VM persistent data (empty filesystem)",
+            "sparse": true
+          },
+          "xbl_config.elf": {
+            "bytes": 307336,
+            "sha256": "7e2a02a94a8e7772a21d1b072ce73e413922919b42331dc8ea2351cc84f20e6b",
+            "fastboot_partitions": [
+              "xbl_config_a",
+              "xbl_config_b"
+            ],
+            "signing": {
+              "mbn_header": 7,
+              "sw_id": "0x25",
+              "qti_signed": false,
+              "oem_signed": true,
+              "oem_anti_rollback_version": 1
+            },
+            "role": "XBL configuration"
+          },
+          "xbl_s.melf": {
+            "bytes": 1194832,
+            "sha256": "6e965d3a9fe12ad953deb35a95856fcf84358d4f17c5a1dc4b4259c39ae98acd",
+            "fastboot_partitions": [
+              "xbl_a",
+              "xbl_b"
+            ],
+            "qc_image_version": "BOOT.MXF.2.1-02050-LANAI-1",
+            "oem_build_stamp": "Q_SENTINEL_{E1419273-EBBE-45C6-83F9-1E5D4E3B8E1C}_20260410_0900",
+            "role": "primary boot loader (XBL, SBL)"
+          }
+        },
+        "os": {
+          "boot.img": {
+            "bytes": 100663296,
+            "sha256": "a47dedb709353fd4a7d08da1367e35092f8550497c7715b03706d82d9aef6e84",
+            "fastboot_partitions": [
+              "boot_a",
+              "boot_b"
+            ],
+            "avb": {
+              "rollback_index": 1796428800,
+              "rollback_index_location": 0,
+              "algorithm_type": 2
+            }
+          },
+          "dtbo.img": {
+            "bytes": 31457280,
+            "sha256": "c9d44cdf80812775029a91a99ecbf0c4f345d8b6bd93f42e6cdf964f823e3795",
+            "fastboot_partitions": [
+              "dtbo_a",
+              "dtbo_b"
+            ],
+            "avb": {
+              "rollback_index": 0,
+              "rollback_index_location": 0,
+              "algorithm_type": 0
+            }
+          },
+          "init_boot.img": {
+            "bytes": 8388608,
+            "sha256": "77dc87f5af9fa7f2be3186f5640a9461f5a73cf9e1f639eeac244edf3486de86",
+            "fastboot_partitions": [
+              "init_boot_a",
+              "init_boot_b"
+            ],
+            "avb": {
+              "rollback_index": 0,
+              "rollback_index_location": 0,
+              "algorithm_type": 0
+            }
+          },
+          "recovery.img": {
+            "bytes": 104857600,
+            "sha256": "1409dee9bab97618e9aad0ed076339179fb97227672306fe13c6ae939ab5df0f",
+            "fastboot_partitions": [
+              "recovery_a",
+              "recovery_b"
+            ],
+            "avb": {
+              "rollback_index": 1,
+              "rollback_index_location": 0,
+              "algorithm_type": 2
+            }
+          },
+          "super.img": {
+            "bytes": 7407935716,
+            "sha256": "fafedac28f0674d6b6258d15c95efa7b5e05312d3e193aa187c3f6122d4f55cd",
+            "fastboot_partitions": [
+              "super"
+            ]
+          },
+          "vbmeta.img": {
+            "bytes": 8192,
+            "sha256": "6ad07e18409ee5a5e9a3fa9688e956e80c3d36525ee24932bed599ebe1ffd11d",
+            "fastboot_partitions": [
+              "vbmeta_a",
+              "vbmeta_b"
+            ],
+            "avb": {
+              "rollback_index": 0,
+              "rollback_index_location": 0,
+              "algorithm_type": 2,
+              "chained_partitions": {
+                "boot": 3,
+                "recovery": 1,
+                "vbmeta_system": 2
+              }
+            }
+          },
+          "vbmeta_system.img": {
+            "bytes": 8192,
+            "sha256": "bfc20c61e57d16dda2138dc5960661101c8c5bb1a1c8dcd748950f7bf49b4f9a",
+            "fastboot_partitions": [
+              "vbmeta_system_a",
+              "vbmeta_system_b"
+            ],
+            "avb": {
+              "rollback_index": 1796428800,
+              "rollback_index_location": 0,
+              "algorithm_type": 2
+            }
+          },
+          "vendor_boot.img": {
+            "bytes": 100663296,
+            "sha256": "8af33eef35b23a475649944d1b5b7963a7914b4d5593dfda573ef8aec4c42e65",
+            "fastboot_partitions": [
+              "vendor_boot_a",
+              "vendor_boot_b"
+            ],
+            "avb": {
+              "rollback_index": 0,
+              "rollback_index_location": 0,
+              "algorithm_type": 0
+            }
+          }
+        },
+        "wipe": {
+          "frp_for_factory.img": {
+            "bytes": 524288,
+            "sha256": "40f5b680536bd76753b2d919793e6366955fb4380efebfa541ded2d229a4f50f",
+            "fastboot_partitions": [
+              "frp"
+            ]
+          },
+          "metadata.img": {
+            "bytes": 2236644,
+            "sha256": "8f3dc03ef6460b0778407d7495f9c1c6078667bdd7240a1a2ff5c0339006b0ca",
+            "fastboot_partitions": [
+              "metadata"
+            ]
+          },
+          "userdata.img": {
+            "bytes": 4194304,
+            "sha256": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+            "fastboot_partitions": [
+              "userdata"
+            ]
+          }
+        },
+        "edl-layout": {
+          "gpt_backup0.bin": {
+            "bytes": 20480,
+            "sha256": "6181c08599bb878722b370393296dbb27322b2b8325d7efc8cf0ebed2e34181c"
+          },
+          "gpt_backup1.bin": {
+            "bytes": 20480,
+            "sha256": "598c567c0c562a8ae9a69c7c27045579e6b65f6344d4c3a4c6e5fd45aa64edd3"
+          },
+          "gpt_backup2.bin": {
+            "bytes": 20480,
+            "sha256": "59cb60ef703c2f29e9247fdbffbd79aab140643568926c8a0b1fe9358be40ae8"
+          },
+          "gpt_backup3.bin": {
+            "bytes": 20480,
+            "sha256": "cdda25106ef4ec85cf1d605bb4f7ecc7dd2d54e18fb6e8f3ee59c37f26f42ded"
+          },
+          "gpt_backup4.bin": {
+            "bytes": 20480,
+            "sha256": "e59a50aaff2eee9dc70414baa72fe188c49a66762bea16865878ec232cf6f0f4"
+          },
+          "gpt_backup5.bin": {
+            "bytes": 20480,
+            "sha256": "895af525a865291e85afe80379fd9b2ddc5883356add8e5ae5dd22df146dd4d3"
+          },
+          "gpt_main0.bin": {
+            "bytes": 24576,
+            "sha256": "fe9e459458239f675984eb45c9b36effbba0030f32e79cd392e6a4aebbbfd04d"
+          },
+          "gpt_main1.bin": {
+            "bytes": 24576,
+            "sha256": "e61ff41b4618e0109f011d9d45701fcb2c6de398e6321f0f43b3c6d3ce1e4515"
+          },
+          "gpt_main2.bin": {
+            "bytes": 24576,
+            "sha256": "46a87cfa5760b066522555b43fc19e81d1cf7f7cdba59c58113d267e7ea9b8ed"
+          },
+          "gpt_main3.bin": {
+            "bytes": 24576,
+            "sha256": "71b137974db756f27025d64c76c977ff374d117b907071fbb36f88f208099c0a"
+          },
+          "gpt_main4.bin": {
+            "bytes": 24576,
+            "sha256": "9e5de10a4628c9650f6a333c9c2065151f7c3124c36305bd4111e4c46fb26580"
+          },
+          "gpt_main5.bin": {
+            "bytes": 24576,
+            "sha256": "8bfa5b3c8ec0637508d2fb53a91f67b4a83bc9658ddb9c57c865ae4a970a994a"
+          },
+          "patch0.xml": {
+            "bytes": 6263,
+            "sha256": "5ab7feb857345f39a2c11bd53aa04023b22c0028fddb18295f762d91db4dcc50"
+          },
+          "patch1.xml": {
+            "bytes": 6263,
+            "sha256": "a877f0744b1260ef47b1ee9150e41ac51753867141383842ae8bcc49c4c084b1"
+          },
+          "patch2.xml": {
+            "bytes": 6263,
+            "sha256": "5b67c4a3d55f8a464ed40dbea3112440f398e20d540b9b4060e4fe1566316d37"
+          },
+          "patch3.xml": {
+            "bytes": 6263,
+            "sha256": "5295252212105205c6d0a0cd2468bb35f001965d7229f44a62cc0965fd213148"
+          },
+          "patch4.xml": {
+            "bytes": 6275,
+            "sha256": "daeaf6a68a6dd4e80af1d3569ee8751a20ff3e0aadc3fc0909465ecb5440a8e8"
+          },
+          "patch5.xml": {
+            "bytes": 6263,
+            "sha256": "2194f97d271944dc975f0b7deaf772ef535f62946157b5831899a249a43f27ec"
+          },
+          "rawprogram0.xml": {
+            "bytes": 6776,
+            "sha256": "d371e81aac6f130eca50c2971a2278f84ddb90d26e5bb1f063b9c324eb65a00d"
+          },
+          "rawprogram1.xml": {
+            "bytes": 2607,
+            "sha256": "31b17bd8fc7ed52d1cbf5c5fd3f3860b4f981968345cfb2a66740f21df5ae2c1"
+          },
+          "rawprogram2.xml": {
+            "bytes": 2598,
+            "sha256": "3af8d33ca282dc87e9c30ccf2f9e4c1e12c02c0a86f8d073e861d694e97d5325"
+          },
+          "rawprogram3.xml": {
+            "bytes": 1947,
+            "sha256": "e9f2fe54b1ee56c6a24c157d57f3e2297e4d447009707d2258252bfd531563a7"
+          },
+          "rawprogram4.xml": {
+            "bytes": 24193,
+            "sha256": "97bab16fcacba8a3f50f2d1c86c6c385a0878d2d54f5055e3ce631377c2c0d85"
+          },
+          "rawprogram5.xml": {
+            "bytes": 2881,
+            "sha256": "9d8e4f6c2de042b838b8576fe730d060bbd10067647e9951a795f1011cf3b579"
+          }
+        }
+      },
+      "wifi_wpss_firmware": {
+        "container": "NON-HLOS.bin (modem_a/modem_b), image/qca6750/",
+        "version": "WLAN.MSL.3.0.1-00716-QCAMSLSWPLZ-1.188969.4",
+        "files": {
+          "wpss.b00": {
+            "bytes": 468,
+            "sha256": "7621fc4ee10b5a0b53febd22c220066dafcee06b17682664b8044e853cc70efe"
+          },
+          "wpss.b01": {
+            "bytes": 6440,
+            "sha256": "d7ad7ab299ab05e871e494529b7753926a052a73f42bb9648eca24737ab9fa3e"
+          },
+          "wpss.b02": {
+            "bytes": 461049,
+            "sha256": "9907d08172eca4eec10ea83efb081567a0ab0263485c32228257a0bb0f150519"
+          },
+          "wpss.b03": {
+            "bytes": 1104,
+            "sha256": "2a28ff9e7caab18fc9609aad4a54e9f00ecd928ba04ae6ed3126b6516f5333c2"
+          },
+          "wpss.b04": {
+            "bytes": 256,
+            "sha256": "16b6cd1d5280b5e586b958c340608011d50a364f7480c749052a286687d7e240"
+          },
+          "wpss.b05": {
+            "bytes": 4096,
+            "sha256": "086c0f5b9ef4aef72291a416a21a18653f34e2b79df1ad21e3dbe3051e75077a"
+          },
+          "wpss.b06": {
+            "bytes": 6079193,
+            "sha256": "09d04942af83088c61bfe8236ed67f2d8553b3f86a3bf00f291ef19081d60440"
+          },
+          "wpss.b07": {
+            "bytes": 139316,
+            "sha256": "4cab9d8e0e7f8e720fb48ee22c5dc63d5207bde56f690b9a51e62c187b84b217"
+          },
+          "wpss.b08": {
+            "bytes": 275644,
+            "sha256": "9744c05dd2dd0c423fa58c17bb7be7b122c7babdcdbc119cd251d4354e8a3680"
+          },
+          "wpss.b09": {
+            "bytes": 360960,
+            "sha256": "956fece229f35cbe3a8fb10907034448a45984c7bd0c975140c1681043c780bc"
+          },
+          "wpss.b10": {
+            "bytes": 911686,
+            "sha256": "df04dc58e6b66e20363dcf7df1fcc9112e4660a099db9a9235bcdda8b2269125"
+          },
+          "wpss.b12": {
+            "bytes": 4376,
+            "sha256": "7af16e168020852e2393100a0de56d859d5f740bfc19f34de87c48485d529aa8"
+          },
+          "wpss.mdt": {
+            "bytes": 4844,
+            "sha256": "9f5ce4990eaa077bf3982bfa2d45926ba17ed4c233763f4b994489b50ead50f3"
+          },
+          "wpss.qdb": {
+            "bytes": 516,
+            "sha256": "7c4c01f3a75df28fa146fb3cc90a50305a4b553f49de57cacffde312d4239bf8"
+          }
+        }
+      }
+    },
     "FP6.QREL.17.43.0": {
       "archive": {
         "filename": "FP6.QREL.17.43.0.20261103155610_XS13-factory.zip",

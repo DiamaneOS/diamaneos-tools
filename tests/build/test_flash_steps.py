@@ -37,7 +37,7 @@ Finished. Total time: 0.025s
 OKAY [  0.003s]
 Finished. Total time: 0.003s
 '''
-OLDER, SHIPPED, NEWER = 'FP6.QREL.16.115.0', 'FP6.QREL.17.43.0', 'FP6.QREL.17.60.0'
+OLDER, SHIPPED, NEWER = 'FP6.QREL.17.43.0', 'FP6.QREL.17.48.0', 'FP6.QREL.17.60.0'
 
 
 class FlashStepTests(unittest.TestCase):
@@ -475,7 +475,7 @@ class FlashStepTests(unittest.TestCase):
         text = self.text(phone_firmware=SHIPPED)
         self.assertNotIn('abl', text)
         self.assertNotIn('modemst', text)
-        self.assertIn('already runs FP6.QREL.17.43.0', text)
+        self.assertIn('already runs FP6.QREL.17.48.0', text)
         self.assertNotIn('not been tested on a phone', text)
         # A wipe still resets the firmware's state partitions, back in the bootloader.
         commands = self.commands(phone_firmware=SHIPPED, wipe=True)

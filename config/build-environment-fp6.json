@@ -105,8 +105,8 @@
     }
   ],
   "device_inputs": {
-    "selected_stock_build": "FP6.QREL.17.43.0",
-    "selected_stock_factory_sha256": "04c888b8cfe8e06b7fcddd3f80e8273350db8fdaeb1e990752f1553975f38a9c",
+    "selected_stock_build": "FP6.QREL.17.48.0",
+    "selected_stock_factory_sha256": "285a0ff3b00313ae445f952a4971c6db47acdd757c05c9433ffe35238ee86330",
     "generated_input_manifest_required": true,
     "generated_input_manifest_status": "verified",
     "device_unique_material_allowed": false

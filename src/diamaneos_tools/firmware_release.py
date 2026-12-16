@@ -31,7 +31,7 @@ MAX_TABLE_BYTES = 256 * 1024
 
 
 def version(build, prefix):
-    """17.43.0 for FP6.QREL.17.43.0."""
+    """17.48.0 for FP6.QREL.17.48.0."""
     if not isinstance(build, str) or not build.startswith(prefix) or not VERSION.fullmatch(build[len(prefix):]):
         raise VendorError('a firmware release is not named ' + prefix + 'N.N.N')
     return build[len(prefix):]

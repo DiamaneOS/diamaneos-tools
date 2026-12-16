@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "stock_build": "FP6.QREL.17.43.0",
+  "stock_build": "FP6.QREL.17.48.0",
   "region": "EU",
-  "archive_sha256": "04c888b8cfe8e06b7fcddd3f80e8273350db8fdaeb1e990752f1553975f38a9c",
+  "archive_sha256": "285a0ff3b00313ae445f952a4971c6db47acdd757c05c9433ffe35238ee86330",
   "files": [
     {
       "input": "vendor/bin/hw/android.hardware.gatekeeper-service-qti",
@@ -1729,7 +1729,7 @@
     },
     {
       "path": "vendor/firmware/gen80300_zap.mbn",
-      "sha256": "b07b06b10cbfd8146836d4c76aa9577705604cafd45ada6db6d3be544eb93c76",
+      "sha256": "ac9478cb95c4434b80cddcccafd8b14aa523dfc1e9684bc5015bb516fc34d27d",
       "bytes": 12088,
       "input": "vendor/firmware/gen80300_zap.mbn",
       "component_id": "firmware-trusted-boot",
@@ -5855,7 +5855,7 @@
     {
       "input": "vendor/lib64/hw/camera.qcom.so",
       "path": "vendor/lib64/hw/camera.qcom.so",
-      "sha256": "1c89709b6e2cfd0ab8bd88b7a9ac6ac84315ecad39e81eccbfe6de8b0c478fe9",
+      "sha256": "1f892245312d76115fc96313faf92c6087f01b107616e8fd4b5cffff60bce200",
       "bytes": 33362800,
       "component_id": "camera-stack",
       "inventory_ref": "userspace_hal_families:camera",
@@ -6005,7 +6005,7 @@
     {
       "input": "vendor/lib64/com.qti.chiusecaseselector.so",
       "path": "vendor/lib64/com.qti.chiusecaseselector.so",
-      "sha256": "69ee14f31aaa0cab0216122fe0051b7462d5f096305265195c7afe47596b4238",
+      "sha256": "c09468767a9a92c1f9594b363ff6890987b54404cb37b197e41ab5a877e99151",
       "bytes": 680816,
       "component_id": "camera-stack",
       "inventory_ref": "userspace_hal_families:camera",
@@ -11293,7 +11293,7 @@
     {
       "input": "vendor/firmware/CAMERA_ICP.mbn",
       "path": "vendor/firmware/CAMERA_ICP.mbn",
-      "sha256": "8a643769ffa0738048ac4b3b510424f1627267e0322d213c7f3b69adb32ebc90",
+      "sha256": "44a09ea17db70b4e1cd6bef20c557600dec98899113349756bc10b58226d025c",
       "bytes": 516760,
       "component_id": "firmware-trusted-boot",
       "inventory_ref": "firmware_families:vendor-peripheral-firmware",
@@ -15426,7 +15426,7 @@
     {
       "input": "vendor/firmware/vpu20_2v.mbn",
       "path": "vendor/firmware/vpu20_2v.mbn",
-      "sha256": "cf95f9072aa7e1be7d1858915299643b6ea8e6dff3cdd9172edc779f48df4e14",
+      "sha256": "4049c29518adbc88d0abd08c5951258419dd743fc6ffee8de7c3daedb3a55c04",
       "bytes": 2040424,
       "component_id": "firmware-trusted-boot",
       "inventory_ref": "firmware_families:vendor-peripheral-firmware",
@@ -18802,7 +18802,7 @@
   "build_properties": [
     {
       "input": "vendor/build.prop",
-      "sha256": "342e9d09bbfa5ffb95842d8e3d6f3b1992b91bd0a38cd43f0cc61b44d5d30074",
+      "sha256": "66f6c546e426f859d3218f13641cbb68feec6857b52a93cc6f5d4e3c5143e070",
       "bytes": 15244
     }
   ],
