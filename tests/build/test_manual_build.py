@@ -40,6 +40,10 @@ class ManualBuildTests(unittest.TestCase):
         self.target_files = ctx.out / 'target/product/FP6/obj/PACKAGING/target_files_intermediates/FP6-target_files.zip'
         with zipfile.ZipFile(self.target_files, 'a') as archive:
             archive.writestr('SYSTEM/build.prop', PROPERTIES)
+            for name in (*image_verify.SELINUX_REQUIRED_SPLIT,
+                         *('VENDOR/etc/selinux/' + leaf for leaf in image_verify.SELINUX_PRECOMPILED_NAMES)):
+                if name not in archive.namelist():
+                    archive.writestr(name, 'policy')
         self.otatools = ctx.out / 'host/linux-x86/obj/PACKAGING/otatools_intermediates/otatools.zip'
         vendor = ws.passed('vendor')
         vendor['outputs']['generation'] = 'g' * 64
@@ -52,6 +56,14 @@ class ManualBuildTests(unittest.TestCase):
         self.source = {'resolved_manifest_sha256': self.sync['resolved_manifest_sha256'], 'modified_sha256': None,
                        'modified': [], 'generated_input_descriptor_sha256': 'd' * 64}
         self.vendor_check = (True, '3 files')
+
+    def replace_entry(self, name, text):
+        with zipfile.ZipFile(self.target_files) as archive:
+            entries = {n: archive.read(n) for n in archive.namelist() if n != name}
+        with zipfile.ZipFile(self.target_files, 'w') as archive:
+            for n, data in entries.items():
+                archive.writestr(n, data)
+            archive.writestr(name, text)
 
     def descriptor(self, value):
         (self.ctx.workspace.src / product_inputs.DESCRIPTOR).write_text(json.dumps(value))
@@ -132,8 +144,7 @@ class ManualBuildTests(unittest.TestCase):
         (vendor / 'vendor_sepolicy.cil').write_text('old')
         os.utime(vendor / 'vendor_sepolicy.cil', (1, 1))
         self.record()  # Older than the archive: m made the archive after it.
-        with zipfile.ZipFile(self.target_files, 'a') as archive:
-            archive.writestr('VENDOR/etc/selinux/vendor_sepolicy.cil', 'new')
+        self.replace_entry('VENDOR/etc/selinux/vendor_sepolicy.cil', 'new')
         (vendor / 'vendor_sepolicy.cil').write_text('new')
         self.record()  # Newer, with the bytes the archive holds.
         for name, text in (('vendor_sepolicy.cil', 'neu'), ('vendor_file_contexts', 'new')):
