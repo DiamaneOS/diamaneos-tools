@@ -22,9 +22,9 @@
     "signer_key_fingerprint": "SHA256:76bgcCAUVFSZK6VuQm/f1VyzoXGATL7R9ib+b8RIzDc",
     "repo_tool": {
       "url": "https://gerrit.googlesource.com/git-repo",
-      "release_tag": "v2.74.1",
-      "tag_object": "36e1201a96407646db47a17a40b8ffc7d202c528",
-      "peeled_commit": "83eb32ef8758d5f89bdc7237b7513e40cadd1409",
+      "release_tag": "v2.75",
+      "tag_object": "b7ba5d64714497bd618fb2feef0da61a13748f2a",
+      "peeled_commit": "16f1a021f00cb62b8cc8b46e60b4a62060a37dac",
       "verification": "repo-launcher-gpg-required"
     },
     "release_scope": "stable, explicitly listed for emulator, generic and other targets",
