@@ -8,7 +8,7 @@
   "common": {
     "path": "common",
     "url": "https://github.com/DiamaneOS/kernel_common-6.18",
-    "revision": "2836f64a0a87adad3e9fc77dc3616d22b6116009"
+    "revision": "8f78eb7ac341d69244f749834ff026974e6b3928"
   },
   "toolchain": [
     {
