@@ -1403,6 +1403,18 @@
       ]
     },
     {
+      "id": "protected-vm-caps",
+      "why": "The kernel refuses a protected VM's memory that would take all VMs past its caps before the hypervisor sees it, so vold can wait with a notice. The caps for firmware 17.48.0 sit below what its hypervisor held with 12 VMs running (9958 pieces, 1677 stage-2 L3 tables), set at boot from the device's kernel command line. A new firmware measures its hypervisor again (release suite many_vms.py) and moves these values.",
+      "type": "text",
+      "files": [
+        "VENDOR_BOOT/vendor_cmdline"
+      ],
+      "regex": [
+        "(^|\\s)gunyah_rsc_mgr\\.vm_pieces_max=9500(\\s|$)",
+        "(^|\\s)gunyah_rsc_mgr\\.vm_l3_max=1600(\\s|$)"
+      ]
+    },
+    {
       "id": "protected-vm-guest-images",
       "why": "The virtualization APEX carries the kernel and initramfs of the decode service VM and of the filesystem VM. Each kernel's signature verifies with the key pvmfw boots guests with, and its vbmeta holds exactly the boot, initrd_normal and initrd_debug descriptors, which match the kernel and its initramfs, as pvmfw requires before it boots a guest. Each initramfs holds exactly its VM's files, so a valid pair in the other VM's paths fails, and no initramfs holds test code. Both kernels are the guest kernel build the Virtualization tree pins (guest/diamaneos/kernel/README.md): a rebuild of the guest kernel updates kernel_body here. A rebase or build change that drops a guest image, ships one unsigned, swaps the guests or changes an initramfs after signing fails here. Release signing signs them again with the release key (sign_virt_apex).",
       "type": "apex_guest_images",
