@@ -1927,6 +1927,9 @@ def rule_fs_in_vm_coupling(rule, v):
         if config.get('CONFIG_BLK_NO_EXTERNAL_PART_SCAN') != 'y':
             return False, ('CONFIG_BLK_NO_EXTERNAL_PART_SCAN=y is required in the shipped kernel embedded '
                            'config for compile-time scan isolation')
+        if config.get('CONFIG_EXFAT_FS', 'n') != 'n':
+            return False, ('CONFIG_EXFAT_FS must be off in the shipped kernel embedded config: a card is '
+                           'mounted only in the filesystem VM')
         name = rule['parameter'].encode('ascii').replace(b'-', b'_')
         for source, data in inputs.items():
             if name in data.replace(b'-', b'_'):

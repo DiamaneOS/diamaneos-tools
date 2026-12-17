@@ -12,6 +12,8 @@
     "CONFIG_MMC_HOLD_NEW_CARDS": "y",
     "CONFIG_BLK_DEV_SD": "y",
     "CONFIG_MMC_BLOCK": "y",
+    "CONFIG_EXFAT_FS": "off",
+    "CONFIG_VFAT_FS": "y",
     "CONFIG_BUG_ON_DATA_CORRUPTION": "y",
     "CONFIG_CFI": "y",
     "CONFIG_CFI_PERMISSIVE": "n",

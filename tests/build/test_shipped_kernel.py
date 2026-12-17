@@ -45,6 +45,16 @@ class ShippedKernelTest(unittest.TestCase):
                 self.assertIn('CONFIG_BLK_NO_EXTERNAL_PART_SCAN=y is required', detail)
                 self.assertIn('embedded', detail)
 
+    def test_embedded_exfat_driver_is_refused(self):
+        scan = b'CONFIG_BLK_NO_EXTERNAL_PART_SCAN=y\n'
+        for exfat, allowed in [(b'CONFIG_EXFAT_FS=y\n', False), (b'CONFIG_EXFAT_FS=m\n', False),
+                               (b'# CONFIG_EXFAT_FS is not set\n', True), (b'', True)]:
+            with self.subTest(exfat=exfat):
+                ok, detail = self.check(boot_parameter_files(**{'BOOT/kernel': kernel_fixture(scan + exfat)}))
+                self.assertEqual(allowed, ok, detail)
+                if not allowed:
+                    self.assertIn('CONFIG_EXFAT_FS must be off', detail)
+
     def test_missing_or_malformed_embedded_config_is_refused(self):
         valid = kernel_fixture()
         duplicate = b'CONFIG_BLK_NO_EXTERNAL_PART_SCAN=y\n' * 2

@@ -192,8 +192,16 @@ class KernelConfigTests(unittest.TestCase):
                 b'# CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE_DEFAULT is not set\n'
                 b'CONFIG_SECURITY_SELINUX_DEVELOP=y\nCONFIG_SECURITY_DMESG_RESTRICT=y\n# CONFIG_STM is not set\n'
                 b'CONFIG_BLK_NO_EXTERNAL_PART_SCAN=y\nCONFIG_BLK_DEV_SD=y\nCONFIG_MMC_BLOCK=y\n'
-                b'CONFIG_MMC_HOLD_NEW_CARDS=y\n')
+                b'CONFIG_MMC_HOLD_NEW_CARDS=y\n# CONFIG_EXFAT_FS is not set\nCONFIG_VFAT_FS=y\n')
         self.assertEqual(kernel_config.check(good, policy, 'production')['status'], 'PASS')
+        # Cards are mounted only in the filesystem VM: no exFAT driver, built in or as a module. FAT stays for the
+        # vendor partitions.
+        for exfat in (b'CONFIG_EXFAT_FS=y', b'CONFIG_EXFAT_FS=m'):
+            result = kernel_config.check(good.replace(b'# CONFIG_EXFAT_FS is not set', exfat), policy, 'production')
+            self.assertEqual(['CONFIG_EXFAT_FS'], [r['symbol'] for r in result['failures']], exfat)
+        self.assertEqual('PASS', kernel_config.check(good.replace(b'# CONFIG_EXFAT_FS is not set\n', b''), policy, 'production')['status'])
+        result = kernel_config.check(good.replace(b'CONFIG_VFAT_FS=y', b'CONFIG_VFAT_FS=m'), policy, 'production')
+        self.assertEqual(['CONFIG_VFAT_FS'], [r['symbol'] for r in result['failures']])
         # The card protection needs its drivers built in: a module build drops it, and the final config must say so.
         for symbol in ('CONFIG_BLK_DEV_SD', 'CONFIG_MMC_BLOCK'):
             module = good.replace(symbol.encode() + b'=y', symbol.encode() + b'=m')
