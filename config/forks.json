@@ -1000,7 +1000,9 @@
       },
       "newer": {
         "tags": "^LA\\.VENDOR\\.14\\.3\\.0\\.r1-([0-9]+)-lanai\\.QSSI16\\.0$"
-      }
+      },
+      "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
+      "review_note": "2026-12-16: first review. LA.VENDOR.14.3.0.r1-23200 (the Fairphone 17.43.0 build) to r1-23800 all point to c4bd65ba4c. Nothing to take."
     },
     {
       "id": "server-infrastructure",
