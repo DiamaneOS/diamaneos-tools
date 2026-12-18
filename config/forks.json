@@ -1358,7 +1358,8 @@
         "repository": "tools",
         "file": "config/ported-apps.json",
         "pointer": "/calculator/commit"
-      }
+      },
+      "reviewed": "a1a30f2f2e40eb234b8ad50fda3d44ca69459c4a"
     },
     {
       "id": "lineage-google-pixel",
