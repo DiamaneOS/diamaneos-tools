@@ -1366,7 +1366,7 @@
       "url": "https://github.com/LineageOS/android_hardware_google_pixel",
       "follow": {
         "kind": "branch",
-        "ref": "lineage-24.0",
+        "ref": "lineage-24.2",
         "newer_branches": "^lineage-([0-9]+\\.[0-9]+)$"
       },
       "pin": {
