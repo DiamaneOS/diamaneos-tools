@@ -1429,7 +1429,7 @@
       "key": "PREBUILT_IMAGES/pvmfw_embedded.avbpubkey",
       "kernel_body": {
         "bytes": 8378376,
-        "sha256": "9dc2b3824237021252ecf96e9a97c139cd7db397c0c1df30a0cbca5993fd3b09"
+        "sha256": "54804d7ffcda8286931fbc7c14e4e3da0eedea6ba85ab018d06a77acfb0939d8"
       },
       "members": {
         "etc/decoder_vm_initrd.img": [
