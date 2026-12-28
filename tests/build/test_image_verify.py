@@ -642,7 +642,7 @@ class RuleTests(unittest.TestCase):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         rule = rules['protected-vm-guest-images']
         self.assertEqual(rule.get('kernel_body'), {
-            'bytes': 8378376, 'sha256': '44a2c8535d7df5d57a77cc2097892643e6416fd4a4ba1733ab7c005731812743'})
+            'bytes': 8378376, 'sha256': 'e48905de8a134108174975c02a25ae79d069b5a851a781c1ee0da233c998ce32'})
         erofs = bytes(1024) + bytes.fromhex('e2e1f5e0') + bytes(3068)
         data = io.BytesIO()
         with zipfile.ZipFile(data, 'w') as archive:
