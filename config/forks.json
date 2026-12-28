@@ -877,14 +877,14 @@
       "workspace": "kernel",
       "branch": "android17-qpr2",
       "follow_note": "bindgen and the other clang tools of the kernel build. The fork builds bindgen itself, with the RANDSTRUCT field order fix.",
-      "reviewed": "2026122600",
+      "reviewed": "08326849a1d2fa63cea307c4fa7b673a7c706da2",
       "upstream": {
         "url": "https://github.com/GrapheneOS/kernel_prebuilts_clang-tools",
-        "ref": "@release",
-        "kind": "tag"
+        "ref": "17-qpr2",
+        "kind": "branch"
       },
       "newer": {
-        "tags": "^([0-9]{10})$"
+        "branches": "^17-qpr([0-9]+)$"
       }
     },
     {
