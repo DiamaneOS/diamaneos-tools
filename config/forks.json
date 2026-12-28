@@ -99,7 +99,7 @@
     },
     {
       "id": "recovery-support",
-      "reviewed": "1b0c3ed8732ea75e2315851bbfaf589fb4648084",
+      "reviewed": "6fee2f42dc1adc05108997ac673f0ca94659a116",
       "slug": "vendor_qcom_opensource_recovery-ext",
       "path": "vendor/qcom/opensource/recovery-ext",
       "branch": "android17-qpr2",
@@ -645,7 +645,7 @@
       },
       "scope": "server",
       "upstream_revision": "4abc3c25a6c43bb3313f27687aafc1be234978af",
-      "reviewed": "9d183124f5cf54c746d6cf4ec32ea3ec5c2e0153"
+      "reviewed": "b2ef9812bc71ac75292bebc51c72f6a3b46bce0d"
     },
     {
       "id": "network-location",
@@ -892,9 +892,7 @@
       "slug": "vendor_qcom_opensource_tqftpserv",
       "path": "vendor/qcom/opensource/tqftpserv",
       "branch": "android17-qpr2",
-      "follow_note": "linux-msm's QRTR TFTP server for the modem: master (upstream merged pull request 50), with DiamaneOS unlink, truncation, symlink and short ERROR packet fixes, host tests and a static libqrtr link.",
-      "reviewed": "eb4b9a04ff92d2753ededf32cc3b6ed287f6e29b",
-      "review_note": "2026-10-27: four commits after b31de6d, a _GNU_SOURCE define for asprintf() on uClibc-ng (bionic declares it already) and the populate-readwrite script moved to libexec in the meson and systemd files, which the Android build does not use. Nothing to take.",
+      "follow_note": "linux-msm's QRTR TFTP server for the modem: master (upstream merged pull request 59), with DiamaneOS unlink, truncation, symlink and short ERROR packet fixes, host tests and a static libqrtr link.",
       "upstream": {
         "url": "https://github.com/linux-msm/tqftpserv",
         "ref": "master",
@@ -1028,7 +1026,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "db6f4e634b4439f3b5e82be983bf043c4fa6b649",
-      "reviewed": "2c336d6c721302e07047800a3cab5896337202e8",
+      "reviewed": "13452352006e5ce1b7b828924217b35063cb1855",
       "upstream": {
         "url": "https://github.com/GrapheneOS/infrastructure",
         "ref": "main",
@@ -1042,7 +1040,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "4cce18b4e93c60e18e80993a8e1da5e9e78def34",
-      "reviewed": "a30dbb5881e39e21336eeb3801ca3745ff7eff57",
+      "reviewed": "65bd77f8c1014bd1879059b647a7428bf05e9d44",
       "upstream": {
         "url": "https://github.com/GrapheneOS/grapheneos.org",
         "ref": "main",
@@ -1056,7 +1054,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "ce9f04dadea417e3f433fe29aa028f98cef0e5a9",
-      "reviewed": "b504caf96836eb4bdc390e25dce4b040edca7fe3",
+      "reviewed": "cb08383151d356fcd02560631d7571ebc7d00b57",
       "upstream": {
         "url": "https://github.com/GrapheneOS/releases.grapheneos.org",
         "ref": "main",
@@ -1070,7 +1068,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "0b419ccb942f648857364120891f4a28ee65d623",
-      "reviewed": "abbe8a2b93a6dba8005f1b1c6f014482000f313a",
+      "reviewed": "c5a67c294b209109f61be9968ca0348ea1ceefc7",
       "upstream": {
         "url": "https://github.com/GrapheneOS/apps.grapheneos.org",
         "ref": "main",
