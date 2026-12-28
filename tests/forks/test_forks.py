@@ -233,8 +233,8 @@ class ForkTests(unittest.TestCase):
 
     def test_kernel_imports_match_their_sources(self):
         registry, sources = forks.load_registry()
-        # Only the common kernel stays a fork. The other kernel projects are folders of kernel_qcom-6.18.
-        self.assertEqual({'kernel-common'}, {f['id'] for f in registry if f.get('workspace') == 'kernel'})
+        # Only the common kernel and its clang tools stay forks. The other kernel projects are folders of kernel_qcom-6.18.
+        self.assertEqual({'kernel-common', 'kernel-clang-tools'}, {f['id'] for f in registry if f.get('workspace') == 'kernel'})
         record = json.loads((ROOT / 'config/kernel-upstream-fp6.json').read_text())
         self.assertEqual('https://github.com/DiamaneOS/kernel_qcom-6.18', record['repository'])
         imports = {row['path']: row for row in record['imports']}
