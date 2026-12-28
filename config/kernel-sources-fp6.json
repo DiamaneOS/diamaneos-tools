@@ -22,8 +22,8 @@
       "name": "rust",
       "path": "toolchain/rust",
       "url": "https://android.googlesource.com/platform/prebuilts/rust-toolchain/linux-x86",
-      "revision": "a04f70c5179f23eff11c58cb480acee4afb1334b",
-      "sparse": ["/*", "!/*/", "/1.91.1.p3/"]
+      "revision": "bd37566402c8fca6bededdd4932cd33cc4baa3ab",
+      "sparse": ["/*", "!/*/", "/1.91.1.p5/"]
     },
     {
       "name": "clang-tools",
