@@ -871,6 +871,23 @@
       }
     },
     {
+      "id": "kernel-clang-tools",
+      "slug": "kernel_prebuilts_clang-tools",
+      "path": "toolchain/clang-tools",
+      "workspace": "kernel",
+      "branch": "android17-qpr2",
+      "follow_note": "bindgen and the other clang tools of the kernel build. The fork builds bindgen itself, with the RANDSTRUCT field order fix.",
+      "reviewed": "2026122600",
+      "upstream": {
+        "url": "https://github.com/GrapheneOS/kernel_prebuilts_clang-tools",
+        "ref": "@release",
+        "kind": "tag"
+      },
+      "newer": {
+        "tags": "^([0-9]{10})$"
+      }
+    },
+    {
       "id": "tqftpserv",
       "slug": "vendor_qcom_opensource_tqftpserv",
       "path": "vendor/qcom/opensource/tqftpserv",
