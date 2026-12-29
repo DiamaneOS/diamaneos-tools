@@ -645,7 +645,7 @@
       },
       "scope": "server",
       "upstream_revision": "4abc3c25a6c43bb3313f27687aafc1be234978af",
-      "reviewed": "b2ef9812bc71ac75292bebc51c72f6a3b46bce0d"
+      "reviewed": "2fa89e606ef0cf9cf13abc30012d436ff75331d4"
     },
     {
       "id": "network-location",
@@ -1040,7 +1040,7 @@
       "branch": "main",
       "scope": "server",
       "upstream_revision": "4cce18b4e93c60e18e80993a8e1da5e9e78def34",
-      "reviewed": "65bd77f8c1014bd1879059b647a7428bf05e9d44",
+      "reviewed": "8748cbb0c7cdaf2a1299a22102f9cd2c3d9f4a50",
       "upstream": {
         "url": "https://github.com/GrapheneOS/grapheneos.org",
         "ref": "main",
@@ -1389,7 +1389,9 @@
         "repository": "manifest",
         "file": "diamaneos.xml",
         "xml_project_path": "hardware/google/pixel"
-      }
+      },
+      "reviewed": "8d1e82994d87c7be4d84aaf69e64a16d111d3bdf",
+      "review_note": "2026-12-29: one commit, a thread priority in mm/pixel-mm-gki.rc for a Pixel kernel interface. The FP6 takes nothing from mm/. Nothing to take."
     },
     {
       "id": "aosp-nos-host",
