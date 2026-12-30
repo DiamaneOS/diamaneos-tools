@@ -203,6 +203,18 @@
       "the OS on slot b": "The OS goes to slot a only."
     }
   },
+  "rkp_names": {
+    "scope": "The firmware releases on which rkpnames (device rkpnames/) may store the device's names in KeyMint, with the hashes of the images that were checked. keymint.mbn: the command stores the five names and nothing else, and status -18 of a certificate request means that one of its ten fields is empty (the names, boot state, lock state, security level, vbmeta digest, OS version). abl.elf and tz.mbn: a boot that is not green uses KeyMint's separate storage. devcfg.mbn: the settings of both. Add a release here and to rkp-names.conf only after a check of all of them.",
+    "images": ["abl.elf", "devcfg.mbn", "keymint.mbn", "tz.mbn"],
+    "sha256": {
+      "17.48.0": {
+        "abl.elf": "d1259c0504a58c9c59efae7019e6d7f5a77e8629d8409538e970e360ba4c4a78",
+        "devcfg.mbn": "bf349d8727acb3e2db3630c242da56a28de6c37ffd4fc9b99e1366945c51c2c7",
+        "keymint.mbn": "a0f726de6740dad4e463aa209ca7d22b1611c3caf4941f75e50c082c7a56b8b9",
+        "tz.mbn": "c2bce9943a4ad08669ee5ddabb63c1582c284121824106142616f8d4d38ac800"
+      }
+    }
+  },
   "firmware_release": {
     "scope": "The table fwrelease (device firmware/) checks the booted slot's firmware partitions against, to report the installed Fairphone release in Settings. The vendor step writes it from config/fp6-firmware-inventory.json into vendor/etc/diamaneos/firmware-releases.txt. Every inventory firmware image not listed here is checked and must be an A/B, non-sparse image.",
     "release_prefix": "FP6.QREL.",

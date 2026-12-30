@@ -1478,6 +1478,27 @@ def telephony_config(path, data):
     return derived
 
 
+TEE_SERVICE_REWRITES = {
+    'vendor/etc/init/qseecomd.rc': {
+        'source_sha256': '072f7b6cb8c88d556296b1b603cc3a2573d5064e26cab6b0e35a12d25f692d45',
+        'sha256': '5c6b70c4390ead3eb0f9b8875bad7704cc47d42f6e575d34d393d94ba1038a74',
+        'reason': 'Keep qseecomd until the other services have ended at a shutdown (shutdown critical). It does '
+                  'the file and RPMB writes of the trusted apps and exits at once on SIGTERM, which could cut a '
+                  'sequence of writes in the middle'},
+}
+
+
+def tee_service(path, data):
+    """Pinned addition to the stock service definition of qseecomd, whose lines end the file."""
+    rule = TEE_SERVICE_REWRITES[path]
+    if hashlib.sha256(data).hexdigest() != rule['source_sha256']:
+        raise VendorError('TEE service definition differs from reviewed EU stock input')
+    derived = data + b'    shutdown critical\n'
+    if hashlib.sha256(derived).hexdigest() != rule['sha256']:
+        raise VendorError('derived TEE service definition differs from reviewed result')
+    return derived
+
+
 def stock_library_declaration(path, data):
     """A selected stock permission XML may only declare its reviewed shared library."""
     import xml.etree.ElementTree as ET
@@ -1906,6 +1927,10 @@ def generate(recipe, selection, inputs, output, *, notice_kind, stock, firmware_
             for path, rewrite in TELEPHONY_CONFIG_REWRITES.items():
                 config = tree / 'files' / path
                 config.write_bytes(telephony_config(path, config.read_bytes()))
+                provenance['derived_files'].append({'path': path, **rewrite})
+            for path, rewrite in TEE_SERVICE_REWRITES.items():
+                config = tree / 'files' / path
+                config.write_bytes(tee_service(path, config.read_bytes()))
                 provenance['derived_files'].append({'path': path, **rewrite})
             for path, rewrite in NFC_CONFIG_REWRITES.items():
                 config = tree / 'files' / path

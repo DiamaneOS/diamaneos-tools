@@ -1309,7 +1309,8 @@ class RuleTests(unittest.TestCase):
     def test_tee_node_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         reach = ('tee-node-open', 'tee-node-read', 'tee-node-write', 'tee-node-ioctl')
-        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti']
+        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti',
+                'vendor_rkpnames']
         reference = ['hal_drm_clearkey_aidl', 'hal_drm_default', 'hal_drm_widevine_sw', 'hal_gatekeeper_default',
                      'hal_keymint_default']
         for rule_id in reach:
@@ -1397,7 +1398,8 @@ class RuleTests(unittest.TestCase):
     def test_tee_node_ioctl_limit_rule(self):
         rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
             'tee-node-ioctl-limit']
-        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti']
+        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti',
+                'vendor_rkpnames']
         self.assertEqual((live, ['0x9801', '0x9803'], 'vendor_smcinvoke_device', 'chr_file'),
                          (rule['sources'], rule['allowed'], rule['target'], rule['cls']))
         plat, vendor, mapping = ('SYSTEM/etc/selinux/plat_sepolicy.cil', 'VENDOR/etc/selinux/vendor_sepolicy.cil',
@@ -1410,13 +1412,15 @@ class RuleTests(unittest.TestCase):
         mapping_cil = ('(typeattributeset tee_202604 (tee))\n'
                        '(typeattributeset vendor_smcinvoke_device_202604 (vendor_smcinvoke_device))\n')
         vendor_cil = ('(type hal_fingerprint_default)\n(type vendor_hal_gatekeeper_qti)\n(type vendor_hal_keymint_qti)\n'
+                      '(type vendor_rkpnames)\n'
                       '(typeattributeset domain (tee hal_gatekeeper_default hal_fingerprint_default '
-                      'vendor_hal_gatekeeper_qti vendor_hal_keymint_qti))\n'
+                      'vendor_hal_gatekeeper_qti vendor_hal_keymint_qti vendor_rkpnames))\n'
                       '(allowx tee_202604 vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx tee_202604 vendor_rpmb_device (ioctl chr_file (0xb301)))\n'
                       '(allowx vendor_hal_keymint_qti vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx vendor_hal_gatekeeper_qti vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx hal_fingerprint_default vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
+                      '(allowx vendor_rkpnames vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(auditallowx tee_202604 vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n')
         empty = {'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'', 'PRODUCT/etc/selinux/product_sepolicy.cil': b'',
                  'VENDOR/etc/selinux/plat_pub_versioned.cil': b'', 'ODM/etc/selinux/odm_sepolicy.cil': b''}
@@ -4491,6 +4495,231 @@ class GenericCheckTests(unittest.TestCase):
         image['table'] = table
         with self.assertRaises(FileNotFoundError):
             check({})
+
+    def test_rkp_names_are_the_attested_ones_on_checked_firmware(self):
+        inventory = json.loads((ROOT / 'config/fp6-firmware-inventory.json').read_text())
+        pairs = {'brand': 'Fairphone', 'device': 'FP6', 'name': 'FP6', 'manufacturer': 'Fairphone', 'model': 'Fairphone 6'}
+        prop = ''.join(f'ro.product.{k}_for_attestation={v}\n' for k, v in pairs.items()).encode()
+        conf = (b'# names\nbrand Fairphone\ndevice FP6\nproduct FP6\nmanufacturer Fairphone\nmodel Fairphone 6\n'
+                b'factory_storage /mnt/vendor/persist/data/TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_\n'
+                b'firmware 17.48.0\n')
+
+        def check(conf, prop=prop, build='FP6.QREL.17.48.0', releases=None):
+            v = self.harness({'VENDOR/etc/diamaneos/rkp-names.conf': conf, 'VENDOR/build.prop': prop})
+            v.record, v.firmware_inventory = {'stock_build': build}, inventory
+            if releases:
+                names = v.config['rkp_names']
+                v.config['rkp_names'] = {**names, 'sha256': {**names['sha256'], **releases}}
+            return subject.check_rkp_names(v)
+        self.assertEqual((True, 'firmware 17.48.0'), check(conf))
+        for changed, detail in (
+                (conf.replace(b'model Fairphone 6', b'model Fairphone 5'), 'model is'),
+                (conf.replace(b'brand Fairphone\n', b''), 'brand is []'),
+                (conf + b'device FP6\n', 'device is'),
+                (conf.replace(b'EMs_\n', b'EMs_Alt\n'), 'factory_storage is'),
+                (conf.replace(b'factory_storage', b'# factory_storage'), 'factory_storage is []'),
+                (conf.replace(b'17.48.0', b'17.43.0'), 'firmware 17.48.0 is not listed'),
+                (conf + b'firmware 17.43.0\n', 'firmware 17.43.0 was not checked with all of'),
+                (conf + b'firmware 99.0.0\n', 'firmware 99.0.0 was not checked with all of')):
+            ok, found = check(changed)
+            self.assertFalse(ok, changed)
+            self.assertIn(detail, found)
+        self.assertFalse(check(conf, prop.replace(b'model_for_attestation=Fairphone 6', b'model_for_attestation=FP6'))[0])
+        self.assertFalse(check(conf, prop.replace(b'ro.product.name', b'ro.product.other'))[0])
+        self.assertIn('firmware 17.43.0 is not listed', check(conf, build='FP6.QREL.17.43.0')[1])
+        # Each of the four images counts, and none can be left out.
+        images = ['abl.elf', 'devcfg.mbn', 'keymint.mbn', 'tz.mbn']
+        self.assertEqual(images, json.loads((ROOT / 'config/fp6-build.json').read_text())['rkp_names']['images'])
+        firmware = inventory['releases']['FP6.QREL.17.43.0']['images']['firmware']
+        good = {name: firmware[name]['sha256'] for name in images}
+        both = conf + b'firmware 17.43.0\n'
+        self.assertTrue(check(both, releases={'17.43.0': good})[0])
+        for name in images:
+            self.assertIn(f'{name} of firmware 17.43.0 is not the one',
+                          check(both, releases={'17.43.0': {**good, name: '0' * 64}})[1])
+            rest = {n: h for n, h in good.items() if n != name}
+            self.assertIn('was not checked with all of', check(both, releases={'17.43.0': rest})[1])
+
+    def test_rkp_names_start_only_on_request(self):
+        path = 'VENDOR/etc/init/rkpnames.rc'
+        arguments = '${ro.boot.verifiedbootstate:-none} ${ro.vendor.diamaneos.firmware_release:-none} ${sys.boot_completed:-0}\n'
+        user = '    user vendor_rkpnames\n    group vendor_rkpnames drmrpc\n    capabilities\n'
+        rc = ('# Names\n\non post-fs-data\n    mkdir /data/vendor/rkpnames 0700 vendor_rkpnames vendor_rkpnames\n\n'
+              'on property:diamaneos.rkpnames.check=*\n    start vendor.rkpnames_check\n\n'
+              'on property:diamaneos.rkpnames.store=*\n    start vendor.rkpnames_store\n\n'
+              'service vendor.rkpnames_check /vendor/bin/rkpnames check ${diamaneos.rkpnames.check} ' + arguments + user +
+              '    timeout_period 60\n    oneshot\n    disabled\n\n'
+              'service vendor.rkpnames_store /vendor/bin/rkpnames store ${diamaneos.rkpnames.store} ' + arguments + user +
+              '    oneshot\n    disabled\n')
+
+        def check(text, **others):
+            return subject.check_rkp_names_start(self.harness({path: text.encode(), **others}))
+        self.assertEqual((True, 'check and store, on request'), check(rc))
+        for old, new in (
+                ('on property:diamaneos.rkpnames.store=*', 'on property:sys.boot_completed=1'),
+                ('start vendor.rkpnames_check', 'start vendor.rkpnames_store'),
+                ('rkpnames check $', 'rkpnames store $'),
+                (' ${sys.boot_completed:-0}', ''),
+                ('    oneshot\n    disabled\n\n', '    oneshot\n\n'),
+                ('    disabled\n\n', '    disabled\n    shutdown critical\n\n'),
+                ('    capabilities\n', ''),
+                ('\n    group vendor_rkpnames drmrpc', '\n    group vendor_rkpnames drmrpc system')):
+            self.assertIn(old, rc)
+            self.assertFalse(check(rc.replace(old, new, 1))[0], new)
+        self.assertFalse(check(rc[:-len('    oneshot\n    disabled\n')] + '    timeout_period 60\n    oneshot\n    disabled\n')[0])
+        for name, text in (('SYSTEM/etc/init/other.rc', b'on boot\n    start vendor.rkpnames_store\n'),
+                           ('VENDOR/bin/other.sh', b'setprop diamaneos.rkpnames.store 1\n'),
+                           ('PRODUCT/etc/build.prop', b'diamaneos.rkpnames.store=1\n')):
+            self.assertEqual((False, f'{name} names it'), check(rc, **{name: text}))
+        with self.assertRaises(FileNotFoundError):
+            subject.check_rkp_names_start(self.harness({}))
+
+    def test_only_init_controls_the_guarded_services(self):
+        path = 'SYSTEM_EXT/etc/selinux/system_ext_property_contexts'
+        other = 'VENDOR/etc/selinux/vendor_property_contexts'
+        recovery = 'RECOVERY/RAMDISK/system_ext_property_contexts'
+        for service, label in (('vendor.rkpnames_', 'ctl_rkpnames_prop'),):
+            def check(text, **others):
+                return subject.check_control_label(self.harness({
+                    path: text.encode(), 'SYSTEM/etc/selinux/plat_property_contexts': b'ctl. u:object_r:ctl_default_prop:s0\n',
+                    other: b'vendor.x u:object_r:x:s0\n', **others}), service, label)
+            forms = ('', 'start$', 'stop$', 'restart$', 'oneshot_on$', 'oneshot_off$', 'sigstop_on$', 'sigstop_off$')
+            text = ''.join(f'ctl.{form}{service}   u:object_r:{label}:s0\n' for form in forms)
+            self.assertEqual((True, f'{label} in 8 forms'), check('# ctl.\n' + text))
+            for line in text.splitlines(True):
+                self.assertFalse(check(text.replace(line, ''))[0], line)
+                self.assertFalse(check(text.replace(line, line.replace(label, 'ctl_default_prop')))[0], line)
+            longer = f'ctl.start${service}store u:object_r:ctl_default_prop:s0\n'
+            self.assertFalse(check(text + longer)[0])
+            # init trims a line before it reads it.
+            self.assertFalse(check(text + '\t ' + longer)[0])
+            self.assertEqual((False, f'{other}: {longer.strip()}'), check(text, **{other: longer.encode()}))
+            self.assertFalse(check('', **{other: text.encode()})[0])
+            # The recovery's copy may have the same lines, but doesn't replace the system's and names no other label.
+            self.assertTrue(check(text, **{recovery: text.encode()})[0])
+            self.assertFalse(check('', **{recovery: text.encode()})[0])
+            self.assertEqual((False, f'{recovery}: {longer.strip()}'), check(text, **{recovery: (text + longer).encode()}))
+
+    def test_tee_storage_release(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        service, folders = rules['tee-storage-release-service'], rules['tee-storage-release-folders']
+        rc = ('# A comment\nservice vendor.tee_storage_release /vendor/bin/tee_storage_release\n    user system\n'
+              '    group system\n    capabilities SYS_ADMIN\n    shutdown critical\n    oneshot\n    disabled\n')
+
+        def passes(text):
+            return subject.rule_text(service, self.harness({service['files'][0]: text.encode()}))[0]
+        self.assertTrue(passes(rc))
+        for old, new in (('    shutdown critical\n', ''), ('    disabled\n', ''), ('SYS_ADMIN', 'SYS_ADMIN CHOWN'),
+                         ('user system', 'user root'), ('# A comment\n', 'on boot\n    start x\n'),
+                         ('# A comment\n', 'import /x.rc\n'), ('# A comment\n', 'service x /y\n    disabled\n'),
+                         ('    disabled\n', '    disabled\n    seclabel u:r:tee:s0\n')):
+            self.assertIn(old, rc)
+            self.assertFalse(passes(rc.replace(old, new)), new)
+        # A comment may name the program, but no other file the service.
+        start = {c[0]: c[2] for c in subject.GENERIC}['tee-storage-release-start']
+        other = 'VENDOR/etc/init/hw/init.qcom.rc'
+        for text, expected in (('# tee_storage_release does it\n', True), ('start vendor.tee_storage_release\n', False)):
+            files = {service['files'][0]: rc.encode(), other: text.encode()}
+            self.assertEqual(expected, start(self.harness(files))[0], text)
+        # The root of persist and the folders of the mounts, each once, and no other path there.
+        names = ['/mnt/vendor/persist'] + [subject.FACTORY_STORAGE + '/' + subject.factory_storage_folder(app)
+                                           for app in ('qti.keymaster64', 'qti.widevine')]
+        data = b''.join(name.encode() + b'\0' for name in names)
+        for content, expected in ((data, True), (data.replace(b'_\0', b'_Alt\0', 1), False),
+                                  (data + b'/mnt/vendor/persist/data\0', False), (data[:60], False)):
+            harness = self.harness({folders['file']: content})
+            self.assertEqual(expected, subject.rule_binary_count(folders, harness)[0], content)
+
+    def test_qseecomd_ends_last(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+
+        def passes(rule, content):
+            return subject.rule_text(rule, self.harness({rule['files'][0]: content.encode()}))[0]
+        last = rules['qseecomd-last-at-shutdown']
+        service = ('service vendor.qseecomd /vendor/bin/qseecomd\n    class core\n    user root\n'
+                   '    group root drmrpc\n    shutdown critical\n')
+        self.assertTrue(passes(last, service))
+        for changed in (service.replace('    shutdown critical\n', ''),
+                        service.replace('    shutdown critical\n', '\nservice other /vendor/bin/other\n    shutdown critical\n'),
+                        service.replace('    shutdown', '    # shutdown')):
+            self.assertFalse(passes(last, changed), changed)
+
+    def test_factory_storage_is_mounted_read_only_with_the_tested_steps(self):
+        self.assertEqual('TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_', subject.factory_storage_folder('qti.keymaster64'))
+        self.assertEqual('YZm5lRjzHwRvSJmYWk6JKdcseU9MOZKtKMwDuTxz5vo_', subject.factory_storage_folder('qti.widevine'))
+        persist, staging = '/mnt/vendor/persist', '/mnt/vendor/ro_staging'
+        lines = ['on fs', '    mount_all --early', f'    chown root system {persist}', f'    chmod 0771 {persist}',
+                 f'    restorecon_recursive {persist}', f'    mkdir {persist}/data 0700 system system',
+                 '    # A comment between the steps', f'    mkdir {staging} 0700 root root',
+                 f'    mkdir {staging}/data 0700 root root', f'    mount none {staging} {staging} bind',
+                 f'    mount none none {staging} private', f'    mount none {persist}/data {staging}/data bind',
+                 f'    mount none none {staging}/data private',
+                 f'    mount none none {staging}/data remount bind ro nosuid nodev noexec noatime',
+                 *(f'    mount none {staging}/data/{name} {persist}/data/{name} bind' for name in
+                   ('TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_', 'YZm5lRjzHwRvSJmYWk6JKdcseU9MOZKtKMwDuTxz5vo_')),
+                 f'    umount {staging}/data', f'    umount {staging}', '    start vendor.modprobe_crypto',
+                 f'    mkdir {persist}/sensors 0775 system system']
+        fstab = (f'# {persist}\n/dev/block/bootdevice/by-name/persist {persist} ext4 noatime wait\n'
+                 '/dev/block/bootdevice/by-name/vm-persist /mnt/product/vm-persist ext4 noatime wait\n')
+        first = 'VENDOR_BOOT/RAMDISK/first_stage_ramdisk/system/etc/fstab.qcom'
+        modules = 'VENDOR_BOOT/RAMDISK/lib/modules/modules.load'
+        needs = 'VENDOR_BOOT/RAMDISK/lib/modules/modules.dep'
+        good = {'VENDOR/etc/fstab.qcom': fstab, first: fstab, modules: 'qcom-scm.ko\n',
+                needs: 'qcom-scm.ko:\nsmcinvoke_dlkm.ko: qcom-scm.ko\n',
+                'VENDOR_BOOT/RAMDISK/lib/modules/smcinvoke_dlkm.ko': 'for recovery', 'VENDOR/bin/tool.sh': '#!/bin/sh\n'}
+
+        def check(changed, **files):
+            members = {**good, 'VENDOR/etc/init/hw/init.qcom.rc': '\n'.join(changed) + '\n', **files}
+            return subject.check_factory_storage(self.harness({k: t.encode() for k, t in members.items()}))
+        self.assertEqual((True, 'qti.keymaster64, qti.widevine'), check(lines))
+        # No line from the mount of persist to the last step may be missing, repeated or in another place.
+        block = [i for i in range(1, 18) if '#' not in lines[i]]
+        for i, after in zip(block, block[1:] + [18]):
+            self.assertFalse(check(lines[:i] + lines[i + 1:])[0], lines[i])
+            self.assertFalse(check(lines[:i] + [lines[i]] + lines[i:])[0], lines[i])
+            swapped = list(lines)
+            swapped[i], swapped[after] = lines[after], lines[i]
+            self.assertFalse(check(swapped)[0], lines[i])
+        # The first version bound the folder itself, which could leave it empty.
+        folder = [line.replace(f'{persist}/data {staging}', f'{persist}/data/TJq {staging}') for line in lines]
+        self.assertNotEqual(lines, folder)
+        self.assertFalse(check(folder)[0])
+        self.assertFalse(check(lines + [f'    mount none {staging} {persist}/data bind'])[0])
+        self.assertFalse(check(['on fs'])[0])
+        # The driver loads after the steps, and only there.
+        driver = 'the TrustZone driver is'
+        self.assertIn(driver, check(lines[:18] + lines[19:])[1])
+        for start in ('start', 'exec_start'):
+            self.assertIn(driver, check(['on init', f'    {start} vendor.modprobe_crypto', *lines])[1])
+        self.assertIn(driver, check(lines, **{modules: 'qcom-scm.ko\nsmcinvoke_dlkm.ko\n'})[1])
+        self.assertIn(driver, check(lines, **{needs: '/lib/modules/qcom-scm.ko: /lib/modules/smcinvoke_dlkm.ko\n'})[1])
+        for name, text in (('ODM/etc/init/x.rc', 'exec - -- /vendor/bin/modprobe smcinvoke_dlkm\n'),
+                           ('VENDOR/bin/x.sh', 'modprobe --all=/vendor/lib/modules/modules.load.crypto\n'),
+                           ('VENDOR/bin/x', '#!/vendor/bin/sh\ninsmod /vendor/lib/modules/smcinvoke_dlkm.ko\n'),
+                           ('VENDOR_DLKM/lib/modules/qseecom_dlkm.ko', '')):
+            self.assertEqual(f'TrustZone can be reached another way: {name}', check(lines, **{name: text})[1])
+        # No other path to the storage.
+        self.assertIn('another path', check(lines, **{'VENDOR/etc/gpfspath_oem_config.xml': '<x/>'})[1])
+        for name in ('VENDOR/etc/fstab.qcom', first):
+            for text in ('', fstab + '/dev/block/bootdevice/by-name/persist /odm/persist ext4 ro wait\n',
+                         fstab.replace(f'persist {persist} ', 'persist /persist ')):
+                self.assertIn(f'{name} mounts persist at', check(lines, **{name: text})[1])
+
+    def test_rkp_names_entry_rule(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        rule = rules['rkp-names-entry']
+        plat, vendor = 'SYSTEM/etc/selinux/plat_sepolicy.cil', 'VENDOR/etc/selinux/vendor_sepolicy.cil'
+        policy = '(type vendor_rkpnames)\n(allow init vendor_rkpnames (process (transition)))\n'
+        good = {plat: b'(type init)\n(type vendor_init)\n(type hal_camera_default)\n(typeattributeset domain (init '
+                      b'vendor_init hal_camera_default vendor_rkpnames))\n', vendor: policy.encode(),
+                'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'', 'PRODUCT/etc/selinux/product_sepolicy.cil': b'',
+                'VENDOR/etc/selinux/plat_pub_versioned.cil': b'', 'ODM/etc/selinux/odm_sepolicy.cil': b'',
+                **{f'{p}/etc/selinux/mapping/202604.cil': b'' for p in ('SYSTEM', 'SYSTEM_EXT', 'PRODUCT')}}
+        check = lambda text: subject.RULES[rule['type']](rule, self.harness({**good, vendor: text.encode()}))[0]
+        self.assertTrue(check(policy))
+        for extra in ('hal_camera_default vendor_rkpnames', 'vendor_init domain', 'domain vendor_rkpnames'):
+            self.assertFalse(check(policy + f'(allow {extra} (process (transition)))\n'), extra)
+        self.assertFalse(check(''))
 
     def test_super_holds_exactly_the_logical_images(self):
         logical = json.loads((ROOT / 'config/fp6-build.json').read_text())['images']['logical']

@@ -989,6 +989,14 @@
       ]
     },
     {
+      "id": "keystore-attest-key-feature",
+      "why": "KeyMint on the phone supports attest keys made by apps. Without the declared feature, apps such as Auditor would not use them, and a pairing without one is refused.",
+      "type": "files_present",
+      "paths": [
+        "VENDOR/etc/permissions/android.hardware.keystore.app_attest_key.xml"
+      ]
+    },
+    {
       "id": "telephony-features",
       "why": "prebuilt_etc installs the telephony feature files under their module names.",
       "type": "files_present",
@@ -2425,6 +2433,59 @@
       "absent_regex": [
         "^\\s*(class|seclabel|socket|setenv|file)\\b",
         "^\\s*group .*\\b(root|system|vendor_bootctl)\\b"
+      ]
+    },
+    {
+      "id": "rkp-names-present",
+      "why": "rkpnames, its init rc and its configuration, so that a phone locked with DiamaneOS's key can request attestation keys.",
+      "type": "files_present",
+      "paths": [
+        "VENDOR/bin/rkpnames",
+        "VENDOR/etc/init/rkpnames.rc",
+        "VENDOR/etc/diamaneos/rkp-names.conf"
+      ]
+    },
+    {
+      "id": "rkp-names-setting",
+      "why": "Attestation key provisioning is off until the user turns it on, because that stores the device's names in KeyMint first.",
+      "type": "overlay",
+      "apk": "VENDOR/overlay/FP6FrameworksOverlay.apk",
+      "values": {
+        "bool/config_remoteKeyProvisioningNeedsNames": "true"
+      }
+    },
+    {
+      "id": "rkp-names-labels",
+      "why": "rkpnames runs in its own domain and its record has its own type.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/selinux/vendor_file_contexts"
+      ],
+      "regex": [
+        "^/\\(vendor\\|system/vendor\\)/bin/rkpnames\\s+u:object_r:vendor_rkpnames_exec:s0\\s*$",
+        "^/data/vendor/rkpnames\\(/\\.\\*\\)\\?\\s+u:object_r:vendor_rkpnames_data_file:s0\\s*$"
+      ]
+    },
+    {
+      "id": "rkp-names-entry",
+      "why": "Only init starts rkpnames. Its domain reaches the TEE node, so another way into it would be a way to the node.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_rkpnames",
+      "cls": "process",
+      "perm": "transition",
+      "allowed": [
+        "init"
       ]
     },
     {
@@ -4195,6 +4256,74 @@
       ]
     },
     {
+      "id": "qseecomd-last-at-shutdown",
+      "why": "At a shutdown init ends qseecomd only after the other services. It does the file and RPMB writes of the trusted apps, and exits at once when asked to stop.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/init/qseecomd.rc"
+      ],
+      "regex": [
+        "^service vendor\\.qseecomd /vendor/bin/qseecomd\\n(?:    .*\\n)*?    shutdown critical$"
+      ]
+    },
+    {
+      "id": "tee-storage-release-service",
+      "why": "tee_storage_release acts only when init stops the last services of a shutdown. init starts it itself, because it is critical and disabled.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/init/tee_storage_release.rc"
+      ],
+      "regex": [
+        "\\A(?:#.*\\n|\\n)*service vendor\\.tee_storage_release /vendor/bin/tee_storage_release\\n    user system\\n    group system\\n    capabilities SYS_ADMIN\\n    shutdown critical\\n    oneshot\\n    disabled\\n*\\Z"
+      ]
+    },
+    {
+      "id": "tee-storage-release-folders",
+      "why": "It freezes persist and removes the mounts of exactly the two folders that init.qcom.rc makes read-only.",
+      "type": "binary_count",
+      "file": "VENDOR/bin/tee_storage_release",
+      "patterns": [
+        {
+          "text": "/mnt/vendor/persist/data/TJq45N+u6MraYnDpdwX1NxrT78vPZnNjedz4cUqkEMs_\u0000",
+          "count": 1
+        },
+        {
+          "text": "/mnt/vendor/persist/data/YZm5lRjzHwRvSJmYWk6JKdcseU9MOZKtKMwDuTxz5vo_\u0000",
+          "count": 1
+        },
+        {
+          "text": "/mnt/vendor/persist\u0000",
+          "count": 1
+        },
+        {
+          "text": "/mnt/",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "tee-storage-release-entry",
+      "why": "Only init starts tee_storage_release. Its domain may freeze persist and unmount a filesystem.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_tee_storage_release",
+      "cls": "process",
+      "perm": "transition",
+      "allowed": [
+        "init"
+      ]
+    },
+    {
       "id": "qseecom-module",
       "why": "The kernel qseecom proxy is loaded.",
       "type": "text",
@@ -4207,7 +4336,7 @@
     },
     {
       "id": "tee-node-open",
-      "why": "Only qseecomd (tee), KeyMint, Gatekeeper and the fingerprint HAL may open the TEE node. Its own label keeps it out of the platform's tee_device grants to its reference HAL domains, ClearKey and Widevine included (tee-node-label).",
+      "why": "Only qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may open the TEE node. Its own label keeps it out of the platform's tee_device grants to its reference HAL domains, ClearKey and Widevine included (tee-node-label).",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -4227,7 +4356,8 @@
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
-        "vendor_hal_keymint_qti"
+        "vendor_hal_keymint_qti",
+        "vendor_rkpnames"
       ]
     },
     {
@@ -4252,7 +4382,8 @@
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
-        "vendor_hal_keymint_qti"
+        "vendor_hal_keymint_qti",
+        "vendor_rkpnames"
       ]
     },
     {
@@ -4277,7 +4408,8 @@
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
-        "vendor_hal_keymint_qti"
+        "vendor_hal_keymint_qti",
+        "vendor_rkpnames"
       ]
     },
     {
@@ -4302,7 +4434,8 @@
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
-        "vendor_hal_keymint_qti"
+        "vendor_hal_keymint_qti",
+        "vendor_rkpnames"
       ]
     },
     {
@@ -4342,7 +4475,7 @@
     },
     {
       "id": "tee-node-ioctl-limit",
-      "why": "qseecomd (tee), KeyMint, Gatekeeper and the fingerprint HAL may send only two commands to the TEE node: invoke (0x9801) and create a callback server (0x9803). No rule on a type or attribute may widen that.",
+      "why": "qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may send only two commands to the TEE node: invoke (0x9801) and create a callback server (0x9803). No rule on a type or attribute may widen that.",
       "type": "sepolicy_xperms",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -4361,7 +4494,8 @@
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
-        "vendor_hal_keymint_qti"
+        "vendor_hal_keymint_qti",
+        "vendor_rkpnames"
       ],
       "allowed": [
         "0x9801",
@@ -5431,7 +5565,7 @@
         "VENDOR/etc/init/hw/init.qcom.rc"
       ],
       "contains": [
-        "    start vendor.modprobe_system\n    exec_start vendor.modprobe_platform\n    start vendor.modprobe_wireless\n    start vendor.modprobe_audio\n    start vendor.modprobe_data\n    start vendor.modprobe_crypto\n    exec_start vendor.modprobe_display\n    start vendor.modprobe_media\n    # The display driver starts the backlight at its maximum and applies it\n    # when the boot animation first draws. Android holds its default during\n    # boot (config_screenBrightnessSettingDefaultFloat, 100 nits, written as\n    # 822) and expects the boot brightness to match it.\n    write /sys/class/backlight/panel0-backlight/brightness 822\n    start vendor.modprobe_touch\n    wait_for_prop init.svc.vendor.modprobe_system stopped\n    wait_for_prop init.svc.vendor.modprobe_wireless stopped\n    wait_for_prop init.svc.vendor.modprobe_audio stopped\n    wait_for_prop init.svc.vendor.modprobe_data stopped\n    wait_for_prop init.svc.vendor.modprobe_crypto stopped\n    wait_for_prop init.svc.vendor.modprobe_media stopped\n    chown root system /mnt/vendor/persist\n"
+        "    start vendor.modprobe_system\n    exec_start vendor.modprobe_platform\n    start vendor.modprobe_wireless\n    start vendor.modprobe_audio\n    start vendor.modprobe_data\n    start vendor.modprobe_crypto\n    exec_start vendor.modprobe_display\n    start vendor.modprobe_media\n    # The display driver starts the backlight at its maximum and applies it\n    # when the boot animation first draws. Android holds its default during\n    # boot (config_screenBrightnessSettingDefaultFloat, 100 nits, written as\n    # 822) and expects the boot brightness to match it.\n    write /sys/class/backlight/panel0-backlight/brightness 822\n    start vendor.modprobe_touch\n    wait_for_prop init.svc.vendor.modprobe_system stopped\n    wait_for_prop init.svc.vendor.modprobe_wireless stopped\n    wait_for_prop init.svc.vendor.modprobe_audio stopped\n    wait_for_prop init.svc.vendor.modprobe_data stopped\n    wait_for_prop init.svc.vendor.modprobe_crypto stopped\n    wait_for_prop init.svc.vendor.modprobe_media stopped\n    mkdir /mnt/vendor/persist/secnvm 0770 system system\n"
       ],
       "regex": [
         "^service vendor\\.modprobe_system /vendor/bin/modprobe -q -b -d /system/lib/modules --all=/system/lib/modules/modules\\.load\\n    user root\\n    group root\\n    capabilities SYS_MODULE\\n    seclabel u:r:vendor_modprobe:s0\\n    stdio_to_kmsg\\n    disabled\\n    oneshot\\n",

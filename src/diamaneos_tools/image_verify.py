@@ -9,6 +9,7 @@ Image-level checks read the exported images.
 """
 from __future__ import annotations
 
+import base64
 import datetime
 import fnmatch
 import gzip
@@ -2826,6 +2827,160 @@ def check_firmware_release_table(v):
     return not problems, '; '.join(problems) if problems else 'releases ' + ', '.join(releases)
 
 
+FACTORY_STORAGE = '/mnt/vendor/persist/data'
+# TrustZone names an app's folder after the SHA-256 of the app's name.
+FACTORY_STORAGE_APPS = ('qti.keymaster64', 'qti.widevine')
+
+
+def factory_storage_folder(app: str) -> str:
+    digest = base64.b64encode(hashlib.sha256(app.encode()).digest(), b'+-').decode()
+    return digest.replace('=', '_')
+
+
+def check_factory_storage(v):
+    """init mounts the factory's KeyMint and Widevine storage read-only before anything can reach TrustZone, a failed
+    step cannot hide it, and qseecomd has no other path to it."""
+    persist, staging = '/mnt/vendor/persist', '/mnt/vendor/ro_staging'
+    steps = [f'mkdir {staging} 0700 root root', f'mkdir {staging}/data 0700 root root',
+             f'mount none {staging} {staging} bind', f'mount none none {staging} private',
+             # The parent folder, not the two folders: without it the last binds have no source.
+             f'mount none {FACTORY_STORAGE} {staging}/data bind', f'mount none none {staging}/data private',
+             f'mount none none {staging}/data remount bind ro nosuid nodev noexec noatime',
+             *(f'mount none {staging}/data/{folder} {FACTORY_STORAGE}/{folder} bind'
+               for folder in map(factory_storage_folder, FACTORY_STORAGE_APPS)),
+             f'umount {staging}/data', f'umount {staging}']
+    # With wrong labels TrustZone could not read the storage, and once it is read-only they can't be set.
+    block = ['mount_all --early', f'chown root system {persist}', f'chmod 0771 {persist}',
+             f'restorecon_recursive {persist}', f'mkdir {FACTORY_STORAGE} 0700 system system', *steps]
+    lines = [' '.join(line.split()) for line in lines_of(v.tf.read('VENDOR/etc/init/hw/init.qcom.rc'))]
+    lines = [line for line in lines if line and not line.startswith('#')]
+    if lines.count(block[0]) != 1 or lines[lines.index(block[0]):][:len(block)] != block:
+        return False, f'the mount steps do not follow "{block[0]}" as they were tested'
+    if [line for line in lines if staging in line] != steps:
+        return False, f'{staging} is used outside the mount steps'
+    # KeyMint's service and qseecomd start earlier and wait for the TrustZone driver.
+    loads = [i for i, line in enumerate(lines) if re.fullmatch(r'(exec_)?start vendor\.modprobe_crypto', line)]
+    if not loads or min(loads) < lines.index(block[0]):
+        return False, 'the TrustZone driver is not loaded after the mount steps'
+    # The first-stage ramdisk holds the driver for recovery. No module loaded there may need it.
+    first, driver = 'VENDOR_BOOT/RAMDISK/lib/modules/', 'smcinvoke_dlkm.ko'
+    needs = {name.rsplit('/', 1)[-1]: {need.rsplit('/', 1)[-1] for need in rest.split()} for name, _, rest in
+             (line.partition(':') for line in lines_of(v.tf.read(first + 'modules.dep')))}
+    early = [name for name in lines_of(v.tf.read(first + 'modules.load')) if driver in {name, *needs.get(name, ())}]
+    if early:
+        return False, f'the TrustZone driver is loaded in the first stage, before the mount steps: {", ".join(early)}'
+    scripts = [name for name in v.tf.names if not v.tf.is_symlink(name) and
+               (name.endswith(('.rc', '.sh')) or '/bin/' in name and v.tf.read(name).startswith(b'#!'))]
+    others = [name for name in scripts if name != 'VENDOR/etc/init/hw/init.qcom.rc' and
+              re.search(rb'smcinvoke_dlkm|modules\.load\.crypto', v.tf.read(name))]
+    others += [name for name in v.tf.names if name.endswith('/qseecom_dlkm.ko')]
+    if others:
+        return False, 'TrustZone can be reached another way: ' + ', '.join(others)
+    # libdrmfs takes another path from this file, without it the one above.
+    if v.tf.exists('VENDOR/etc/gpfspath_oem_config.xml'):
+        return False, 'gpfspath_oem_config.xml can move the storage to another path'
+    for fstab in ('VENDOR/etc/fstab.qcom', 'VENDOR_BOOT/RAMDISK/first_stage_ramdisk/system/etc/fstab.qcom'):
+        entries = [line.split() for line in lines_of(v.tf.read(fstab)) if not line.lstrip().startswith('#')]
+        points = [entry[1] for entry in entries if len(entry) > 1 and entry[0].rsplit('/', 1)[-1] == 'persist']
+        if points != [persist]:
+            return False, f'{fstab} mounts persist at {points}'
+    return True, ', '.join(FACTORY_STORAGE_APPS)
+
+
+def check_rkp_names(v):
+    """rkpnames stores the names the build attests, on the firmware the set carries, whose images were checked."""
+    from . import firmware_release
+    path = 'VENDOR/etc/diamaneos/rkp-names.conf'
+    entries = [line.partition(' ')[::2] for line in lines_of(v.tf.read(path)) if not line.startswith('#')]
+    properties = property_lines(v.tf.read('VENDOR/build.prop'))
+    problems = []
+    for name, attested in (('brand', 'brand'), ('device', 'device'), ('product', 'name'),
+                           ('manufacturer', 'manufacturer'), ('model', 'model')):
+        want = [value for key, value in properties if key == f'ro.product.{attested}_for_attestation']
+        found = [value for key, value in entries if key == name]
+        if len(want) != 1 or found != want:
+            problems.append(f'{name} is {found}, the build attests {want}')
+    # It writes only if this folder is read-only, so it must be KeyMint's.
+    want = [f"{FACTORY_STORAGE}/{factory_storage_folder('qti.keymaster64')}"]
+    found = [value for key, value in entries if key == 'factory_storage']
+    if found != want:
+        problems.append(f'factory_storage is {found}, KeyMint uses {want}')
+    prefix = v.config['firmware_release']['release_prefix']
+    listed = [value for key, value in entries if key == 'firmware']
+    carried = firmware_release.version(v.record['stock_build'], prefix)
+    if carried not in listed:
+        problems.append(f'firmware {carried} is not listed')
+    names = v.config['rkp_names']['images']
+    for release in listed:
+        images = v.firmware_inventory['releases'].get(prefix + release, {}).get('images', {}).get('firmware', {})
+        checked = v.config['rkp_names']['sha256'].get(release, {})
+        if sorted(checked) != names:
+            problems.append(f'firmware {release} was not checked with all of {", ".join(names)}')
+        problems += [f'{name} of firmware {release} is not the one that was checked' for name in sorted(checked)
+                     if images.get(name, {}).get('sha256') != checked[name]]
+    return not problems, '; '.join(problems) if problems else 'firmware ' + ', '.join(listed)
+
+
+def rkp_names_request(name, *extra):
+    return (f'service vendor.rkpnames_{name} /vendor/bin/rkpnames {name} ${{diamaneos.rkpnames.{name}}} '
+            '${ro.boot.verifiedbootstate:-none} ${ro.vendor.diamaneos.firmware_release:-none} '
+            '${sys.boot_completed:-0}', 'user vendor_rkpnames', 'group vendor_rkpnames drmrpc', 'capabilities', *extra, 'oneshot', 'disabled')
+
+
+RKP_NAMES_RC = (
+    'on post-fs-data',
+    'mkdir /data/vendor/rkpnames 0700 vendor_rkpnames vendor_rkpnames',
+    'on property:diamaneos.rkpnames.check=*',
+    'start vendor.rkpnames_check',
+    'on property:diamaneos.rkpnames.store=*',
+    'start vendor.rkpnames_store',
+    *rkp_names_request('check', 'timeout_period 60'),
+    *rkp_names_request('store'),
+)
+
+
+def check_rkp_names_start(v):
+    """rkpnames starts only on a request of Settings: its rc is exactly this, and no other file names it."""
+    path = 'VENDOR/etc/init/rkpnames.rc'
+    lines = [' '.join(line.split()) for line in lines_of(v.tf.read(path))]
+    found = tuple(line for line in lines if line and not line.startswith('#'))
+    problems = [] if found == RKP_NAMES_RC else [f'{path} differs from the tested one']
+    others = [name for name in v.tf.names if name != path and name.endswith(('.rc', '.sh', '.prop')) and
+              not v.tf.is_symlink(name) and b'rkpnames' in v.tf.read(name)]
+    problems += [f'{name} names it' for name in others]
+    return not problems, '; '.join(problems) if problems else 'check and store, on request'
+
+
+def named_in_one_file(v, path: str, name: bytes):
+    """Only the init file at path names the service, no other init file, script or property file."""
+    if name not in v.tf.read(path):
+        return False, f'{path} does not define it'
+    others = [other for other in v.tf.names if other != path and other.endswith(('.rc', '.sh', '.prop')) and
+              not v.tf.is_symlink(other) and name in v.tf.read(other)]
+    return not others, '; '.join(f'{other} names it' for other in others) if others else 'in one file'
+
+
+# Every form init takes for a service by name (init.cpp GetControlMessageMap, property_service.cpp
+# CheckControlPropertyPerms). The first is the one it tries before start, stop and restart.
+CONTROL_FORMS = ('ctl.', 'ctl.start$', 'ctl.stop$', 'ctl.restart$', 'ctl.oneshot_on$', 'ctl.oneshot_off$',
+                 'ctl.sigstop_on$', 'ctl.sigstop_off$')
+
+
+def check_control_label(v, service, label):
+    """Every form of the service's name has the label, whose only setter is init, and no other line names it."""
+    path = 'SYSTEM_EXT/etc/selinux/system_ext_property_contexts'
+    # The recovery has its own copy of the file.
+    copies = (path, 'RECOVERY/RAMDISK/system_ext_property_contexts')
+    wanted = {f'{form}{service} u:object_r:{label}:s0' for form in CONTROL_FORMS}
+    found = {name: {' '.join(line.split()) for line in lines_of(v.tf.read(name))
+                    if line.lstrip().startswith('ctl.') and service in line}
+             for name in v.tf.names if name.endswith('property_contexts') and not v.tf.is_symlink(name)}
+    problems = [f'missing: {line}' for line in sorted(wanted - found.get(path, set()))]
+    problems += [f'{name}: {line}' for name, lines in sorted(found.items())
+                 for line in sorted(lines - (wanted if name in copies else set()))]
+    return not problems, '; '.join(problems) if problems else f'{label} in {len(wanted)} forms'
+
+
 SELINUX_REQUIRED_SPLIT = (
     'SYSTEM/etc/selinux/plat_sepolicy.cil',
     'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil',
@@ -3018,6 +3173,20 @@ GENERIC = [
      'from.', check_vendor_patch_level),
     ('firmware-release-table', 'The vendor image carries the firmware release table the firmware inventory gives, so '
      'Settings names the installed stock firmware from current hashes.', check_firmware_release_table),
+    ('factory-storage', 'init mounts the KeyMint and Widevine storage from the factory read-only, with the steps that '
+     'were tested and before the TrustZone driver loads. qseecomd has no other path to it.', check_factory_storage),
+    ('rkp-names', 'rkpnames stores the names the build attests, and only on firmware whose KeyMint, TrustZone and '
+     'bootloader were checked. The firmware the set carries is one of them.', check_rkp_names),
+    ('rkp-names-start', 'rkpnames runs only when Settings asks, as its own user without capabilities, never at boot '
+     'and never at shutdown. The drmrpc group opens the TEE node. Only the check has a time limit, so that init does '
+     'not end the service during the write.', check_rkp_names_start),
+    ('rkp-names-control',
+     'Only init starts, stops or changes rkpnames by name: its two services have a label of their own in every form '
+     'init takes, in one file. The build refuses any other domain that may set it.',
+     lambda v: check_control_label(v, 'vendor.rkpnames_', 'ctl_rkpnames_prop')),
+    ('tee-storage-release-start', 'No init file but its own names tee_storage_release, so nothing starts it before a '
+     'shutdown. tee-storage-release-service judges that file.',
+     lambda v: named_in_one_file(v, 'VENDOR/etc/init/tee_storage_release.rc', b'vendor.tee_storage_release')),
     ('selinux-policy', 'Required split and precompiled SELinux policy files are present and non-empty.',
      check_selinux_policy),
     ('selinux-enforcing', 'No permissive domain beyond the variant\'s allowance.', check_permissive),

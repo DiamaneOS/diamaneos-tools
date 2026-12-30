@@ -1420,6 +1420,7 @@ class NativeProductTests(unittest.TestCase):
                   'vendor/etc/camera/camxoverridesettings.txt': b'enableTOFInterface=TRUE\n'}
         for table, derive, unreviewed in (
                 (vendor_product.TELEPHONY_CONFIG_REWRITES, vendor_product.telephony_config, lambda path: b'unreviewed'),
+                (vendor_product.TEE_SERVICE_REWRITES, vendor_product.tee_service, lambda path: b'unreviewed'),
                 (vendor_product.GNSS_CONFIG_REWRITES, vendor_product.gnss_config, lambda path: b'GTP_MODE=SDK\n'),
                 (vendor_product.CAMERA_CONFIG_REWRITES, vendor_product.camera_config, camera.__getitem__)):
             for path, rule in table.items():
