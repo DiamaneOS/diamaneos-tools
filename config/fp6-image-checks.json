@@ -87,6 +87,72 @@
       ]
     },
     {
+      "id": "fingerprint-cleanup-present",
+      "why": "fpclean, which deletes fingerprint files an earlier system left on persist, and its init rc.",
+      "type": "files_present",
+      "paths": [
+        "VENDOR/bin/fpclean",
+        "VENDOR/etc/init/fpclean.rc"
+      ]
+    },
+    {
+      "id": "fingerprint-cleanup-service",
+      "why": "fpclean gets the folder that tells an install from an update. It runs without capabilities and init, which waits for it, stops it after 10 s.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/init/fpclean.rc"
+      ],
+      "lines": [
+        "service vendor.fpclean /vendor/bin/fpclean /data/vendor/tzstorage",
+        "    user system",
+        "    group system",
+        "    capabilities",
+        "    timeout_period 10",
+        "    oneshot",
+        "    disabled"
+      ],
+      "absent_regex": [
+        "^on ",
+        "^\\s*(class|seclabel|socket|setenv|file)\\b"
+      ]
+    },
+    {
+      "id": "fingerprint-cleanup-order",
+      "why": "init waits for fpclean before it creates /data/vendor/tzstorage. The other way round, the first start would look like an update and keep the files.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/init/hw/init.qcom.rc"
+      ],
+      "regex": [
+        "^on post-fs-data\\n(?:    #.*\\n)*    exec_start vendor\\.fpclean\\n(?:    .*\\n)*?    mkdir /data/vendor/tzstorage 0770 system system$"
+      ]
+    },
+    {
+      "id": "persist-app-storage-deleters",
+      "why": "Only qseecomd (tee), fpclean, init and vendor_init can delete files in the trusted apps' storage on persist, which also holds the factory's attestation names.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_persist_data_file",
+      "cls": "file",
+      "perm": "unlink",
+      "allowed": [
+        "init",
+        "tee",
+        "vendor_fpclean",
+        "vendor_init"
+      ]
+    },
+    {
       "id": "device-overlays",
       "why": "The FP6 framework, Settings, SystemUI, tethering, Wi-Fi and NFC overlays are installed.",
       "type": "files_present",
