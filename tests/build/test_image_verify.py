@@ -4617,10 +4617,15 @@ class GenericCheckTests(unittest.TestCase):
             self.assertFalse(passes(rc.replace(old, new)), new)
         # A comment may name the program, but no other file the service.
         start = {c[0]: c[2] for c in subject.GENERIC}['tee-storage-release-start']
-        other = 'VENDOR/etc/init/hw/init.qcom.rc'
-        for text, expected in (('# tee_storage_release does it\n', True), ('start vendor.tee_storage_release\n', False)):
-            files = {service['files'][0]: rc.encode(), other: text.encode()}
-            self.assertEqual(expected, start(self.harness(files))[0], text)
+        named = b'start vendor.tee_storage_release\n'
+        for other, text, expected in (('VENDOR/etc/init/hw/init.qcom.rc', b'# tee_storage_release does it\n', True),
+                                      ('VENDOR/etc/init/hw/init.qcom.rc', named, False),
+                                      ('VENDOR/bin/init.other.sh', named, False), ('VENDOR/build.prop', named, False),
+                                      ('VENDOR/etc/notes.txt', named, True)):
+            files = {service['files'][0]: rc.encode(), other: text}
+            self.assertEqual(expected, start(self.harness(files))[0], other)
+        # Its own file has to define it.
+        self.assertFalse(start(self.harness({service['files'][0]: b'on boot\n'}))[0])
         # The root of persist and the folders of the mounts, each once, and no other path there.
         names = ['/mnt/vendor/persist'] + [subject.FACTORY_STORAGE + '/' + subject.factory_storage_folder(app)
                                            for app in ('qti.keymaster64', 'qti.widevine')]
