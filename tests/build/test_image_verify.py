@@ -1309,10 +1309,10 @@ class RuleTests(unittest.TestCase):
     def test_tee_node_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         reach = ('tee-node-open', 'tee-node-read', 'tee-node-write', 'tee-node-ioctl')
-        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti',
-                'vendor_rkpnames']
-        reference = ['hal_drm_clearkey_aidl', 'hal_drm_default', 'hal_drm_widevine_sw', 'hal_gatekeeper_default',
-                     'hal_keymint_default']
+        # The Widevine service is the sixth user: it reaches its trusted app through liboemcrypto.so.
+        live = ['hal_drm_widevine', 'hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti',
+                'vendor_hal_keymint_qti', 'vendor_rkpnames']
+        reference = ['hal_drm_clearkey_aidl', 'hal_drm_default', 'hal_gatekeeper_default', 'hal_keymint_default']
         for rule_id in reach:
             self.assertEqual(live, rules[rule_id]['allowed'], rule_id)
             self.assertEqual(('vendor_smcinvoke_device', 'chr_file', rule_id.rsplit('-', 1)[1]),
@@ -1328,7 +1328,7 @@ class RuleTests(unittest.TestCase):
                     f'(allow hal_drm_server tee_device {use})\n(allow hal_gatekeeper_server tee_device {use})\n'
                     f'(allow hal_keymint_default tee_device {use})\n')
         vendor_cil = (''.join(f'(type {d})\n' for d in live + reference)
-                      + '(typeattributeset hal_drm_server (hal_drm_default hal_drm_clearkey_aidl hal_drm_widevine_sw))\n'
+                      + '(typeattributeset hal_drm_server (hal_drm_default hal_drm_clearkey_aidl hal_drm_widevine))\n'
                       + '(typeattributeset hal_gatekeeper_server (hal_gatekeeper_default vendor_hal_gatekeeper_qti))\n'
                       + ''.join(f'(allow {d} vendor_smcinvoke_device {use})\n' for d in live if d != 'hal_fingerprint_default')
                       + '(allow hal_fingerprint_default vendor_smcinvoke_device (chr_file (open read write ioctl)))\n')
@@ -1344,9 +1344,9 @@ class RuleTests(unittest.TestCase):
                 (('tee-node-read', 'tee-node-write'),
                  grant('(allow hal_camera_default vendor_smcinvoke_device (chr_file (read write)))')),
                 (('tee-node-open',), grant('(allow hal_camera_default dev_type (chr_file (open)))')),
-                # No DRM HAL may reach it, Widevine included.
+                # Widevine's grant is its own: one on the DRM HAL attribute would reach ClearKey too.
                 (reach, grant(f'(allow hal_drm_server vendor_smcinvoke_device {use})')),
-                (reach, grant(f'(allow hal_drm_widevine_sw vendor_smcinvoke_device {use})')),
+                (reach, grant(f'(allow hal_drm_clearkey_aidl vendor_smcinvoke_device {use})')),
                 (reach, grant(f'(allow hal_keymint_default vendor_smcinvoke_device {use})')),
                 # More grants on the platform's label change nothing: it is on no node.
                 ((), grant(f'(allow hal_camera_default tee_device {use})')),
@@ -1398,8 +1398,8 @@ class RuleTests(unittest.TestCase):
     def test_tee_node_ioctl_limit_rule(self):
         rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
             'tee-node-ioctl-limit']
-        live = ['hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti',
-                'vendor_rkpnames']
+        live = ['hal_drm_widevine', 'hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti',
+                'vendor_hal_keymint_qti', 'vendor_rkpnames']
         self.assertEqual((live, ['0x9801', '0x9803'], 'vendor_smcinvoke_device', 'chr_file'),
                          (rule['sources'], rule['allowed'], rule['target'], rule['cls']))
         plat, vendor, mapping = ('SYSTEM/etc/selinux/plat_sepolicy.cil', 'VENDOR/etc/selinux/vendor_sepolicy.cil',
@@ -1412,15 +1412,17 @@ class RuleTests(unittest.TestCase):
         mapping_cil = ('(typeattributeset tee_202604 (tee))\n'
                        '(typeattributeset vendor_smcinvoke_device_202604 (vendor_smcinvoke_device))\n')
         vendor_cil = ('(type hal_fingerprint_default)\n(type vendor_hal_gatekeeper_qti)\n(type vendor_hal_keymint_qti)\n'
-                      '(type vendor_rkpnames)\n'
-                      '(typeattributeset domain (tee hal_gatekeeper_default hal_fingerprint_default '
-                      'vendor_hal_gatekeeper_qti vendor_hal_keymint_qti vendor_rkpnames))\n'
+                      '(type vendor_rkpnames)\n(type hal_drm_widevine)\n(type hal_drm_clearkey_aidl)\n'
+                      '(typeattributeset hal_drm_server (hal_drm_clearkey_aidl hal_drm_widevine))\n'
+                      '(typeattributeset domain (tee hal_gatekeeper_default hal_fingerprint_default hal_drm_clearkey_aidl '
+                      'hal_drm_widevine vendor_hal_gatekeeper_qti vendor_hal_keymint_qti vendor_rkpnames))\n'
                       '(allowx tee_202604 vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx tee_202604 vendor_rpmb_device (ioctl chr_file (0xb301)))\n'
                       '(allowx vendor_hal_keymint_qti vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx vendor_hal_gatekeeper_qti vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx hal_fingerprint_default vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(allowx vendor_rkpnames vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
+                      '(allowx hal_drm_widevine vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n'
                       '(auditallowx tee_202604 vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n')
         empty = {'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'', 'PRODUCT/etc/selinux/product_sepolicy.cil': b'',
                  'VENDOR/etc/selinux/plat_pub_versioned.cil': b'', 'ODM/etc/selinux/odm_sepolicy.cil': b''}
@@ -1435,6 +1437,13 @@ class RuleTests(unittest.TestCase):
                  'tee: also 0x9802, 0x9804'),
                 (vendor_cil + '(allowx hal_fingerprint_default vendor_smcinvoke_device_202604 (ioctl chr_file (0x98ff)))\n',
                  'hal_fingerprint_default: also 0x98ff'),
+                # The Widevine service needs its own list: without one it could send every command.
+                (vendor_cil.replace('(allowx hal_drm_widevine vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))\n', ''),
+                 'hal_drm_widevine has no ioctl allow-list'),
+                (vendor_cil + '(allowx hal_drm_widevine vendor_smcinvoke_device_202604 (ioctl chr_file (0x9802)))\n',
+                 'hal_drm_widevine: also 0x9802'),
+                (vendor_cil + '(allowx hal_drm_server vendor_smcinvoke_device_202604 (ioctl chr_file (0x98ff)))\n',
+                 'hal_drm_widevine: also 0x98ff'),
                 (vendor_cil + '(allowx hal_gatekeeper dev_type (ioctl chr_file (0x5451)))\n',
                  'vendor_hal_gatekeeper_qti: also 0x5451'),
                 (vendor_cil.replace('(allowx vendor_hal_keymint_qti vendor_smcinvoke_device_202604 (ioctl chr_file (0x9801 0x9803)))',
@@ -1442,6 +1451,60 @@ class RuleTests(unittest.TestCase):
                  'vendor_hal_keymint_qti: lacks 0x9803')]:
             with self.subTest(detail=detail):
                 self.assertEqual((False, detail), check(change))
+        # A policy without the Widevine domain cannot satisfy the rule.
+        self.assertEqual((False, 'not a type in the policy: hal_drm_widevine'),
+                         check(vendor_cil.replace('(type hal_drm_widevine)\n', '')))
+
+    def test_crypto_engine_node_ioctl_limit_rule(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        rule = rules['crypto-engine-node-ioctl-limit']
+        self.assertEqual((['hal_drm_widevine'], ['0x870a', '0x870b'], 'vendor_qce_device', 'chr_file'),
+                         (rule['sources'], rule['allowed'], rule['target'], rule['cls']))
+        self.assertEqual(rules['tee-node-ioctl-limit']['files'], rule['files'])
+        vendor = 'VENDOR/etc/selinux/vendor_sepolicy.cil'
+        commands = '(allowx hal_drm_widevine vendor_qce_device (ioctl chr_file (0x870a 0x870b)))\n'
+        policy = ('(type hal_drm_widevine)\n(type vendor_qce_device)\n(typeattributeset dev_type (vendor_qce_device))\n'
+                  '(typeattributeset hal_drm_server (hal_drm_widevine))\n')
+        empty = {name.replace('*', '202604'): b'' for name in rule['files']}
+        check = lambda text: subject.rule_sepolicy_xperms(rule, self.harness({**empty, vendor: text.encode()}))
+        self.assertEqual((True, 'only 0x870a, 0x870b'), check(policy + commands))
+        for text, detail in [
+                (policy, 'hal_drm_widevine has no ioctl allow-list'),
+                # The cipher request of Qualcomm's driver.
+                (policy + commands + '(allowx hal_drm_widevine vendor_qce_device (ioctl chr_file (0x8701)))\n',
+                 'hal_drm_widevine: also 0x8701'),
+                (policy + commands + '(allowx hal_drm_server dev_type (ioctl chr_file (0x870c)))\n',
+                 'hal_drm_widevine: also 0x870c'),
+                (policy + commands.replace(' 0x870b', ''), 'hal_drm_widevine: lacks 0x870b')]:
+            with self.subTest(detail=detail):
+                self.assertEqual((False, detail), check(text))
+
+    def test_buffer_node_ioctl_limit_rules(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        vendor, wv = 'VENDOR/etc/selinux/vendor_sepolicy.cil', 'hal_drm_widevine'
+        for rule_id, target, allowed, others in [
+                # Allocate from another domain, fetch from one, share with one.
+                ('membuf-node-ioctl-limit', 'vendor_membuf_dev', ['0x4d02', '0x4d03'], ('0x4d00', '0x4d04', '0x4d06')),
+                ('qseecom-heap-ioctl-limit', 'vendor_dmabuf_qseecom_heap_device', ['0x4800'], ('0x4801',))]:
+            rule = rules[rule_id]
+            self.assertEqual(([wv], allowed, target, 'chr_file'), (rule['sources'], rule['allowed'], rule['target'], rule['cls']))
+            self.assertEqual(rules['tee-node-ioctl-limit']['files'], rule['files'])
+            commands = f'(allowx {wv} {target} (ioctl chr_file ({" ".join(allowed)})))\n'
+            policy = (f'(type {wv})\n(type {target})\n(typeattributeset dev_type ({target}))\n'
+                      f'(typeattributeset hal_drm_server ({wv}))\n')
+            empty = {name.replace('*', '202604'): b'' for name in rule['files']}
+            check = lambda text: subject.rule_sepolicy_xperms(rule, self.harness({**empty, vendor: text.encode()}))
+            self.assertEqual((True, 'only ' + ', '.join(allowed)), check(policy + commands))
+            cases = [(policy, f'{wv} has no ioctl allow-list'),
+                     (policy + commands.replace(allowed[-1], '0x4dff'), f'{wv}: ')]
+            for other in others:
+                cases += [(policy + commands + f'(allowx {source} {node} (ioctl chr_file ({other})))\n', f'{wv}: also {other}')
+                          for source, node in ((wv, target), ('hal_drm_server', 'dev_type'))]
+            for text, detail in cases:
+                with self.subTest(rule=rule_id, text=text):
+                    good, found = check(text)
+                    self.assertFalse(good)
+                    self.assertTrue(found.startswith(detail), found)
 
     def test_tee_node_label_and_owner_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
@@ -1450,7 +1513,9 @@ class RuleTests(unittest.TestCase):
         labels = (b'#\n/dev/smcinvoke                                  u:object_r:vendor_smcinvoke_device:s0\n'
                   b'/dev/qce                                        u:object_r:vendor_qce_device:s0\n'
                   b'/vendor/bin/qseecomd            u:object_r:tee_exec:s0\n')
-        nodes = b'/dev/kgsl                 0666   system     system\n/dev/smcinvoke            0660   system     drmrpc\n'
+        nodes = (b'/dev/kgsl                 0666   system     system\n/dev/smcinvoke            0660   system     drmrpc\n'
+                 b'/dev/qce                  0660   system     drmrpc\n')
+        engine = b'/dev/qce                  0660   system     drmrpc\n'
         good = {plat: b'/dev/binder   u:object_r:binder_device:s0\n', vendor: labels, ueventd: nodes,
                 'SYSTEM_EXT/etc/selinux/system_ext_file_contexts': b'', 'PRODUCT/etc/selinux/product_file_contexts': b'',
                 'ODM/etc/selinux/odm_file_contexts': b''}
@@ -1468,9 +1533,13 @@ class RuleTests(unittest.TestCase):
                 ('tee-node-label', {'ODM/etc/selinux/odm_file_contexts': b'/dev/tee0   u:object_r:tee_device:s0\n'}),
                 ('tee-node-owner', {ueventd: nodes + b'/dev/qseecom              0660   system     drmrpc\n'}),
                 ('tee-node-owner', {ueventd: nodes.replace(b'/dev/smcinvoke            0660', b'/dev/smcinvoke            0666')}),
-                ('tee-node-owner', {ueventd: nodes.replace(b'system     drmrpc\n', b'system     system\n')}),
-                ('tee-node-owner', {ueventd: b'/dev/qce                  0660   system     drmrpc\n'}),
-                ('tee-node-owner', {ueventd: nodes + b'/dev/qce                  0660   system     drmrpc\n'})]:
+                ('tee-node-owner', {ueventd: nodes.replace(b'system     drmrpc\n', b'system     system\n', 1)}),
+                ('tee-node-owner', {ueventd: engine}),
+                ('tee-node-owner', {ueventd: nodes.replace(engine, b'')}),
+                ('tee-node-owner', {ueventd: nodes.replace(engine, engine.replace(b'0660', b'0666'))}),
+                ('tee-node-owner', {ueventd: nodes.replace(engine, engine.replace(b'drmrpc', b'system'))}),
+                # A second line for the node would count, the last one wins.
+                ('tee-node-owner', {ueventd: nodes + engine.replace(b'0660', b'0666')})]:
             with self.subTest(rule=rule_id, change=sorted(change)):
                 self.assertFalse(check(rule_id, {**good, **change}))
 
@@ -2051,6 +2120,13 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(subject.rule_binary_count(mac, v)[0])
         (self.root / 'Image').write_bytes(b'\x017    %s\nprint_kernel_cmdline_names Unknown kernel command line parameters')
         self.assertFalse(subject.rule_binary_count(mac, v)[0])
+        # libvmmem with its functions, and the build without linux/mem-buf.h.
+        lend = next(r for r in rules if r['id'] == 'buffer-lending-library')
+        for data, good in ((b'/dev/mem_buf_vm/\0/dev/membuf\0MemorySizeHint() NOT SUPPORTED.\0', True),
+                           (b'/dev/mem_buf_vm/\0LIBVMMEMLendDmabufIoctl() NOT SUPPORTED.\0', False),
+                           (b'/dev/membuf\0LIBVMMEMIsExclusiveOwnerDmabuf() NOT SUPPORTED.\0', False),
+                           (b'/dev/mem_buf_vm/\0', False)):
+            self.assertEqual(subject.rule_binary_count(lend, self.harness({lend['file']: data}))[0], good, data)
         # Texts that must be absent from every entry of the archive.
         jar = io.BytesIO()
         with zipfile.ZipFile(jar, 'w') as inner:
@@ -3064,107 +3140,304 @@ class RuleTests(unittest.TestCase):
         v = self.harness({virt: ext4}, tools=FakeTools({('debugfs_static',): debugfs}))
         self.assertEqual(elf(kill), subject.installed_bytes(v, virt + '!bin/crosvm'))
 
-    def test_widevine_software_only_rules(self):
+    WIDEVINE_LIBRARIES = {'widevine-stock-library': 'vendor/lib64/liboemcry_fp.so',
+                          'widevine-libcpion': 'vendor/lib64/libcpion.so',
+                          'widevine-libtrustedapploader': 'vendor/lib64/libtrustedapploader.so'}
+
+    def test_widevine_library_file_rules(self):
+        from diamaneos_tools import vendor_product
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
-        apex = 'VENDOR/' + self.WIDEVINE_APEX.removeprefix('vendor/')
-        absent = rules['widevine-software-only']
-        self.assertEqual({'VENDOR/lib64/liboemcrypto.so', 'VENDOR/lib64/libcpion.so',
-                          'VENDOR/lib64/libtrustedapploader.so', 'VENDOR/bin/StoreKeybox', 'VENDOR/bin/KmInstallKeybox',
-                          'VENDOR/bin/hdcp1prov', 'VENDOR/bin/hdcp2p2prov', 'VENDOR/bin/wfdhdcphalservice'},
-                         set(absent['paths']))
-        self.assertTrue(subject.rule_files_absent(absent, self.harness({apex: b'apex'}))[0])
+        recipe = {r['path']: r for r in json.loads(
+            (ROOT / 'config/fp6-minimal/vendor-files.json').read_text())['files']}
+        (self.root / 'vendor.img').write_bytes(b'not sparse')
+        config = 'META/vendor_filesystem_config.txt'
+        for rule_id, path in self.WIDEVINE_LIBRARIES.items():
+            committed, row = rules[rule_id], recipe[path]
+            # Each rule states the identity the recipe selects: the stock bytes, or those with the changed name.
+            installed = vendor_product.SONAME_REWRITES.get(path, row)['sha256']
+            self.assertEqual(('file_metadata', path, 'vendor', installed, row['metadata']['selinux'],
+                              row['metadata']['uid'], row['metadata']['gid'], row['metadata']['mode']),
+                             (committed['type'], committed['path'], committed['image'], committed['sha256'],
+                              committed['label'], committed['uid'], committed['gid'], int(committed['mode'], 8)))
+            self.assertEqual(('0644', 0, 0, 'u:object_r:vendor_file:s0'),
+                             (committed['mode'], committed['uid'], committed['gid'], committed['label']))
+            data = b'stock ' + path.encode()
+            rule = dict(committed, sha256=hashlib.sha256(data).hexdigest())
+            member = 'VENDOR/' + path.removeprefix('vendor/')
+            line = path.encode() + b' 0 0 644 capabilities=0x0\n'
+            good = {member: data, config: b'vendor/lib64 0 2000 755 capabilities=0x0\n' + line}
+
+            def check(members=good, rule=rule, content=data, mode=0o100644, uid=0, gid=0,
+                      label='u:object_r:vendor_file:s0'):
+                def debugfs(args):
+                    command = str(args[1]).split()
+                    self.assertEqual('/' + path.removeprefix('vendor/'), command[1])
+                    if command[0] == 'dump':
+                        Path(command[2]).write_bytes(content)
+                    return self.debugfs_stat(mode, uid, gid, label, len(content))
+                v = self.harness(members, tools=FakeTools({('debugfs_static',): debugfs}))
+                return subject.rule_file_metadata(rule, v)
+            with self.subTest(rule=rule_id):
+                self.assertEqual((True, ''), check())
+            for detail, change in [
+                    ('bytes differ in target-files', {'members': dict(good, **{member: b'another build'})}),
+                    ('bytes differ in target-files', {'rule': committed}),
+                    ('owner or mode differ in the filesystem config',
+                     {'members': dict(good, **{config: line.replace(b' 644 ', b' 755 ')})}),
+                    ('bytes differ in vendor.img', {'content': b'another build'}),
+                    ('owner or mode differ in vendor.img', {'mode': 0o100755}),
+                    ('owner or mode differ in vendor.img', {'gid': 2000}),
+                    ('label differs in vendor.img', {'label': 'u:object_r:same_process_hal_file:s0'})]:
+                with self.subTest(rule=rule_id, detail=detail, change=sorted(change)):
+                    ok, found = check(**change)
+                    self.assertFalse(ok)
+                    self.assertIn(detail, found)
+            # A missing library is an error, so a failed check, never a pass.
+            with self.subTest(rule=rule_id, missing=True), self.assertRaises(FileNotFoundError):
+                check(members={config: line})
+
+    def test_widevine_no_provisioning_tools_rule(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        for gone in ('widevine-software-only', 'widevine-linker-config-no-oemcrypto', 'widevine-no-hardware-properties'):
+            self.assertNotIn(gone, rules)
+        absent = rules['widevine-no-provisioning-tools']
+        self.assertEqual({'VENDOR/bin/StoreKeybox', 'VENDOR/bin/KmInstallKeybox', 'VENDOR/bin/hdcp1prov',
+                          'VENDOR/bin/hdcp2p2prov', 'VENDOR/bin/wfdhdcphalservice'}, set(absent['paths']))
+        image = {'VENDOR/' + path.removeprefix('vendor/'): b'stock'
+                 for path in (self.WIDEVINE_APEX, *self.WIDEVINE_LIBRARIES.values())}
+        self.assertTrue(subject.rule_files_absent(absent, self.harness(image))[0])
         for path in absent['paths']:
             with self.subTest(path=path):
                 self.assertEqual((False, 'present: ' + path),
-                                 subject.rule_files_absent(absent, self.harness({apex: b'apex', path: b'stock'})))
+                                 subject.rule_files_absent(absent, self.harness({**image, path: b'stock'})))
                 self.assertFalse(subject.rule_files_absent(
-                    absent, self.harness({apex: b'apex'}, symlinks={path: '/odm/' + path.split('/', 1)[1]}))[0])
-        # The build always writes the vendor linker configuration, which offers no library.
-        linker, config = rules['widevine-linker-config-no-oemcrypto'], 'VENDOR/etc/linker.config.pb'
-        self.assertEqual(('binary_count', config), (linker['type'], linker['file']))
-        entry = b'\x1a\x0fliboemcrypto.so'
-        check = lambda data: subject.rule_binary_count(linker, self.harness({config: data}))[0]
-        self.assertTrue(check(b''))
-        for data in (entry, entry + entry, b'\x1a\x0blibother.so', b'\x22\x0fliboemcrypto.so'):
-            with self.subTest(data=data):
+                    absent, self.harness(image, symlinks={path: '/odm/' + path.split('/', 1)[1]}))[0])
+
+    def test_widevine_front_library_rule(self):
+        rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
+            'widevine-front-library']
+        name = 'VENDOR/lib64/liboemcrypto.so'
+        self.assertEqual(name, rule['file'])
+        elf = lambda *names: b'\x7fELF\0' + b'\0'.join(names) + b'\0'
+        own = (b'_oecc01', b'_oecc02', b'_oecc09', b'_oecc61', b'_oecc62')
+        good = elf(b'liboemcry_fp.so', b'liblog.so', b'_oecc06', *own)
+        check = lambda data: subject.rule_binary_count(rule, self.harness({name: data}))[0]
+        self.assertTrue(check(good))
+        for case, data in [
+                ('the stock library under its stock name', elf(b'QCOM-OEMCrypto', b'_oecc03', b'liboemcry_fp.so', *own)),
+                ('without the stock library behind it', elf(b'liblog.so', *own)),
+                ('it answers for another function', elf(b'liboemcry_fp.so', b'_oecc03', *own)),
+                *(('without ' + n.decode(), elf(b'liboemcry_fp.so', *(o for o in own if o != n))) for n in own)]:
+            with self.subTest(case=case):
                 self.assertFalse(check(data))
         with self.assertRaises(FileNotFoundError):
+            subject.rule_binary_count(rule, self.harness({'VENDOR/build.prop': b''}))
+
+    def test_widevine_linker_configuration_rule(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        linker, config = rules['widevine-linker-config'], 'VENDOR/etc/linker.config.pb'
+        self.assertEqual(('binary_count', config), (linker['type'], linker['file']))
+        # A provided-library entry: field 3, length-delimited, then the 15-byte name.
+        entry = b'\x1a\x0fliboemcrypto.so'
+        self.assertEqual(entry, bytes.fromhex(linker['patterns'][0]['hex']))
+        check = lambda data: subject.rule_binary_count(linker, self.harness({config: data}))[0]
+        self.assertTrue(check(entry))
+        for case, data in [('empty, as without the device fragment', b''),
+                           ('another library only', b'\x1a\x0blibother.so'),
+                           ('twice, as stock writes it', entry + entry),
+                           ('a second library', entry + b'\x1a\x0blibother.so'),
+                           ('a second library first', b'\x1a\x0blibother.so' + entry),
+                           ('a longer name', b'\x1a\x13liboemcrypto.so.bak'),
+                           ('required, not provided', b'\x22\x0fliboemcrypto.so'),
+                           ('the name without its entry', b'liboemcrypto.so')]:
+            with self.subTest(case=case):
+                self.assertFalse(check(data))
+        # The build always writes the file. Without it the check fails instead of passing.
+        with self.assertRaises(FileNotFoundError):
             subject.rule_binary_count(linker, self.harness({'VENDOR/build.prop': b''}))
-        properties = rules['widevine-no-hardware-properties']
-        files = ['SYSTEM/build.prop', 'SYSTEM_EXT/etc/build.prop', 'PRODUCT/etc/build.prop', 'VENDOR/build.prop',
-                 'ODM/etc/build.prop']
-        self.assertEqual(files, properties['files'])
-        good = {name: b'ro.vendor.build.security_patch=2026-09-05\nro.drm.service.enabled=true\n' for name in files}
-        self.assertTrue(subject.rule_text(properties, self.harness(good))[0])
-        for name, line in [('VENDOR/build.prop', b'vendor.wv.oemcrypto.debug.enable_hlos_data_path=true\n'),
-                           ('VENDOR/build.prop', b'vendor.wv.oemcrypto.debug.enable_prov40=true\n'),
-                           ('ODM/etc/build.prop', b'vendor.wv.oemcrypto.debug.enable_prov40=false\n'),
-                           ('SYSTEM/build.prop', b'  vendor.wv.oemcrypto.enable_prov40 = true\n'),
-                           ('VENDOR/build.prop', b'drm.service.enabled=true\n')]:
-            with self.subTest(name=name, line=line):
-                ok, detail = subject.rule_text(properties, self.harness(dict(good, **{name: good[name] + line})))
+
+    def test_widevine_property_rules(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        vendor = 'VENDOR/build.prop'
+        others = ['SYSTEM/build.prop', 'SYSTEM_EXT/etc/build.prop', 'PRODUCT/etc/build.prop', 'ODM/etc/build.prop']
+        prov40 = b'vendor.wv.oemcrypto.debug.enable_prov40=true\n'
+        data_path = (b'vendor.wv.oemcrypto.debug.enable_ce_smmu=true\n'
+                     b'vendor.wv.oemcrypto.debug.enable_hlos_data_path=false\n')
+        base = b'ro.vendor.build.security_patch=2026-09-05\nro.drm.service.enabled=true\n'
+        good = {name: base for name in others}
+        good[vendor] = base + data_path + b'ro.hardware.egl=adreno\n' + prov40
+        wanted, no_other, vendor_only = (rules['widevine-hardware-properties'], rules['widevine-no-other-properties'],
+                                         rules['widevine-properties-vendor-only'])
+        self.assertEqual(('properties', vendor, set((prov40 + data_path).decode().split())),
+                         (wanted['type'], wanted['file'], set(wanted['equals'])))
+        self.assertEqual({vendor, *others}, set(no_other['files']))
+        self.assertEqual(others, vendor_only['files'])
+        run = lambda rule, members: subject.RULES[rule['type']](rule, self.harness(members))
+        for rule in (wanted, no_other, vendor_only):
+            self.assertTrue(run(rule, good)[0], rule['id'])
+        # The three values, each once.
+        for case, text in [('prov40 missing', base + data_path),
+                           ('engine switches missing', base + prov40),
+                           ('one engine switch missing', base + prov40 + data_path.split(b'\n')[0] + b'\n'),
+                           ('none set', base),
+                           ('prov40 off', base + data_path + prov40.replace(b'=true', b'=false')),
+                           ('engine off', base + prov40 + data_path.replace(b'=true', b'=false')),
+                           ('the library drives the engine', base + prov40 + data_path.replace(b'path=false', b'path=true')),
+                           ('prov40 twice', base + data_path + prov40 + prov40),
+                           ('prov40 set again to another value',
+                            base + data_path + prov40 + prov40.replace(b'true', b'false'))]:
+            with self.subTest(case=case):
+                ok, detail = run(wanted, dict(good, **{vendor: text}))
                 self.assertFalse(ok)
-                self.assertIn(name, detail)
-        self.assertFalse(subject.rule_text(properties, self.harness({'VENDOR/build.prop': b''}))[0])
+                self.assertIn('vendor.wv.oemcrypto.debug.', detail)
+        # No other switch of the library in any property file, and no legacy DRM server.
+        for line in [b'vendor.wv.oemcrypto.debug.enable_smcinvoke=false\n',
+                     b'vendor.wv.oemcrypto.debug.enable_ce_smmu=false\n',
+                     b'vendor.wv.oemcrypto.debug.enable_hlos_data_path=true\n',
+                     b'vendor.wv.oemcrypto.debug.enable_prov40x=true\n',
+                     b'vendor.wv.oemcrypto.debug.enable_prov40=false\n',
+                     b'vendor.wv.oemcrypto.enable_prov40=true\n',
+                     b'  vendor.wv.oemcrypto.enable_prov40 = true\n',
+                     b'drm.service.enabled=true\n']:
+            for name in good:
+                with self.subTest(line=line, name=name):
+                    ok, detail = run(no_other, dict(good, **{name: good[name] + line}))
+                    self.assertFalse(ok)
+                    self.assertIn(name, detail)
+        # The three values belong to the vendor file only.
+        for name in others:
+            for line in (prov40, data_path, prov40.replace(b'=true', b'=false'), data_path.replace(b'=true', b'=false')):
+                with self.subTest(name=name, line=line):
+                    ok, detail = run(vendor_only, dict(good, **{name: good[name] + line}))
+                    self.assertFalse(ok)
+                    self.assertIn(name, detail)
+        # A missing property file is not an empty one.
+        for rule in (no_other, vendor_only):
+            self.assertFalse(run(rule, {vendor: good[vendor]})[0])
+
+    WIDEVINE_BINARY = '/apex/com.google.android.widevine/bin/hw/android.hardware.drm-service.widevine'
+
+    def widevine_rc(self):
+        """The parts of media/init.fp6.drm.rc: ClearKey, the two Widevine services and the actions that start them."""
+        clearkey = ('# ClearKey, built from the platform source.\n'
+                    'service vendor.drm-clearkey-service /vendor/bin/hw/android.hardware.drm-service.clearkey\n'
+                    '    class hal\n    user media\n    group mediadrm\n    ioprio rt 4\n'
+                    '    task_profiles ProcessCapacityHigh\n'
+                    '    interface aidl android.hardware.drm.IDrmFactory/clearkey\n    override\n')
+        tail = '    ioprio rt 4\n    task_profiles ProcessCapacityHigh\n'
+        software = ('service vendor.drm-widevine-hal ' + self.WIDEVINE_BINARY + '\n    class hal\n    disabled\n'
+                    '    user media\n    group media mediadrm\n    setenv FORCE_LEVEL3_OEMCRYPTO yes\n' + tail)
+        hardware = ('service vendor.drm-widevine-hal-l1 ' + self.WIDEVINE_BINARY + '\n    class hal\n    disabled\n'
+                    '    seclabel u:r:hal_drm_widevine:s0\n    user media\n    group media mediadrm drmrpc system\n' + tail
+                    + '    oneshot\n')
+        starts = ['on boot && property:ro.vendor.diamaneos.hw_video_decode=%s\n    start vendor.drm-widevine-hal\n' % n
+                  for n in '013']
+        state = ' && property:ro.vendor.diamaneos.hw_video_decode=2\n'
+        starts += ['on property:ro.vendor.diamaneos.secure_decoders=1' + state + '    start vendor.drm-widevine-hal-l1\n',
+                   'on property:ro.vendor.diamaneos.secure_decoders=0' + state + '    start vendor.drm-widevine-hal\n',
+                   'on property:sys.boot_completed=1' + state + '    setprop ro.vendor.diamaneos.secure_decoders 0\n',
+                   'on property:init.svc.vendor.drm-widevine-hal-l1=stopped' + state + '    start vendor.drm-widevine-hal\n']
+        return clearkey, software, hardware, starts
 
     def test_widevine_service_groups_rule(self):
         rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
             'widevine-service-groups']
         name = 'VENDOR/etc/init/init.fp6.drm.rc'
         self.assertEqual([name], rule['files'])
-        binary = '/apex/com.google.android.widevine/bin/hw/android.hardware.drm-service.widevine'
-        clearkey = ('# ClearKey, built from the platform source.\n'
-                    'service vendor.drm-clearkey-service /vendor/bin/hw/android.hardware.drm-service.clearkey\n'
-                    '    class hal\n    user media\n    group mediadrm\n    ioprio rt 4\n'
-                    '    task_profiles ProcessCapacityHigh\n'
-                    '    interface aidl android.hardware.drm.IDrmFactory/clearkey\n    override\n')
-        group, env = '    group media mediadrm\n', '    setenv FORCE_LEVEL3_OEMCRYPTO yes\n'
-        interface = '    interface aidl android.hardware.drm.IDrmFactory/widevine\n'
-        widevine = ('# Widevine with its built-in software protection.\n'
-                    'service vendor.drm-widevine-hal ' + binary + '\n' + interface
-                    + '    class hal\n    user media\n' + group + env
-                    + '    ioprio rt 4\n    task_profiles ProcessCapacityHigh\n')
-        good = '\n'.join([clearkey, widevine])
-        changed = lambda old, new: '\n'.join([clearkey, widevine.replace(old, new)])
+        clearkey, software, hardware, starts = self.widevine_rc()
+        rest = '\n'.join(starts)
+        good = '\n'.join([clearkey, software, hardware, rest])
+        sw = lambda old, new: '\n'.join([clearkey, software.replace(old, new), hardware, rest])
+        hw = lambda old, new: '\n'.join([clearkey, software, hardware.replace(old, new), rest])
         check = lambda text: subject.rule_text(rule, self.harness({name: text.encode()}))[0]
         self.assertTrue(check(good))
-        self.assertTrue(check('\n'.join([widevine, clearkey])))
+        self.assertTrue(check('\n'.join([hardware, software, clearkey, rest])))
+        sw_group, hw_group = '    group media mediadrm\n', '    group media mediadrm drmrpc system\n'
+        env, label = '    setenv FORCE_LEVEL3_OEMCRYPTO yes\n', '    seclabel u:r:hal_drm_widevine:s0\n'
+        interface = '    interface aidl android.hardware.drm.IDrmFactory/widevine\n'
         # The order of the lines inside a definition is free.
-        self.assertTrue(check(changed(group + env, env + group)))
+        self.assertTrue(check(hw(label + '    user media\n' + hw_group, hw_group + '    user media\n' + label)))
         for case, text in [
-                ('the stock groups', changed(group, '    group media mediadrm drmrpc system\n')),
-                ('the TEE node group', changed(group, '    group media mediadrm drmrpc\n')),
-                ('a group that reads the trusted app', changed(group, '    group media mediadrm system\n')),
-                ('a second group line', changed(group, group + '    group drmrpc\n')),
-                ('no group line', changed(group, '')),
-                ('no environment line', changed(env, '')),
-                ('another value', changed(env, '    setenv FORCE_LEVEL3_OEMCRYPTO no\n')),
-                ('another environment line', changed(env, env + '    setenv LD_PRELOAD /data/x.so\n')),
-                ('started only by an action', changed('    class hal\n', '    class hal\n    disabled\n')),
-                ('no class', changed('    class hal\n', '')),
-                ('no interface', changed(interface, '')),
-                ('a domain line', changed(group, group + '    seclabel u:r:hal_drm_widevine:s0\n')),
-                ('another binary under the service name', changed(
-                    'service vendor.drm-widevine-hal ' + binary, 'service vendor.drm-widevine-hal /vendor/bin/hw/drm')),
-                ('no Widevine service', clearkey),
-                ('a second definition', good + '\nservice vendor.drm-widevine-hal-sw ' + binary + '\n    class hal\n'),
-                ('a start by the state',
-                 good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=1\n    start vendor.drm-widevine-hal\n'),
-                ('a stop', good + '\non boot\n    stop vendor.drm-widevine-hal\n'),
+                ('software with the group that owns the TEE node', sw(sw_group, '    group media mediadrm drmrpc\n')),
+                ('software with the stock groups', sw(sw_group, hw_group)),
+                ('software with a second group line', sw(sw_group, sw_group + '    group drmrpc\n')),
+                ('software without a group line', sw(sw_group, '')),
+                ('software not forced to it', sw(env, '')),
+                ('software with the switch off', sw(env, env.replace('yes', 'no'))),
+                ('software with another environment line', sw(env, env + '    setenv LD_PRELOAD /data/x.so\n')),
+                ('software in the hardware-backed domain', sw(sw_group, sw_group + label)),
+                ('software started by its class', sw('    disabled\n', '')),
+                ('software started by a client', sw(sw_group, sw_group + interface)),
+                ('software without a class', sw('    class hal\n', '')),
+                ('software not started again after a crash', sw(sw_group, sw_group + '    oneshot\n')),
+                ('no software service', '\n'.join([clearkey, hardware, rest])),
+                ('another binary under its name', sw(self.WIDEVINE_BINARY, '/vendor/bin/hw/drm')),
+                ('hardware without the TEE node group', hw(hw_group, '    group media mediadrm system\n')),
+                ('hardware that cannot read the trusted app', hw(hw_group, '    group media mediadrm drmrpc\n')),
+                ('hardware with one more group', hw(hw_group, '    group media mediadrm drmrpc system inet\n')),
+                ('hardware with a second group line', hw(hw_group, hw_group + '    group inet\n')),
+                ('hardware without its domain', hw(label, '')),
+                ('hardware in another domain', hw(label, '    seclabel u:r:su:s0\n')),
+                ('hardware with an environment line', hw(hw_group, hw_group + env)),
+                ('hardware started by its class', hw('    disabled\n', '')),
+                ('hardware started by a client', hw(hw_group, hw_group + interface)),
+                ('hardware without a class', hw('    class hal\n', '')),
+                ('hardware started again after each exit', hw('    oneshot\n', '')),
+                ('no hardware service', '\n'.join([clearkey, software, rest])),
+                ('a third definition',
+                 good + '\nservice vendor.drm-widevine-hal-x ' + self.WIDEVINE_BINARY + '\n    class hal\n'),
                 # ClearKey.
                 ('ClearKey with the TEE node group', good.replace('    group mediadrm\n', '    group mediadrm drmrpc\n')),
-                ('ClearKey with the stock Widevine groups',
-                 good.replace('    group mediadrm\n', '    group media mediadrm drmrpc system\n')),
+                ('ClearKey with the stock Widevine groups', good.replace('    group mediadrm\n', hw_group)),
                 ('ClearKey without a group line', good.replace('    group mediadrm\n', '')),
                 ('ClearKey without the override', good.replace('    override\n', '')),
-                ('no ClearKey service', widevine),
+                ('no ClearKey service', '\n'.join([software, hardware, rest])),
                 # The group line of one service does not count for the other.
                 ('the groups only on another service',
-                 changed(group, '') + '\nservice other /vendor/bin/other\n' + group)]:
+                 hw(hw_group, '') + '\nservice other /vendor/bin/other\n' + hw_group)]:
             with self.subTest(case=case):
                 self.assertNotEqual(good, text)
                 self.assertFalse(check(text))
         self.assertFalse(subject.rule_text(rule, self.harness({'VENDOR/etc/init/other.rc': good.encode()}))[0])
+
+    def test_widevine_service_starts_rule(self):
+        rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
+            'widevine-service-starts']
+        name = 'VENDOR/etc/init/init.fp6.drm.rc'
+        self.assertEqual([name], rule['files'])
+        clearkey, software, hardware, starts = self.widevine_rc()
+        head = [clearkey, software, hardware]
+        good = '\n'.join(head + starts)
+        check = lambda text: subject.rule_text(rule, self.harness({name: text.encode()}))[0]
+        self.assertTrue(check(good))
+        self.assertTrue(check('\n'.join(head + starts[::-1])))
+        yes, no, late, gone = starts[3:]
+        state = ' && property:ro.vendor.diamaneos.hw_video_decode=2'
+        cases = [('without action %d' % i, '\n'.join(head + starts[:i] + starts[i + 1:])) for i in range(len(starts))]
+        cases += [
+            ('a yes starts the software one', good.replace(yes, yes.replace('-l1', ''))),
+            ('a no starts the hardware one', good.replace(no, no.replace('hal\n', 'hal-l1\n'))),
+            ('no answer means yes', good.replace(late, late.replace('decoders 0', 'decoders 1'))),
+            ('the late answer in every state', good.replace(late, late.replace(state, ''))),
+            ('a yes counts in every state', good.replace(yes, yes.replace(state, ''))),
+            ('a no counts in every state', good.replace(no, no.replace(state, ''))),
+            ('the hardware one starts again after an exit', good.replace(gone, gone.replace('hal\n', 'hal-l1\n'))),
+            ('the software one starts next to a running one', good.replace(gone, gone.replace('stopped', 'running'))),
+            ('the late answer at boot', good.replace(late, late.replace('property:sys.boot_completed=1', 'boot'))),
+            ('the hardware one in state 1', good.replace(starts[1], starts[1].replace('hal\n', 'hal-l1\n'))),
+            ('the hardware one at boot in state 2',
+             good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=2\n    start vendor.drm-widevine-hal-l1\n'),
+            ('the software one at boot in state 2',
+             good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=2\n    start vendor.drm-widevine-hal\n'),
+            ('both in one action', good.replace(yes, yes + '    start vendor.drm-widevine-hal\n')),
+            ('a second answer', good.replace(late, late + '    setprop ro.vendor.diamaneos.secure_decoders 1\n')),
+            ('a stop', good.replace(no, no + '    stop vendor.drm-widevine-hal-l1\n')),
+            ('an enable', good + '\non boot\n    enable vendor.drm-widevine-hal-l1\n'),
+            ('one more action', good + '\non boot\n    write /dev/null 1\n')]
+        for case, text in cases:
+            with self.subTest(case=case):
+                self.assertNotEqual(good, text)
+                self.assertFalse(check(text))
 
     def test_widevine_software_domain_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
@@ -3217,7 +3490,8 @@ class RuleTests(unittest.TestCase):
                  good + f'(typetransition vendor_init_202604 hal_drm_widevine_exec process {sw})\n'),
                 ('the executable leads to another domain',
                  good + '(typetransition su_202604 hal_drm_widevine_exec process su)\n'),
-                ('the hardware-backed domain', good + '(type hal_drm_widevine)\n'),
+                ('the executable leads to the hardware-backed domain',
+                 good + '(typetransition init_202604 hal_drm_widevine_exec process hal_drm_widevine)\n'),
                 *((case, good + line) for case, line in named.items()),
                 ("qseecomd's listener", good + f'(allow {sw} tee_202604 (unix_stream_socket (connectto)))\n'),
                 ("the codec service's descriptors", good + f'(allow {sw} mediacodec (fd (use)))\n'),
@@ -3230,25 +3504,152 @@ class RuleTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertNotEqual(good, text)
                 self.assertFalse(check(text))
+        # The hardware-backed domain next to it changes nothing.
+        self.assertTrue(check(good + '(type hal_drm_widevine)\n'))
         self.assertFalse(subject.rule_text(rule, self.harness({'ODM/etc/selinux/odm_sepolicy.cil': good.encode()}))[0])
 
-        # Rules on attributes do not name the domain: the lists of each node judge those, and none names it.
+    def test_widevine_domain_rules(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        rule, wv, vendor = rules['widevine-domain'], 'hal_drm_widevine', 'VENDOR/etc/selinux/vendor_sepolicy.cil'
+        self.assertEqual([vendor], rule['files'])
+        node = '(chr_file (ioctl read getattr lock map open watch watch_reads))'
+        rw_node = '(chr_file (ioctl read write open))'
+        # What the service has on its buffer nodes, exactly.
+        use, name_only = '(chr_file (ioctl read open))', '(chr_file (read open))'
+        entry = '(file (read getattr map execute open entrypoint))'
+        data, tee_node = 'vendor_mediadrm_vendor_data_file', 'vendor_smcinvoke_device_202604'
+        members = lambda *names: ''.join(f'(typeattributeset {attribute} ({" ".join(names)}))\n' for attribute in (
+            'domain', 'halserverdomain', 'hal_drm', 'hal_drm_server'))
+        # The compiled form: platform types carry the vendor API level, vendor types do not.
+        start = f'(allow init_202604 {wv} (process (transition)))\n'
+        entrypoint = f'(allow {wv} hal_drm_widevine_exec {entry})\n'
+        # The executable's own transition leads to the software domain. init enters this one by name.
+        transition = '(typetransition init_202604 hal_drm_widevine_exec process hal_drm_widevine_sw)\n'
+        bitstream_node = 'vendor_vm_cp_bitstream_device'
+        data_dir = f'(allow {wv} {data} (dir (read write open add_name remove_name search)))\n'
+        data_file = f'(allow {wv} {data} (file (read write create unlink open)))\n'
+        # The grants for the TEE-backed library, one line each.
+        library = {'the TEE node': f'(allow {wv} {tee_node} {rw_node})\n',
+                   'the commands on the TEE node': f'(allowx {wv} {tee_node} (ioctl chr_file (0x9801 0x9803)))\n',
+                   'the crypto engine node': f'(allow {wv} vendor_qce_device {rw_node})\n',
+                   'the commands on the crypto engine node': f'(allowx {wv} vendor_qce_device (ioctl chr_file (0x870a 0x870b)))\n',
+                   'the QSEECom heap': f'(allow {wv} vendor_dmabuf_qseecom_heap_device {use})\n',
+                   'the command on the QSEECom heap': f'(allowx {wv} vendor_dmabuf_qseecom_heap_device (ioctl chr_file (0x4800)))\n',
+                   "qseecomd's socket": f'(allow {wv} vendor_notify-topology_socket (sock_file (write)))\n',
+                   "qseecomd's listener": f'(allow {wv} tee_202604 (unix_stream_socket (connectto)))\n',
+                   'the memory-buffer driver': f'(allow {wv} vendor_membuf_dev {use})\n',
+                   'the commands on the memory-buffer driver': f'(allowx {wv} vendor_membuf_dev (ioctl chr_file (0x4d02 0x4d03)))\n',
+                   'the bitstream node': f'(allow {wv} {bitstream_node} {name_only})\n',
+                   "the codec service's descriptors": f'(allow {wv} mediacodec (fd (use)))\n'}
+        rest = (f'(dontaudit {wv} hal_system_suspend_service_202604 (service_manager (find)))\n'
+                f'(dontaudit {wv} vendor_hal_vnddisplayconfig_service (service_manager (find)))\n'
+                '(typeattribute base_typeattr_7)\n'
+                f'(typeattributeset base_typeattr_7 (and (domain ) (not (tee_202604 vendor_hal_keymint_qti {wv} ))))\n'
+                f'(neverallow base_typeattr_7 {tee_node} (chr_file (ioctl read write append map open)))\n')
+        domain = (f'(type {wv})\n(type hal_drm_widevine_exec)\n' + start + entrypoint + transition
+                  + f'(dontaudit init_202604 {wv} (process (noatsecure)))\n'
+                  + f'(allow init_202604 {wv} (process (siginh rlimitinh)))\n' + data_dir + data_file
+                  + ''.join(library.values()) + rest)
+        attributes = members('hal_drm_clearkey_aidl', wv)
+        good = attributes + domain
+        check = lambda text: subject.rule_text(rule, self.harness({vendor: text.encode()}))[0]
+        self.assertTrue(check(good))
+        self.assertTrue(check(good.replace('init_202604 ', 'init ')))
+        self.assertTrue(check(good.replace('_202604', '')))
+        for names in ((wv, 'hal_drm_clearkey_aidl'), ('hal_drm_clearkey_aidl', wv, 'hal_drm_default'), (wv,)):
+            self.assertTrue(check(members(*names) + domain), names)
+        # The order of the permissions is the compiler's.
+        self.assertTrue(check(good.replace(rw_node, '(chr_file (open read write ioctl))')))
+        # What the library does not need: each such grant fails.
+        named = {'the suspend service': f'(allow {wv} hal_system_suspend_service_202604 (service_manager (find)))\n',
+                 'calls to the suspend service': f'(allow {wv} system_suspend_server (binder (call transfer)))\n',
+                 'descriptors of the suspend service': f'(allow {wv} system_suspend_server (fd (use)))\n'}
+        for case, text in [
+                ('no such domain', good.replace(f'(type {wv})\n', '')),
+                ('not a DRM HAL', members('hal_drm_clearkey_aidl', wv).replace(
+                    f'(typeattributeset hal_drm_server (hal_drm_clearkey_aidl {wv}))',
+                    '(typeattributeset hal_drm_server (hal_drm_clearkey_aidl))') + domain),
+                ('init may not start it', good.replace(start, '')),
+                ('only another domain may start it', good.replace(start, start.replace('init_202604', 'vendor_init_202604'))),
+                ('no entry point', good.replace(entrypoint, '')),
+                ('the executable is not an entry point', good.replace(entrypoint, entrypoint.replace(' entrypoint', ''))),
+                ('no data directory', good.replace(data_dir, '')),
+                ('no data files', good.replace(data_file, '')),
+                # Nothing leads into it by itself.
+                ('an automatic transition', good + f'(typetransition init_202604 hal_drm_widevine_exec process {wv})\n'),
+                ('an automatic transition from another file', good + f'(typetransition init_202604 vendor_file process {wv})\n'),
+                ('an automatic transition from another domain',
+                 good + f'(typetransition vendor_init_202604 hal_drm_widevine_exec process {wv})\n'),
+                # Each grant of the library is there, with its own permissions and no other.
+                *(('without ' + case, good.replace(line, '')) for case, line in library.items()),
+                *((case, good + line) for case, line in named.items()),
+                ('the TEE node read only', good.replace(library['the TEE node'], f'(allow {wv} {tee_node} {node})\n')),
+                ('one more permission on the TEE node', good.replace(
+                    library['the TEE node'], f'(allow {wv} {tee_node} (chr_file (ioctl read write map open)))\n')),
+                ('the crypto engine node read only', good.replace(
+                    library['the crypto engine node'], f'(allow {wv} vendor_qce_device {node})\n')),
+                ('one more permission on the crypto engine node', good.replace(
+                    library['the crypto engine node'], f'(allow {wv} vendor_qce_device (chr_file (ioctl read write map open)))\n')),
+                ('writes to the QSEECom heap', good.replace(
+                    library['the QSEECom heap'], library['the QSEECom heap'].replace('ioctl read ', 'ioctl read write '))),
+                ('a QSEECom heap it cannot open', good.replace(
+                    library['the QSEECom heap'], library['the QSEECom heap'].replace(' open)', ')'))),
+                ('writes to the memory-buffer driver', good.replace(library['the memory-buffer driver'], library[
+                    'the memory-buffer driver'].replace('ioctl read ', 'ioctl read write '))),
+                ('writes to the bitstream node', good.replace(library['the bitstream node'], library[
+                    'the bitstream node'].replace('(read ', '(read write '))),
+                ('commands on the bitstream node', good.replace(library['the bitstream node'], library[
+                    'the bitstream node'].replace(name_only, use))),
+                *((f'one more permission on {case}', good.replace(library[case], library[case].replace(' open)', ' map open)')))
+                  for case in ('the QSEECom heap', 'the memory-buffer driver', 'the bitstream node')),
+                ('a bitstream node it cannot open', good.replace(
+                    library['the bitstream node'], library['the bitstream node'].replace(' open)', ')'))),
+                ('another VM node', good + f'(allow {wv} vendor_vm_cp_pixel_device {node})\n'),
+                ('calls to the codec service', good + f'(allow {wv} mediacodec (binder (call)))\n'),
+                ("qseecomd's socket removed", good + f'(allow {wv} vendor_notify-topology_socket (sock_file (unlink)))\n'),
+                ("qseecomd's descriptors", good + f'(allow {wv} tee_202604 (fd (use)))\n'),
+                ('the other QSEECom heap', good + f'(allow {wv} vendor_dmabuf_qseecom_ta_heap_device {node})\n'),
+                ('the display service', good + f'(allow {wv} vendor_hal_vnddisplayconfig_service (service_manager (find)))\n'),
+                ('the wake lock files', good + f'(allow {wv} sysfs_wake_lock_202604 (file (read write open)))\n'),
+                ('commands on another node', good + f'(allowx {wv} {bitstream_node} (ioctl chr_file (0x4d01)))\n'),
+                ('a socket in its data', good + f'(allow {wv} {data} (sock_file (write)))\n'),
+                ('another class on its executable', good + f'(allow {wv} hal_drm_widevine_exec (chr_file (read open)))\n'),
+                # Its attributes are those of a DRM HAL: a rule on another attribute would reach it unseen.
+                ('one more attribute', good + f'(typeattributeset hal_gatekeeper_server (vendor_hal_gatekeeper_qti {wv}))\n'),
+                ('an attribute of its own', good + f'(typeattributeset tee_client ({wv}))\n')]:
+            with self.subTest(case=case):
+                self.assertNotEqual(good, text)
+                self.assertFalse(check(text))
+        self.assertFalse(subject.rule_text(rule, self.harness({'ODM/etc/selinux/odm_sepolicy.cil': good.encode()}))[0])
+
+        # Rules on attributes do not name the domain: the lists of each node judge those.
+        # The nodes' lists judge every way to use a node, and name what this service may do there.
+        access = ['open', 'read', 'write', 'ioctl', 'map', 'append', 'lock']
         lists = {
-            'qseecom-heap-users': ('vendor_dmabuf_qseecom_heap_device', 'chr_file', 'open', [
-                'hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti']),
-            'crypto-engine-node-users': ('vendor_qce_device', 'chr_file', 'open', []),
-            'membuf-node-users': ('vendor_membuf_dev', 'chr_file', 'open', [
-                'hal_graphics_allocator_default', 'hal_graphics_composer_default']),
-            'qseecomd-socket-users': ('vendor_notify-topology_socket', 'sock_file', 'write', [])}
-        for rule_id, expected in lists.items():
+            'qseecom-heap-users': ('vendor_dmabuf_qseecom_heap_device', [
+                'hal_fingerprint_default', 'tee', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti'],
+                {wv: ['open', 'read', 'ioctl']}),
+            'crypto-engine-node-users': ('vendor_qce_device', [], {wv: ['open', 'read', 'write', 'ioctl']}),
+            'membuf-node-users': ('vendor_membuf_dev', [], {
+                wv: ['open', 'read', 'ioctl'], 'hal_graphics_composer_default': ['open', 'read']}),
+            'media-secure-buffer-node-users': (bitstream_node, [], {wv: ['open', 'read']})}
+        for rule_id, (target, allowed, exceptions) in lists.items():
             users = rules[rule_id]
-            self.assertEqual(expected, (users['target'], users['cls'], users['perm'], users['allowed']), rule_id)
+            self.assertEqual((target, 'chr_file', access, allowed, {d: {'chr_file': p} for d, p in exceptions.items()}), (
+                users['target'], users['cls'], users['perms'], users['allowed'], users['permission_exceptions']), rule_id)
+        users = rules['qseecomd-socket-users']
+        self.assertEqual(('vendor_notify-topology_socket', 'sock_file', 'write', [wv]),
+                         (users['target'], users['cls'], users['perm'], users['allowed']))
         reach = ('tee-node-open', 'tee-node-read', 'tee-node-write', 'tee-node-ioctl')
-        every = (*lists, 'media-secure-buffer-node-users', *reach)
+        every = (*lists, 'qseecomd-socket-users', *reach)
         for rule_id in every:
             self.assertEqual('sepolicy_sources', rules[rule_id]['type'], rule_id)
-            self.assertNotIn(sw, rules[rule_id]['allowed'], rule_id)
-        self.assertNotIn(sw, rules['tee-node-ioctl-limit']['sources'])
+            named_there = {*rules[rule_id]['allowed'], *rules[rule_id].get('permission_exceptions', {})}
+            self.assertIn(wv, named_there, rule_id)
+            self.assertNotIn('hal_drm_widevine_sw', named_there, rule_id)
+        for rule_id in ('tee-node-ioctl-limit', 'crypto-engine-node-ioctl-limit', 'membuf-node-ioctl-limit',
+                        'qseecom-heap-ioctl-limit'):
+            self.assertNotIn('hal_drm_widevine_sw', rules[rule_id]['sources'])
         nodes = ['vendor_dmabuf_qseecom_heap_device', 'vendor_qce_device', 'vendor_membuf_dev', 'vendor_vm_cp_bitstream_device']
         peers = ['hal_fingerprint_default', 'vendor_hal_gatekeeper_qti', 'vendor_hal_keymint_qti', 'hal_graphics_allocator_default',
                  'hal_graphics_composer_default', 'mediacodec', 'hal_drm_clearkey_aidl']
@@ -3257,8 +3658,7 @@ class RuleTests(unittest.TestCase):
                   + f'(typeattributeset dev_type ({" ".join(nodes)} vendor_smcinvoke_device))\n'
                   + ''.join(f'(allow {domain} vendor_dmabuf_qseecom_heap_device {node})\n' for domain in tee_users)
                   + ''.join(f'(allow {domain} {tee_node} {rw_node})\n' for domain in tee_users)
-                  + ''.join(f'(allow {domain} vendor_membuf_dev {node})\n' for domain in (
-                      'hal_graphics_allocator_default', 'hal_graphics_composer_default')))
+                  + f'(allow hal_graphics_composer_default vendor_membuf_dev {name_only})\n')
         others = {'SYSTEM/etc/selinux/plat_sepolicy.cil': (
                       b'(type init)\n(type ueventd)\n(type tee)\n(type vendor_smcinvoke_device)\n'
                       b'(allow init dev_type (chr_file (getattr setattr relabelto)))\n'
@@ -3276,21 +3676,27 @@ class RuleTests(unittest.TestCase):
         heap, engine, membuf, socket, bitstream = (
             'qseecom-heap-users', 'crypto-engine-node-users', 'membuf-node-users', 'qseecomd-socket-users',
             'media-secure-buffer-node-users')
+        clearkey = lambda case: library[case].replace(wv, 'hal_drm_clearkey_aidl')
         for failing, line in [
-                (reach, named['the TEE node']), ((heap,), named['the QSEECom heap']),
-                ((engine,), named['the crypto engine node']), ((socket,), named["qseecomd's socket"]),
-                ((membuf,), named['the memory-buffer driver']), ((bitstream,), named['the bitstream node']),
+                # The grants are Widevine's alone: the other DRM HAL gets none of them.
+                (reach, clearkey('the TEE node')), ((heap,), clearkey('the QSEECom heap')),
+                ((engine,), clearkey('the crypto engine node')), ((socket,), clearkey("qseecomd's socket")),
+                ((membuf,), clearkey('the memory-buffer driver')), ((bitstream,), clearkey('the bitstream node')),
                 (reach, f'(allow hal_drm_server {tee_node} {rw_node})\n'),
                 ((heap,), f'(allow hal_drm_server vendor_dmabuf_qseecom_heap_device {node})\n'),
                 ((engine,), f'(allow hal_drm vendor_qce_device {rw_node})\n'),
                 ((socket,), '(allow hal_drm_server vendor_notify-topology_socket (sock_file (write)))\n'),
                 ((membuf,), f'(allow halserverdomain vendor_membuf_dev {node})\n'),
                 ((bitstream,), f'(allow domain vendor_vm_cp_bitstream_device {node})\n'),
+                # The codec service has neither: only a secure encoder would lend buffers.
+                ((membuf,), f'(allow mediacodec vendor_membuf_dev {node})\n'),
+                ((bitstream,), f'(allow mediacodec vendor_vm_cp_bitstream_device {node})\n'),
                 ((heap, engine, membuf, bitstream, 'tee-node-open', 'tee-node-read'),
                  '(allow hal_drm_server dev_type (chr_file (read open)))\n'),
-                # The codec service has no secure decoder.
-                ((membuf, bitstream), f'(allow mediacodec vendor_membuf_dev {node})\n'
-                                      f'(allow mediacodec vendor_vm_cp_bitstream_device {node})\n'),
+                # The composer opens the driver without a command, the allocator has nothing on it.
+                ((membuf,), f'(allow hal_graphics_composer_default vendor_membuf_dev {use})\n'),
+                ((membuf,), f'(allow hal_graphics_allocator_default vendor_membuf_dev {name_only})\n'),
+                ((bitstream,), f'(allow hal_graphics_composer_default vendor_vm_cp_bitstream_device {node})\n'),
                 # Its own data and the rules of other classes change nothing.
                 ((), f'(allow hal_drm_server {data} (file (read open)))\n'),
                 ((), '(allow domain dev_type (lnk_file (read open)))\n')]:
@@ -3299,6 +3705,16 @@ class RuleTests(unittest.TestCase):
                     self.assertEqual(rule_id not in failing, judge(rule_id, policy + line))
             with self.subTest(line=line):
                 self.assertEqual(line not in named.values(), check(policy + line))
+        # Every permission counts by itself. With this service as the only member of the attribute, no other
+        # domain gives such a rule away.
+        alone = policy.replace(attributes, members(wv))
+        self.assertNotEqual(policy, alone)
+        for rule_id, (target, _, exceptions) in lists.items():
+            self.assertTrue(judge(rule_id, alone), rule_id)
+            for permission in access:
+                with self.subTest(rule=rule_id, permission=permission):
+                    line = f'(allow hal_drm_server {target} (chr_file ({permission})))\n'
+                    self.assertEqual(permission in exceptions[wv], judge(rule_id, alone + line))
         # Without the type a list cannot be judged.
         self.assertFalse(judge(engine, policy.replace('(type vendor_qce_device)\n', '')))
 
@@ -3311,6 +3727,7 @@ class RuleTests(unittest.TestCase):
         choice = ('on zygote-start && property:persist.diamaneos.hw_video_decode=1\n'
                   '    setprop ro.vendor.diamaneos.hw_video_decode 1\n')
         selected = choice.replace('decode=1', 'decode=3').replace('decode 1', 'decode 3')
+        protected = choice.replace('decode=1', 'decode=2').replace('decode 1', 'decode 2')
         default = 'on zygote-start\n    setprop ro.vendor.diamaneos.hw_video_decode 0\n'
         node = '    wait /dev/video32\n    chown root mediacodec /dev/video32\n    chmod 0660 /dev/video32\n'
         state = lambda value, variant, open_node: (
@@ -3322,29 +3739,32 @@ class RuleTests(unittest.TestCase):
         service = ('# The codec service; its decoders open only /dev/video32.\n'
                    'service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service\n'
                    '    class hal\n    user mediacodec\n    group mediacodec\n')
-        parts = [service, choice, selected, default, never, all_video, selected_apps]
+        secure = state('2', '_volcano_v1_secdec', True)
+        parts = [service, choice, protected, selected, default, never, all_video, secure, selected_apps]
         good = '\n'.join(parts)
         check = lambda text: subject.rule_text(rule, self.harness({self.MEDIA_RC: text.encode()}))[0]
         self.assertTrue(check(good))
         # The order of the states is free, and so is that of the two stored choices.
-        self.assertTrue(check('\n'.join([service, choice, selected, default, selected_apps, all_video, never])))
-        self.assertTrue(check('\n'.join([service, selected, choice, default, never, all_video, selected_apps])))
+        self.assertTrue(check('\n'.join([service, choice, protected, selected, default, selected_apps, secure, all_video, never])))
+        self.assertTrue(check('\n'.join([service, selected, protected, choice, default, never, all_video, secure, selected_apps])))
         swap = lambda old, new: '\n'.join(new if part == old else part for part in parts)
+        without = lambda old: '\n'.join(part for part in parts if part != old)
+        default_before = lambda old: '\n'.join(x for part in parts if part != default
+                                              for x in ((default, part) if part == old else (part,)))
         for case, text in [
                 # A read-only property keeps its first value: the default must come last.
-                ('the default first', '\n'.join([service, default, choice, selected, never, all_video, selected_apps])),
-                ('the default before a stored 3',
-                 '\n'.join([service, choice, default, selected, never, all_video, selected_apps])),
-                ('no stored 1', '\n'.join([service, selected, default, never, all_video, selected_apps])),
-                ('no stored 3', '\n'.join([service, choice, default, never, all_video, selected_apps])),
-                ('no default', '\n'.join([service, choice, selected, never, all_video, selected_apps])),
+                ('the default first', default_before(choice)),
+                ('the default before a stored 2', default_before(protected)),
+                ('the default before a stored 3', default_before(selected)),
+                ('no stored 1', without(choice)), ('no stored 2', without(protected)), ('no stored 3', without(selected)),
+                ('no default', without(default)),
                 ('default all video', swap(default, default.replace(' 0\n', ' 1\n'))),
                 ('default protected video only', swap(default, default.replace(' 0\n', ' 2\n'))),
                 ('a stored 1 sets never', swap(choice, choice.replace('decode 1\n', 'decode 0\n'))),
                 ('a stored 3 sets all video', swap(selected, selected.replace('decode 3\n', 'decode 1\n'))),
                 ('a stored 3 sets never', swap(selected, selected.replace('decode 3\n', 'decode 0\n'))),
-                ('a stored 2 sets protected video only', '\n'.join([service, choice, choice.replace('1', '2'), selected,
-                                                                    default, never, all_video, selected_apps])),
+                ('a stored 2 sets all video', swap(protected, protected.replace('decode 2\n', 'decode 1\n'))),
+                ('a stored 2 sets never', swap(protected, protected.replace('decode 2\n', 'decode 0\n'))),
                 ('a stored 1 also sets 3', swap(choice, choice + '    setprop ro.vendor.diamaneos.hw_video_decode 3\n')),
                 # The first step sets only the state: the default action always runs.
                 ('the default action also opens the node', swap(default, default + node)),
@@ -3363,14 +3783,19 @@ class RuleTests(unittest.TestCase):
                 ('selected apps selects no decoder', swap(selected_apps, state('3', '_volcano_v1', False))),
                 ('selected apps opens the node to all',
                  swap(selected_apps, selected_apps.replace('chmod 0660', 'chmod 0666'))),
-                ('no action for state 0', '\n'.join([service, choice, selected, default, all_video, selected_apps])),
-                ('no action for state 1', '\n'.join([service, choice, selected, default, never, selected_apps])),
-                ('no action for state 3', '\n'.join([service, choice, selected, default, never, all_video])),
+                ('protected video keeps the node closed', swap(secure, secure.replace(node, ''))),
+                ('protected video selects the clear decoders', swap(secure, state('2', '_volcano_v1_hwdec', True))),
+                ('protected video registers the clear decoders', swap(secure, secure.replace(
+                    'target_variant _volcano_v1_secdec', 'target_variant _volcano_v1_hwdec'))),
+                ('protected video opens the node to all', swap(secure, secure.replace('chmod 0660', 'chmod 0666'))),
+                ('selected apps selects the secure list', swap(selected_apps, state('3', '_volcano_v1_secdec', True))),
+                ('never selects the secure list', swap(never, state('0', '_volcano_v1_secdec', False))),
+                ('no action for state 0', without(never)), ('no action for state 1', without(all_video)),
+                ('no action for state 2', without(secure)), ('no action for state 3', without(selected_apps)),
                 ('a state 4', good + '\n' + state('4', '_volcano_v1_hwdec', True)),
-                ('a stored 4', '\n'.join([service, choice, selected, selected.replace('3', '4'), default, never,
-                                         all_video, selected_apps])),
+                ('a stored 4', swap(selected, selected + '\n' + selected.replace('3', '4'))),
                 # Nothing else acts on the choice or the state.
-                ('a state for protected video only', good + '\n' + state('2', '_volcano_v1_secdec', True)),
+                ('a second action for protected video only', good + '\n' + secure),
                 ('a property-only trigger', good + '\non property:persist.diamaneos.hw_video_decode=1\n' + node),
                 ('a later trigger on the state',
                  good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=0\n' + node),
@@ -3390,22 +3815,31 @@ class RuleTests(unittest.TestCase):
         system_ext, vendor = rule['files']
         apps = (b'diamaneos.hw_video_decode.uid.             u:object_r:diamaneos_hw_video_decode_app_prop:s0 '
                 b'prefix enum 0 1\n')
-        choice = (b'persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 exact enum 0 1 3\n'
+        choice = (b'persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3\n'
                   + apps)
-        state = b'ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 exact enum 0 1 3\n'
+        answer = (b'ro.vendor.diamaneos.secure_decoders u:object_r:vendor_diamaneos_secure_decoders_prop:s0 '
+                  b'exact enum 0 1\n')
+        state = (b'ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3\n'
+                 + answer)
         check = lambda a, b: subject.rule_text(rule, self.harness({system_ext: b'# choice\n' + a, vendor: b'# state\n' + b}))[0]
         self.assertTrue(check(choice, state))
-        for case, a, b in [('a fourth choice', choice.replace(b'0 1 3', b'0 1 2 3'), state),
-                           ('a fourth state', choice, state.replace(b'0 1 3', b'0 1 2 3')),
-                           ('no selected apps choice', choice.replace(b'0 1 3', b'0 1'), state),
-                           ('no selected apps state', choice, state.replace(b'0 1 3', b'0 1')),
+        for case, a, b in [('a fifth choice', choice.replace(b'0 1 2 3', b'0 1 2 3 4'), state),
+                           ('a fifth state', choice, state.replace(b'0 1 2 3', b'0 1 2 3 4')),
+                           ('no protected video choice', choice.replace(b'0 1 2 3', b'0 1 3'), state),
+                           ('no protected video state', choice, state.replace(b'0 1 2 3', b'0 1 3')),
+                           ('no answer', choice, state.replace(answer, b'')),
+                           ('the answer under the state type', choice, state.replace(
+                               b'vendor_diamaneos_secure_decoders_prop', b'vendor_diamaneos_hw_video_decode_prop')),
+                           ('the answer as any string', choice, state.replace(answer, answer.replace(b'enum 0 1', b'string'))),
+                           ('no selected apps choice', choice.replace(b'0 1 2 3', b'0 1 2'), state),
+                           ('no selected apps state', choice, state.replace(b'0 1 2 3', b'0 1 2')),
                            ('no per-app properties', choice.replace(apps, b''), state),
                            ('per-app properties as any string', choice.replace(b'prefix enum 0 1', b'prefix string'), state),
                            ('per-app properties under the choice type',
                             choice.replace(b'diamaneos_hw_video_decode_app_prop', b'diamaneos_hw_video_decode_prop'), state),
                            ('another property with the per-app type', choice,
                             state + b'vendor.foo u:object_r:diamaneos_hw_video_decode_app_prop:s0 exact enum 0 1\n'),
-                           ('the choice as any string', choice.replace(b'exact enum 0 1 3', b'exact string'), state),
+                           ('the choice as any string', choice.replace(b'exact enum 0 1 2 3', b'exact string'), state),
                            ('the state under another type', choice, state.replace(b'vendor_diamaneos_hw_video_decode_prop',
                                                                                     b'vendor_default_prop')),
                            ('no entry for the choice', b'', state), ('no entry for the state', choice, b'')]:
@@ -3468,7 +3902,7 @@ class RuleTests(unittest.TestCase):
         from diamaneos_tools import vendor_product
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         stock = self.stock_shaped_codec_list()
-        good = vendor_product.media_decoder_codec_list(stock)
+        good = vendor_product.media_decoder_codec_list(stock, vendor_product.MEDIA_HW_DECODERS)
         rule, name = rules['media-hwdec-codec-list'], 'VENDOR/etc/media_codecs_volcano_v1_hwdec.xml'
         self.assertEqual(('binary_count', name), (rule['type'], rule['file']))
         self.assertIn(name, rules['media-codec2-service']['paths'])
@@ -3493,13 +3927,36 @@ class RuleTests(unittest.TestCase):
                 self.assertFalse(check(data))
         with self.assertRaises(FileNotFoundError):
             subject.rule_binary_count(rule, self.harness({'VENDOR/build.prop': b''}))
-        # The protected-video-only pair is not installed.
-        absent = rules['media-no-secdec-configuration']
-        self.assertTrue(subject.rule_files_absent(absent, self.harness({name: good}))[0])
-        for path in absent['paths']:
-            with self.subTest(path=path):
-                self.assertFalse(subject.rule_files_absent(absent, self.harness({name: good, path: good}))[0])
-                self.assertNotIn(path, rules['media-codec2-service']['paths'])
+
+    def test_media_secdec_codec_list_rule(self):
+        from diamaneos_tools import vendor_product
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        stock = self.stock_shaped_codec_list()
+        good = vendor_product.media_decoder_codec_list(stock, vendor_product.MEDIA_SECURE_DECODERS)
+        rule, name = rules['media-secdec-codec-list'], 'VENDOR/etc/media_codecs_volcano_v1_secdec.xml'
+        self.assertEqual(('binary_count', name), (rule['type'], rule['file']))
+        self.assertIn(name, rules['media-codec2-service']['paths'])
+        check = lambda data: subject.rule_binary_count(rule, self.harness({name: data}))[0]
+        self.assertTrue(check(good))
+        for other in (stock, vendor_product.media_encoders_only_codec_list(stock),
+                      vendor_product.media_decoder_codec_list(stock, vendor_product.MEDIA_HW_DECODERS)):
+            self.assertFalse(check(other))
+        feature = b'            <Feature name="secure-playback" required="true" />\n'
+        for case, data in [
+                ('a clear decoder', good.replace(
+                    b'    </Decoders>', b'        <MediaCodec name="c2.qti.avc.decoder" />\n    </Decoders>')),
+                ('a secure decoder open to ordinary video', good.replace(feature, b'', 1)),
+                ('a secure decoder that only offers secure playback',
+                 good.replace(feature, feature.replace(b' required="true"', b''), 1)),
+                ('a low-latency decoder', good.replace(
+                    b'    </Decoders>', b'        <MediaCodec name="c2.qti.avc.decoder.low_latency" />\n    </Decoders>')),
+                ('a decoder missing', good.replace(b'"c2.qti.vp9.decoder.secure"', b'"c2.qti.vp9.dec.secure"')),
+                ('a decoder more', good.replace(
+                    b'    </Decoders>', b'        <MediaCodec name="c2.qti.av1.decoder.secure" />\n    </Decoders>')),
+                ('no encoder', good.replace(b'"c2.qti.avc.encoder"', b'"c2.qti.avc.enc"'))]:
+            with self.subTest(case=case):
+                self.assertNotEqual(good, data)
+                self.assertFalse(check(data))
 
     def test_media_hwdec_target_spec_rule(self):
         from diamaneos_tools import vendor_product
@@ -3514,7 +3971,8 @@ class RuleTests(unittest.TestCase):
         self.assertIn(name, rules['media-codec2-service']['paths'])
         check = lambda data: subject.rule_binary_count(rule, self.harness({name: data}))[0]
         self.assertTrue(check(good))
-        for other in (stock, vendor_product.media_encoders_only_target_spec(stock)):
+        secure = vendor_product.media_encoders_only_target_spec(stock, vendor_product.MEDIA_SECURE_DECODERS)
+        for other in (stock, vendor_product.media_encoders_only_target_spec(stock), secure):
             self.assertFalse(check(other))
         for case, data in [
                 ('an optional codec', good.replace(b'"OptionalCodecs": [\n        ]',
@@ -3527,33 +3985,62 @@ class RuleTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertNotEqual(good, data)
                 self.assertFalse(check(data))
+        # The pair for protected video only: the three secure decoders and no clear one.
+        rule, name = rules['media-secdec-target-spec'], 'VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json'
+        self.assertEqual(('binary_count', name), (rule['type'], rule['file']))
+        self.assertIn(name, rules['media-codec2-service']['paths'])
+        self.assertTrue(check(secure))
+        for case, data in [
+                ('the stock file', stock), ('encoders only', vendor_product.media_encoders_only_target_spec(stock)),
+                ('the clear decoders', good),
+                ('a clear decoder more', secure.replace(b'"c2.qti.vp9.decoder.secure"\n',
+                                                        b'"c2.qti.vp9.decoder.secure",\n                "c2.qti.vp9.decoder"\n')),
+                ('a decoder less', secure.replace(b'                "c2.qti.avc.decoder.secure",\n', b'')),
+                ('an optional codec', secure.replace(b'"OptionalCodecs": [\n        ]',
+                                                     b'"OptionalCodecs": [\n            "c2.qti.dv.decoder.secure"\n        ]'))]:
+            with self.subTest(case=case):
+                self.assertNotEqual(secure, data)
+                self.assertFalse(check(data))
 
-    def test_media_no_secure_buffer_node_rules(self):
+    def test_media_secure_buffer_node_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
-        node, name = rules['media-no-secure-buffer-node'], 'VENDOR/etc/ueventd.rc'
+        node, name = rules['media-secure-buffer-node'], 'VENDOR/etc/ueventd.rc'
         self.assertEqual([name], node['files'])
-        good = ('firmware_directories /vendor/firmware_mnt/image/\n\n'
-                '/dev/membuf               0664   system     system\n'
+        subsystem = 'subsystem mem_buf_vm\n    devname uevent_devpath\n    dirname /dev/mem_buf_vm\n'
+        line = '/dev/mem_buf_vm/qcom,cp_bitstream 0440 root drmrpc\n'
+        driver = '/dev/membuf               0660   system     system\n'
+        good = ('firmware_directories /vendor/firmware_mnt/image/\n\n' + subsystem + '\n' + line + driver +
                 '/dev/dma_heap/qcom,*      0444   system     system\n'
                 '/dev/smcinvoke            0660   system     drmrpc\n')
         check = lambda text: subject.rule_text(node, self.harness({name: text.encode()}))[0]
         self.assertTrue(check(good))
         for case, text in [
-                ('the bitstream node readable', good + '/dev/mem_buf_vm/qcom,cp_bitstream 0444 system system\n'),
+                ('no place for the VM nodes', good.replace(subsystem, '')),
+                ('the VM nodes directly in /dev', good.replace('    dirname /dev/mem_buf_vm\n', '')),
+                ('no group for the bitstream node', good.replace(line, '')),
+                ('the bitstream node for the codec service', good.replace(' 0440 root ', ' 0440 mediacodec ')),
+                ('the bitstream node open to all', good.replace(' 0440 ', ' 0444 ')),
+                ('the bitstream node writable', good.replace(' 0440 ', ' 0660 ')),
+                ('a second line for it', good + '/dev/mem_buf_vm/qcom,cp_bitstream 0444 system system\n'),
+                ('another VM node', good + '/dev/mem_buf_vm/qcom,cp_pixel 0440 root drmrpc\n'),
                 ('every VM node, as stock', good + '/dev/mem_buf_vm/*         0444   system     system\n'),
-                ('the node directly in /dev', good + '/dev/qcom,cp_bitstream 0444 system system\n')]:
+                ('the node directly in /dev', good + '/dev/qcom,cp_bitstream 0444 system system\n'),
+                ('no rule for the driver', good.replace(driver, '')),
+                ('the driver open to all, as stock', good.replace(driver, driver.replace('0660', '0664'))),
+                ('a second line for the driver', good + driver.replace('0660', '0666'))]:
             with self.subTest(case=case):
                 self.assertFalse(check(text))
         users = rules['media-secure-buffer-node-users']
-        self.assertEqual(([], 'vendor_vm_cp_bitstream_device', 'chr_file', 'open'),
-                         (users['allowed'], users['target'], users['cls'], users['perm']))
+        self.assertEqual(('vendor_vm_cp_bitstream_device', 'chr_file', [], {'hal_drm_widevine': {'chr_file': ['open', 'read']}}),
+                         (users['target'], users['cls'], users['allowed'], users['permission_exceptions']))
         vendor = 'VENDOR/etc/selinux/vendor_sepolicy.cil'
         use = '(chr_file (ioctl read getattr lock map open watch watch_reads))'
         cil = ('(type vendor_vm_cp_bitstream_device)\n(type vendor_vm_cp_pixel_device)\n(type mediacodec)\n'
-               '(type hal_drm_widevine_sw)\n(type hal_drm_clearkey_aidl)\n(type hal_graphics_composer_default)\n'
-               '(typeattributeset hal_drm_server (hal_drm_clearkey_aidl hal_drm_widevine_sw))\n'
+               '(type hal_drm_widevine)\n(type hal_drm_clearkey_aidl)\n(type hal_graphics_composer_default)\n'
+               '(typeattributeset hal_drm_server (hal_drm_clearkey_aidl hal_drm_widevine))\n'
                '(typeattributeset dev_type (vendor_vm_cp_bitstream_device vendor_vm_cp_pixel_device))\n'
                f'(allow hal_graphics_composer_default vendor_vm_cp_pixel_device {use})\n'
+               '(allow hal_drm_widevine vendor_vm_cp_bitstream_device (chr_file (read open)))\n'
                '(allow init dev_type (chr_file (getattr setattr relabelto)))\n')
         empty = {'SYSTEM/etc/selinux/plat_sepolicy.cil': b'(type init)\n', 'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'',
                  'PRODUCT/etc/selinux/product_sepolicy.cil': b'', 'VENDOR/etc/selinux/plat_pub_versioned.cil': b'',
@@ -3562,7 +4049,9 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(allowed(cil))
         for case, extra in [
                 ('the codec service', f'(allow mediacodec vendor_vm_cp_bitstream_device {use})\n'),
-                ('Widevine', '(allow hal_drm_widevine_sw vendor_vm_cp_bitstream_device (chr_file (open)))\n'),
+                ('the composer', f'(allow hal_graphics_composer_default vendor_vm_cp_bitstream_device {use})\n'),
+                ('more than open and read', f'(allow hal_drm_widevine vendor_vm_cp_bitstream_device {use})\n'),
+                ('ClearKey', '(allow hal_drm_clearkey_aidl vendor_vm_cp_bitstream_device (chr_file (open)))\n'),
                 ('every DRM HAL', f'(allow hal_drm_server vendor_vm_cp_bitstream_device {use})\n'),
                 ('every device node', '(allow hal_graphics_composer_default dev_type (chr_file (read open)))\n')]:
             with self.subTest(case=case):
@@ -4578,7 +5067,8 @@ class GenericCheckTests(unittest.TestCase):
         path = 'SYSTEM_EXT/etc/selinux/system_ext_property_contexts'
         other = 'VENDOR/etc/selinux/vendor_property_contexts'
         recovery = 'RECOVERY/RAMDISK/system_ext_property_contexts'
-        for service, label in (('vendor.rkpnames_', 'ctl_rkpnames_prop'),):
+        for service, label in (('vendor.rkpnames_', 'ctl_rkpnames_prop'),
+                               ('vendor.drm-widevine-hal-l1', 'ctl_widevine_l1_prop')):
             def check(text, **others):
                 return subject.check_control_label(self.harness({
                     path: text.encode(), 'SYSTEM/etc/selinux/plat_property_contexts': b'ctl. u:object_r:ctl_default_prop:s0\n',
@@ -4710,21 +5200,33 @@ class GenericCheckTests(unittest.TestCase):
                          fstab.replace(f'persist {persist} ', 'persist /persist ')):
                 self.assertIn(f'{name} mounts persist at', check(lines, **{name: text})[1])
 
-    def test_rkp_names_entry_rule(self):
+    def test_only_init_enters_the_guarded_domains(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
-        rule = rules['rkp-names-entry']
-        plat, vendor = 'SYSTEM/etc/selinux/plat_sepolicy.cil', 'VENDOR/etc/selinux/vendor_sepolicy.cil'
-        policy = '(type vendor_rkpnames)\n(allow init vendor_rkpnames (process (transition)))\n'
-        good = {plat: b'(type init)\n(type vendor_init)\n(type hal_camera_default)\n(typeattributeset domain (init '
-                      b'vendor_init hal_camera_default vendor_rkpnames))\n', vendor: policy.encode(),
-                'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'', 'PRODUCT/etc/selinux/product_sepolicy.cil': b'',
-                'VENDOR/etc/selinux/plat_pub_versioned.cil': b'', 'ODM/etc/selinux/odm_sepolicy.cil': b'',
-                **{f'{p}/etc/selinux/mapping/202604.cil': b'' for p in ('SYSTEM', 'SYSTEM_EXT', 'PRODUCT')}}
-        check = lambda text: subject.RULES[rule['type']](rule, self.harness({**good, vendor: text.encode()}))[0]
-        self.assertTrue(check(policy))
-        for extra in ('hal_camera_default vendor_rkpnames', 'vendor_init domain', 'domain vendor_rkpnames'):
-            self.assertFalse(check(policy + f'(allow {extra} (process (transition)))\n'), extra)
-        self.assertFalse(check(''))
+        for rule, domain in ((rules['rkp-names-entry'], 'vendor_rkpnames'), (rules['widevine-entry'], 'hal_drm_widevine')):
+            plat, vendor = 'SYSTEM/etc/selinux/plat_sepolicy.cil', 'VENDOR/etc/selinux/vendor_sepolicy.cil'
+            policy = f'(type {domain})\n(allow init {domain} (process (transition)))\n'
+            good = {plat: f'(type init)\n(type vendor_init)\n(type hal_camera_default)\n(typeattributeset domain (init '
+                          f'vendor_init hal_camera_default {domain}))\n'.encode(),
+                    'SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil': b'', 'PRODUCT/etc/selinux/product_sepolicy.cil': b'',
+                    'VENDOR/etc/selinux/plat_pub_versioned.cil': b'', 'ODM/etc/selinux/odm_sepolicy.cil': b'',
+                    **{f'{p}/etc/selinux/mapping/202604.cil': b'' for p in ('SYSTEM', 'SYSTEM_EXT', 'PRODUCT')}}
+            check = lambda text: subject.RULES[rule['type']](rule, self.harness({**good, vendor: text.encode()}))[0]
+            self.assertTrue(check(policy))
+            for extra in (f'hal_camera_default {domain}', 'vendor_init domain', f'domain {domain}'):
+                self.assertFalse(check(policy + f'(allow {extra} (process (transition)))\n'), extra)
+            self.assertFalse(check(''))
+
+    def test_hardware_widevine_is_named_in_one_init_file(self):
+        path = 'VENDOR/etc/init/init.fp6.drm.rc'
+        rc = b'service vendor.drm-widevine-hal-l1 /x\n'
+        checks = {c[0]: c[2] for c in subject.GENERIC}
+        check = lambda **files: checks['widevine-hardware-start'](self.harness({path: rc, **files}))
+        self.assertEqual((True, 'in one file'), check(**{'VENDOR/etc/init/other.rc': b'start vendor.drm-widevine-hal\n'}))
+        for name, text in (('SYSTEM/etc/init/other.rc', b'on boot\n    start vendor.drm-widevine-hal-l1\n'),
+                           ('VENDOR/bin/other.sh', b'setprop ctl.start vendor.drm-widevine-hal-l1\n'),
+                           ('PRODUCT/etc/build.prop', b'ctl.start=vendor.drm-widevine-hal-l1\n')):
+            self.assertEqual((False, f'{name} names it'), check(**{name: text}))
+        self.assertFalse(check(**{path: b'service vendor.drm-widevine-hal /x\n'})[0])
 
     def test_super_holds_exactly_the_logical_images(self):
         logical = json.loads((ROOT / 'config/fp6-build.json').read_text())['images']['logical']

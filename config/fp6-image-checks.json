@@ -4336,7 +4336,7 @@
     },
     {
       "id": "tee-node-open",
-      "why": "Only qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may open the TEE node. Its own label keeps it out of the platform's tee_device grants to its reference HAL domains, ClearKey and Widevine included (tee-node-label).",
+      "why": "Only qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL, rkpnames and the hardware-backed Widevine service may open the TEE node. Its own label keeps it out of the platform's tee_device grants to its reference HAL domains, ClearKey and the software Widevine service included (tee-node-label).",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -4353,6 +4353,7 @@
       "cls": "chr_file",
       "perm": "open",
       "allowed": [
+        "hal_drm_widevine",
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
@@ -4379,6 +4380,7 @@
       "cls": "chr_file",
       "perm": "read",
       "allowed": [
+        "hal_drm_widevine",
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
@@ -4405,6 +4407,7 @@
       "cls": "chr_file",
       "perm": "write",
       "allowed": [
+        "hal_drm_widevine",
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
@@ -4431,6 +4434,7 @@
       "cls": "chr_file",
       "perm": "ioctl",
       "allowed": [
+        "hal_drm_widevine",
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
@@ -4460,22 +4464,23 @@
     },
     {
       "id": "tee-node-owner",
-      "why": "ueventd gives /dev/smcinvoke to system and the drmrpc group, mode 0660. It has no rule for a /dev/qseecom node or for the crypto engine node (/dev/qce), which stays root-only.",
+      "why": "ueventd gives /dev/smcinvoke to system and the drmrpc group, mode 0660. The crypto engine node (/dev/qce), which maps the hardware-backed Widevine service's video buffers, has the same owner and mode. There is no rule for a /dev/qseecom node.",
       "type": "text",
       "files": [
         "VENDOR/etc/ueventd.rc"
       ],
       "regex": [
-        "^/dev/smcinvoke[ \\t]+0660[ \\t]+system[ \\t]+drmrpc[ \\t]*$"
+        "^/dev/smcinvoke[ \\t]+0660[ \\t]+system[ \\t]+drmrpc[ \\t]*$",
+        "^/dev/qce[ \\t]+0660[ \\t]+system[ \\t]+drmrpc[ \\t]*$"
       ],
       "absent_regex": [
         "^[ \\t]*/dev/qseecom[ \\t]",
-        "^[ \\t]*/dev/qce[ \\t]"
+        "^[ \\t]*/dev/qce(?=[ \\t])(?![ \\t]+0660[ \\t]+system[ \\t]+drmrpc[ \\t]*$)"
       ]
     },
     {
       "id": "tee-node-ioctl-limit",
-      "why": "qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL and rkpnames may send only two commands to the TEE node: invoke (0x9801) and create a callback server (0x9803). No rule on a type or attribute may widen that.",
+      "why": "qseecomd (tee), KeyMint, Gatekeeper, the fingerprint HAL, rkpnames and the hardware-backed Widevine service may send only two commands to the TEE node: invoke (0x9801) and create a callback server (0x9803). No rule on a type or attribute may widen that.",
       "type": "sepolicy_xperms",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -4491,6 +4496,7 @@
       "target": "vendor_smcinvoke_device",
       "cls": "chr_file",
       "sources": [
+        "hal_drm_widevine",
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
@@ -6576,7 +6582,7 @@
     },
     {
       "id": "media-codec2-service",
-      "why": "The hardware video codec service is installed with its Codec2 libraries, device rc and manifest, configuration check, seccomp loader and policy, and the two codec configurations (encoders only, and with the clear hardware decoders). The Android 14 Codec2 framework libraries are on odm.",
+      "why": "The hardware video codec service is installed with its Codec2 libraries, device rc and manifest, configuration check, seccomp loader and policy, and the three codec configurations (encoders only, with the clear hardware decoders, and with the secure ones). The Android 14 Codec2 framework libraries are on odm.",
       "type": "files_present",
       "paths": [
         "VENDOR/bin/hw/vendor.qti.media.c2@1.0-service",
@@ -6599,7 +6605,9 @@
         "VENDOR/etc/seccomp_policy/codec2-service.policy",
         "VENDOR/etc/seccomp_policy/codec2.vendor.ext-arm64.policy",
         "VENDOR/etc/media_codecs_volcano_v1_hwdec.xml",
-        "VENDOR/etc/media_volcano_v1_hwdec/video_system_specs.json"
+        "VENDOR/etc/media_volcano_v1_hwdec/video_system_specs.json",
+        "VENDOR/etc/media_codecs_volcano_v1_secdec.xml",
+        "VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json"
       ]
     },
     {
@@ -6711,7 +6719,7 @@
     },
     {
       "id": "media-hw-decode-states",
-      "why": "The user's hardware video decoding choice applies once per boot: a stored 1 (all video) or 3 (selected apps), otherwise 0 (never). The state selects the codec list and target specification, and only 1 and 3 open the decoder node to the codec service. 3 is set up exactly as 1: the codec service then checks each caller.",
+      "why": "The user's hardware video decoding choice applies once per boot: a stored 1 (all video), 2 (protected video only) or 3 (selected apps), otherwise 0 (never). The state selects the codec list and target specification, and only 1, 2 and 3 open the decoder node to the codec service. 2 selects the secure decoders and is the only state that does. 3 is set up exactly as 1: the codec service then checks each caller.",
       "type": "text",
       "files": [
         "VENDOR/etc/init/init.fp6.media.rc"
@@ -6720,24 +6728,26 @@
         "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=1\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 1\\n\\n",
         "^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n\\n",
         "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=1\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
+        "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 2\\n\\n",
+        "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=2\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
         "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=3\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 3\\n\\n",
         "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=3\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
         "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=0\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1\\n(?:\\n|\\Z)",
         "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=1\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_hwdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_hwdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
+        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_secdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_secdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
         "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=3\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_hwdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_hwdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)"
       ],
       "absent_regex": [
-        "^on (?!zygote-start && property:persist\\.diamaneos\\.hw_video_decode=[13]$|early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=[013]$).*hw_video_decode",
-        "(?s)(^[ \\t]+setprop ro\\.vendor\\.diamaneos\\.hw_video_decode .*){4}",
-        "(?s)(^[ \\t]+setprop ro\\.media\\.xml_variant\\.codecs .*){4}",
-        "(?s)(^[ \\t]+setprop vendor\\.media\\.target_variant .*){3}",
-        "(?s)(^[ \\t]+ch(?:own|mod) [^\\n]*/dev/video32\\n.*){5}",
-        "_secdec"
+        "^on (?!zygote-start && property:persist\\.diamaneos\\.hw_video_decode=[123]$|early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=[0123]$).*hw_video_decode",
+        "(?s)(^[ \\t]+setprop ro\\.vendor\\.diamaneos\\.hw_video_decode .*){5}",
+        "(?s)(^[ \\t]+setprop ro\\.media\\.xml_variant\\.codecs .*){5}",
+        "(?s)(^[ \\t]+setprop vendor\\.media\\.target_variant .*){4}",
+        "(?s)(^[ \\t]+ch(?:own|mod) [^\\n]*/dev/video32\\n.*){7}"
       ]
     },
     {
       "id": "media-hw-decode-no-build-default",
-      "why": "No build property turns hardware video decoding on or fixes the codec list variant: the rc chooses it at boot from the user's choice.",
+      "why": "No build property turns hardware video decoding on, answers for the codec service whether the secure decoders are there, or fixes the codec list variant: the rc chooses it at boot from the user's choice.",
       "type": "text",
       "files": [
         "SYSTEM/build.prop",
@@ -6749,6 +6759,7 @@
       "absent_regex": [
         "^persist\\.diamaneos\\.hw_video_decode=",
         "^ro\\.vendor\\.diamaneos\\.hw_video_decode=",
+        "^ro\\.vendor\\.diamaneos\\.secure_decoders=",
         "^diamaneos\\.hw_video_decode\\.uid\\.",
         "^ro\\.media\\.xml_variant\\.codecs="
       ]
@@ -6822,12 +6833,75 @@
       ]
     },
     {
-      "id": "media-no-secdec-configuration",
-      "why": "No codec configuration offers the secure decoders: the protected-video-only pair of codec list and target specification is not installed.",
-      "type": "files_absent",
-      "paths": [
-        "VENDOR/etc/media_codecs_volcano_v1_secdec.xml",
-        "VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json"
+      "id": "media-secdec-codec-list",
+      "why": "With hardware decoding for protected video only, the codec list adds only the three secure Qualcomm decoders, each marked as requiring secure playback, so MediaCodec never picks one for ordinary video. No clear and no low-latency decoder.",
+      "type": "binary_count",
+      "file": "VENDOR/etc/media_codecs_volcano_v1_secdec.xml",
+      "patterns": [
+        {
+          "text": "<Decoders>",
+          "count": 1
+        },
+        {
+          "text": "<Feature name=\"secure-playback\" required=\"true\" />",
+          "count": 3
+        },
+        {
+          "text": "secure-playback",
+          "count": 3
+        },
+        {
+          "text": "low_latency",
+          "count": 0
+        },
+        {
+          "text": ".decoder\"",
+          "count": 0
+        },
+        {
+          "text": ".decoder.secure\"",
+          "count": 3
+        },
+        {
+          "text": "\"c2.qti.avc.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.hevc.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.vp9.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.avc.encoder\"",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "media-secdec-target-spec",
+      "why": "With hardware decoding for protected video only, the Codec2 target specification registers the five encoders and the three secure decoders. The optional codec list stays empty.",
+      "type": "binary_count",
+      "file": "VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json",
+      "patterns": [
+        {
+          "text": "\"codecs-available\"",
+          "count": 1
+        },
+        {
+          "text": "\"decoders\": [\n                \"c2.qti.avc.decoder.secure\",\n                \"c2.qti.hevc.decoder.secure\",\n                \"c2.qti.vp9.decoder.secure\"\n            ],",
+          "count": 1
+        },
+        {
+          "text": "\"OptionalCodecs\": [\n        ]",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.heic.encoder\"",
+          "min": 1
+        }
       ]
     },
     {
@@ -6962,6 +7036,30 @@
       ]
     },
     {
+      "id": "media-secure-decoders-answer-writers",
+      "why": "Only the codec service, after its configuration check, and init and vendor_init (0 once the phone has booted) say whether the secure decoders are there. Init starts the hardware-backed Widevine service on 1.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_diamaneos_secure_decoders_prop",
+      "cls": "property_service",
+      "perm": "set",
+      "allowed": [
+        "init",
+        "mediacodec",
+        "vendor_init"
+      ]
+    },
+    {
       "id": "media-hw-decode-app-writers",
       "why": "Only system_server (and init, which may set any property) marks an app UID as selected for hardware video decoding. A domain that could would give any app the hardware decoders.",
       "type": "sepolicy_sources",
@@ -7012,7 +7110,7 @@
     },
     {
       "id": "media-hw-decode-property-types",
-      "why": "Both hardware video decoding mode properties accept only 0 (never), 1 (all video) and 3 (selected apps). The per-app properties of selected apps have their own type, accept only 0 and 1, and no other property shares that type.",
+      "why": "Both hardware video decoding mode properties accept only 0 (never), 1 (all video), 2 (protected video only) and 3 (selected apps). The codec service's answer whether the secure decoders are there has its own type and accepts only 0 and 1. The per-app properties of selected apps have their own type, accept only 0 and 1, and no other property shares that type.",
       "type": "text",
       "files": [
         "SYSTEM_EXT/etc/selinux/system_ext_property_contexts",
@@ -7020,8 +7118,9 @@
       ],
       "match": "any",
       "regex": [
-        "^persist\\.diamaneos\\.hw_video_decode\\s+u:object_r:diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+3$",
-        "^ro\\.vendor\\.diamaneos\\.hw_video_decode\\s+u:object_r:vendor_diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+3$",
+        "^persist\\.diamaneos\\.hw_video_decode\\s+u:object_r:diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3$",
+        "^ro\\.vendor\\.diamaneos\\.hw_video_decode\\s+u:object_r:vendor_diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3$",
+        "^ro\\.vendor\\.diamaneos\\.secure_decoders\\s+u:object_r:vendor_diamaneos_secure_decoders_prop:s0\\s+exact\\s+enum\\s+0\\s+1$",
         "^diamaneos\\.hw_video_decode\\.uid\\.\\s+u:object_r:diamaneos_hw_video_decode_app_prop:s0\\s+prefix\\s+enum\\s+0\\s+1$"
       ],
       "absent_regex": [
@@ -7029,20 +7128,26 @@
       ]
     },
     {
-      "id": "media-no-secure-buffer-node",
-      "why": "No secure decoder: ueventd has no rule for the memory-buffer driver's VM nodes, the content-protection bitstream node included, so they keep its default (root only).",
+      "id": "media-secure-buffer-node",
+      "why": "ueventd places the memory-buffer driver's VM nodes in /dev/mem_buf_vm, where their labels are, and gives only the content-protection bitstream node a group: that of the hardware-backed Widevine service, read only. The others keep ueventd's default (root only). The driver's own node (/dev/membuf) is for the system user and group.",
       "type": "text",
       "files": [
         "VENDOR/etc/ueventd.rc"
       ],
       "absent_regex": [
-        "^[ \\t]*/dev/mem_buf_vm/",
-        "^[ \\t]*/dev/qcom,"
+        "^[ \\t]*/dev/mem_buf_vm/(?!qcom,cp_bitstream 0440 root drmrpc$)",
+        "^[ \\t]*/dev/qcom,",
+        "^[ \\t]*/dev/membuf(?=[ \\t])(?![ \\t]+0660[ \\t]+system[ \\t]+system$)"
+      ],
+      "regex": [
+        "^subsystem mem_buf_vm\\n    devname uevent_devpath\\n    dirname /dev/mem_buf_vm\\n",
+        "^/dev/mem_buf_vm/qcom,cp_bitstream 0440 root drmrpc$",
+        "^/dev/membuf[ \\t]+0660[ \\t]+system[ \\t]+system$"
       ]
     },
     {
       "id": "media-secure-buffer-node-users",
-      "why": "No domain may open the content-protection bitstream node: neither a secure decoder nor the TEE-backed Widevine library is installed.",
+      "why": "Only the hardware-backed Widevine service may open and read the content-protection bitstream node: it lends the secure decoders their input buffers. It has no other permission on it, and nobody else has any.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7057,8 +7162,24 @@
       ],
       "target": "vendor_vm_cp_bitstream_device",
       "cls": "chr_file",
-      "perm": "open",
-      "allowed": []
+      "allowed": [],
+      "perms": [
+        "open",
+        "read",
+        "write",
+        "ioctl",
+        "map",
+        "append",
+        "lock"
+      ],
+      "permission_exceptions": {
+        "hal_drm_widevine": {
+          "chr_file": [
+            "open",
+            "read"
+          ]
+        }
+      }
     },
     {
       "id": "codec2-graphicbuffer-abi",
@@ -7102,7 +7223,7 @@
     },
     {
       "id": "widevine-apex-payload",
-      "why": "The Widevine package holds exactly its five stock files, each with its stock bytes, owner, mode and label: the DRM service, its init file, its VINTF fragment, its own libcrypto and the package manifest. It holds no liboemcrypto.so.",
+      "why": "The Widevine package holds exactly its five stock files, each with its stock bytes, owner, mode and label: the DRM service, its init file, its VINTF fragment, its own libcrypto and the package manifest. It holds no liboemcrypto.so: the package loads that library from /vendor/lib64 (widevine-front-library).",
       "type": "apex_payload",
       "file": "VENDOR/apex/com.google.android.widevine.nonupdatable.apex",
       "payload": {
@@ -7144,13 +7265,86 @@
       }
     },
     {
-      "id": "widevine-software-only",
-      "why": "No hardware-backed Widevine path is shipped: the TEE-backed liboemcrypto.so and the two libraries it needs are absent, as are the keybox and HDCP provisioning tools and the Wi-Fi display HDCP service.",
+      "id": "widevine-front-library",
+      "why": "liboemcrypto.so, which the Widevine package loads, is the device's library in front of the stock one: it depends on liboemcry_fp.so and answers five functions itself, so the Widevine trusted app starts once instead of at every use. The stock library is not installed under this name.",
+      "type": "binary_count",
+      "file": "VENDOR/lib64/liboemcrypto.so",
+      "patterns": [
+        {
+          "text": "liboemcry_fp.so",
+          "min": 1
+        },
+        {
+          "text": "_oecc01",
+          "min": 1
+        },
+        {
+          "text": "_oecc02",
+          "min": 1
+        },
+        {
+          "text": "_oecc09",
+          "min": 1
+        },
+        {
+          "text": "_oecc61",
+          "min": 1
+        },
+        {
+          "text": "_oecc62",
+          "min": 1
+        },
+        {
+          "text": "QCOM-OEMCrypto",
+          "count": 0
+        },
+        {
+          "text": "_oecc03",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "widevine-stock-library",
+      "why": "The stock TEE-backed Widevine library in /vendor/lib64, installed as liboemcry_fp.so with its own name (SONAME) changed to match and every other byte as in stock, root 0644, vendor_file.",
+      "type": "file_metadata",
+      "path": "vendor/lib64/liboemcry_fp.so",
+      "image": "vendor",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644",
+      "label": "u:object_r:vendor_file:s0",
+      "sha256": "248568833323dfb541362725072dd9b004542defeeebd8a90732f00bc927748c"
+    },
+    {
+      "id": "widevine-libcpion",
+      "why": "The stock buffer library that the stock Widevine library links (QSEECom heap, protected buffers, crypto engine): exact stock bytes, root 0644, vendor_file.",
+      "type": "file_metadata",
+      "path": "vendor/lib64/libcpion.so",
+      "image": "vendor",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644",
+      "label": "u:object_r:vendor_file:s0",
+      "sha256": "593f1a94afdd5543577a0a1dc68a46ec748d431ba8e3f2ba70e300ebded5f999"
+    },
+    {
+      "id": "widevine-libtrustedapploader",
+      "why": "The stock library that the stock Widevine library links to load the Widevine trusted app: exact stock bytes, root 0644, vendor_file.",
+      "type": "file_metadata",
+      "path": "vendor/lib64/libtrustedapploader.so",
+      "image": "vendor",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644",
+      "label": "u:object_r:vendor_file:s0",
+      "sha256": "ecc9e3ace811ecae5843ea91ec9f74c08b74601cd22be2a07ec4d155c8f21aa2"
+    },
+    {
+      "id": "widevine-no-provisioning-tools",
+      "why": "The keybox and HDCP provisioning tools and the Wi-Fi display HDCP service are not shipped. They are separate stock clients of the TEE, and neither the Widevine service nor its library names them.",
       "type": "files_absent",
       "paths": [
-        "VENDOR/lib64/liboemcrypto.so",
-        "VENDOR/lib64/libcpion.so",
-        "VENDOR/lib64/libtrustedapploader.so",
         "VENDOR/bin/StoreKeybox",
         "VENDOR/bin/KmInstallKeybox",
         "VENDOR/bin/hdcp1prov",
@@ -7159,24 +7353,35 @@
       ]
     },
     {
-      "id": "widevine-linker-config-no-oemcrypto",
-      "why": "The vendor linker configuration, which the build always writes, offers no library to vendor packages. Stock offers liboemcrypto.so there, so that the Widevine package can load it from /vendor/lib64.",
+      "id": "widevine-linker-config",
+      "why": "The vendor linker configuration, which the build always writes, offers liboemcrypto.so once and no other library to vendor packages, so that the Widevine package can load it from /vendor/lib64. The first pattern is the configuration's provided-library entry for that name.",
       "type": "binary_count",
       "file": "VENDOR/etc/linker.config.pb",
       "patterns": [
         {
-          "text": "liboemcrypto",
-          "count": 0
+          "hex": "1a0f6c69626f656d63727970746f2e736f",
+          "count": 1
         },
         {
           "text": ".so",
-          "count": 0
+          "count": 1
         }
       ]
     },
     {
-      "id": "widevine-no-hardware-properties",
-      "why": "No build property configures the TEE-backed Widevine library (stock sets two vendor.wv.oemcrypto. properties for it), and none starts the legacy DRM server (drm.service.enabled), which Widevine does not use.",
+      "id": "widevine-hardware-properties",
+      "why": "The vendor build properties set three values of the TEE-backed Widevine library, each exactly once: keys are provisioned with a certificate chain (enable_prov40) and video buffers are mapped for the crypto engine (enable_ce_smmu), both as in stock. The library does not drive the engine itself (enable_hlos_data_path), the kernel's driver only maps buffers.",
+      "type": "properties",
+      "file": "VENDOR/build.prop",
+      "equals": [
+        "vendor.wv.oemcrypto.debug.enable_prov40=true",
+        "vendor.wv.oemcrypto.debug.enable_ce_smmu=true",
+        "vendor.wv.oemcrypto.debug.enable_hlos_data_path=false"
+      ]
+    },
+    {
+      "id": "widevine-no-other-properties",
+      "why": "No build property sets another switch of the TEE-backed Widevine library, so its test and debug switches stay at their defaults, and none starts the legacy DRM server (drm.service.enabled), which Widevine does not use.",
       "type": "text",
       "files": [
         "SYSTEM/build.prop",
@@ -7186,13 +7391,27 @@
         "ODM/etc/build.prop"
       ],
       "absent_regex": [
-        "^[ \\t]*vendor\\.wv\\.oemcrypto\\.",
+        "^[ \\t]*vendor\\.wv\\.oemcrypto\\.(?!debug\\.(?:enable_prov40=true|enable_ce_smmu=true|enable_hlos_data_path=false)$)",
         "^[ \\t]*drm\\.service\\.enabled[ \\t]*="
       ]
     },
     {
+      "id": "widevine-properties-vendor-only",
+      "why": "Only the vendor build properties configure the TEE-backed Widevine library. A value in a property file that is loaded later would replace the checked one.",
+      "type": "text",
+      "files": [
+        "SYSTEM/build.prop",
+        "SYSTEM_EXT/etc/build.prop",
+        "PRODUCT/etc/build.prop",
+        "ODM/etc/build.prop"
+      ],
+      "absent": [
+        "vendor.wv.oemcrypto."
+      ]
+    },
+    {
       "id": "widevine-service-groups",
-      "why": "The device init file defines the Widevine service once, with its built-in software protection in every hardware video decoding state: groups media and mediadrm only, FORCE_LEVEL3_OEMCRYPTO=yes, started with its class and on a client's request. No action starts or stops it by the state. Its name shadows the package's own definition, which adds the drmrpc and system groups. The ClearKey service, which never uses the TEE, stays without drmrpc.",
+      "why": "The device init file defines the Widevine service twice, and one of the two runs at a time. vendor.drm-widevine-hal has the built-in software protection (FORCE_LEVEL3_OEMCRYPTO=yes) and the groups media and mediadrm only. vendor.drm-widevine-hal-l1 has the hardware-backed library, the stock groups and its own domain by name, and is oneshot: each start of it makes the Widevine trusted app write to the secure storage, so init does not start it again after an exit. Both are disabled and name no interface, so neither the class nor a client's request starts one: only widevine-service-starts does. The first shadows the package's own definition, which adds the drmrpc and system groups. The ClearKey service, which never uses the TEE, stays without drmrpc.",
       "type": "text",
       "files": [
         "VENDOR/etc/init/init.fp6.drm.rc"
@@ -7201,23 +7420,53 @@
         "^service vendor\\.drm-widevine-hal /apex/com\\.google\\.android\\.widevine/bin/hw/android\\.hardware\\.drm-service\\.widevine\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group media mediadrm\\n",
         "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+setenv FORCE_LEVEL3_OEMCRYPTO yes\\n",
         "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+class hal\\n",
-        "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+interface aidl android\\.hardware\\.drm\\.IDrmFactory/widevine\\n",
+        "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+disabled\\n",
+        "^service vendor\\.drm-widevine-hal-l1 /apex/com\\.google\\.android\\.widevine/bin/hw/android\\.hardware\\.drm-service\\.widevine\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group media mediadrm drmrpc system\\n",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+seclabel u:r:hal_drm_widevine:s0\\n",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+class hal\\n",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+disabled\\n",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+oneshot\\n",
         "^service vendor\\.drm-clearkey-service /vendor/bin/hw/android\\.hardware\\.drm-service\\.clearkey\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group mediadrm\\n",
         "^service vendor\\.drm-clearkey-service [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+override[ \\t]*$"
       ],
       "absent_regex": [
         "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group (?!media mediadrm$)",
         "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+setenv (?!FORCE_LEVEL3_OEMCRYPTO yes$)",
-        "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+(?:disabled|seclabel)\\b",
-        "(?s)(^service [^\\n]*android\\.hardware\\.drm-service\\.widevine\\n.*){2}",
-        "^[ \\t]+(?:start|stop|restart|enable) vendor\\.drm-widevine",
-        "^on [^\\n]*hw_video_decode",
+        "^service vendor\\.drm-widevine-hal [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+(?:seclabel|interface|oneshot)\\b",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group (?!media mediadrm drmrpc system$)",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+(?:setenv|interface)\\b",
+        "^service vendor\\.drm-widevine-hal-l1 [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+seclabel (?!u:r:hal_drm_widevine:s0$)",
+        "(?s)(^service [^\\n]*android\\.hardware\\.drm-service\\.widevine\\n.*){3}",
         "^service vendor\\.drm-clearkey-service [^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+group (?!mediadrm$)"
       ]
     },
     {
+      "id": "widevine-service-starts",
+      "why": "Which Widevine service runs. Software protection in the states 0 (never), 1 (all video) and 3 (selected apps). In state 2 (protected video only) the codec service's answer decides: the hardware-backed one only if the secure decoders are there, the software one if not. If no answer has come when the phone has booted, the answer is set to 0. The property is read-only, so it is given once, and in every other state it starts nothing. If the hardware-backed one exits, the software one takes over until the phone restarts. Nothing else starts, stops or enables either.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/init/init.fp6.drm.rc"
+      ],
+      "regex": [
+        "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=0\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
+        "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=1\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
+        "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=3\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
+        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=1 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal-l1\\n(?:\\n|\\Z)",
+        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=0 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
+        "^on property:sys\\.boot_completed=1 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.vendor\\.diamaneos\\.secure_decoders 0\\n(?:\\n|\\Z)",
+        "^on property:init\\.svc\\.vendor\\.drm-widevine-hal-l1=stopped && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)"
+      ],
+      "absent_regex": [
+        "(?s)(^[ \\t]+start vendor\\.drm-widevine-hal\\n.*){6}",
+        "(?s)(^[ \\t]+start vendor\\.drm-widevine-hal-l1\\n.*){2}",
+        "(?s)(^[ \\t]+setprop .*){2}",
+        "^[ \\t]+(?:stop|restart|enable|class_start|exec_start) [^\\n]*",
+        "(?s)(^on .*){8}"
+      ]
+    },
+    {
       "id": "widevine-software-domain",
-      "why": "The Widevine service runs in hal_drm_widevine_sw, a DRM HAL domain of its own, which init enters through the executable's type. That transition is the only one into the domain and the only one from the executable, and the policy has no hal_drm_widevine domain. Its own rules cover only its executable and its data in /data/vendor/mediadrm, without ioctl commands, so none reaches the TEE node, the QSEECom heap, the crypto engine node, qseecomd's socket, the memory-buffer driver, the bitstream node or the codec service's descriptors. It is in the four DRM HAL attributes only. Rules on those are judged per node, by lists that do not name it: tee-node-open, -read, -write and -ioctl, media-secure-buffer-node-users, qseecom-heap-users, crypto-engine-node-users, membuf-node-users and qseecomd-socket-users. The codec service's descriptors, which many domains use, have no such list.",
+      "why": "The Widevine service with software protection runs in hal_drm_widevine_sw, a DRM HAL domain of its own, which init enters through the executable's type. That transition is the only one into the domain and the only one from the executable. Its own rules cover only its executable and its data in /data/vendor/mediadrm, without ioctl commands, so none reaches the TEE node, the QSEECom heap, the crypto engine node, qseecomd's socket, the memory-buffer driver, the bitstream node or the codec service's descriptors. It is in the four DRM HAL attributes only. Rules on those are judged per node, by lists that do not name it: tee-node-open, -read, -write and -ioctl, media-secure-buffer-node-users, qseecom-heap-users, crypto-engine-node-users, membuf-node-users and qseecomd-socket-users. The codec service's descriptors, which many domains use, have no such list. The hardware-backed one has another domain (widevine-domain).",
       "type": "text",
       "files": [
         "VENDOR/etc/selinux/vendor_sepolicy.cil"
@@ -7236,13 +7485,68 @@
         "^\\(allowx hal_drm_widevine_sw ",
         "^\\(typetransition (?!init(_[0-9_]+)? hal_drm_widevine_exec process)\\S+ \\S+ process hal_drm_widevine_sw\\)",
         "^\\(typetransition \\S+ hal_drm_widevine_exec process (?!hal_drm_widevine_sw\\)$)",
-        "^\\(type hal_drm_widevine\\)$",
         "^\\(typeattributeset (?!(?:domain|halserverdomain|hal_drm|hal_drm_server) )\\S+ \\((?:[^()\\n]* )?hal_drm_widevine_sw(?: [^()\\n]*)?\\)\\)$"
       ]
     },
     {
+      "id": "widevine-entry",
+      "why": "Only init starts the hardware-backed Widevine service. Its domain reaches the TEE node, so another way into it would be a way to the node.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "hal_drm_widevine",
+      "cls": "process",
+      "perm": "transition",
+      "allowed": [
+        "init"
+      ]
+    },
+    {
+      "id": "widevine-domain",
+      "why": "The hardware-backed Widevine service runs in hal_drm_widevine, a DRM HAL domain of its own, which init enters only by name (widevine-service-groups): no automatic transition leads into it. Its own rules are exactly these: its executable, its data in /data/vendor/mediadrm, the TEE node, the QSEECom heap (read only), qseecomd's socket with its listener, and for protected video the crypto engine node, the memory-buffer driver (read only), the bitstream node (read only, no commands) and the codec service's descriptors. None reaches the suspend service or the display service. Every node it may send commands to has an ioctl list, and tee-node-ioctl-limit, crypto-engine-node-ioctl-limit, membuf-node-ioctl-limit and qseecom-heap-ioctl-limit judge the numbers. It is in the four DRM HAL attributes only. Rules on those are judged per node, by lists that name it only where a rule above does: tee-node-open, -read, -write and -ioctl, media-secure-buffer-node-users, qseecom-heap-users, crypto-engine-node-users, membuf-node-users and qseecomd-socket-users. The codec service's descriptors, which many domains use, have no such list.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/selinux/vendor_sepolicy.cil"
+      ],
+      "regex": [
+        "^\\(type hal_drm_widevine\\)$",
+        "^\\(typeattributeset hal_drm_server \\((?:[^()\\n]* )?hal_drm_widevine(?: [^()\\n]*)?\\)\\)$",
+        "^\\(allow init(_[0-9_]+)? hal_drm_widevine \\(process \\(transition\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine hal_drm_widevine_exec \\(file \\((?:[^()\\n]* )?entrypoint(?: [^()\\n]*)?\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine vendor_mediadrm_vendor_data_file \\(dir \\(",
+        "^\\(allow hal_drm_widevine vendor_mediadrm_vendor_data_file \\(file \\(",
+        "^\\(allow hal_drm_widevine vendor_smcinvoke_device(?:_[0-9_]+)? \\(chr_file \\((?:(?:ioctl|open|read|write)(?: |(?=\\)))){4}\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine vendor_qce_device \\(chr_file \\((?:(?:ioctl|open|read|write)(?: |(?=\\)))){4}\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine vendor_dmabuf_qseecom_heap_device \\(chr_file \\((?:(?:ioctl|open|read)(?: |(?=\\)))){3}\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine vendor_notify-topology_socket \\(sock_file \\(write\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine tee(?:_[0-9_]+)? \\(unix_stream_socket \\(connectto\\)\\)\\)$",
+        "^\\(allowx hal_drm_widevine vendor_smcinvoke_device(?:_[0-9_]+)? \\(ioctl chr_file \\(",
+        "^\\(allowx hal_drm_widevine vendor_qce_device \\(ioctl chr_file \\(",
+        "^\\(allowx hal_drm_widevine vendor_dmabuf_qseecom_heap_device \\(ioctl chr_file \\(",
+        "^\\(allowx hal_drm_widevine vendor_membuf_dev \\(ioctl chr_file \\(",
+        "^\\(allow hal_drm_widevine vendor_membuf_dev \\(chr_file \\((?:(?:ioctl|open|read)(?: |(?=\\)))){3}\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine vendor_vm_cp_bitstream_device \\(chr_file \\((?:(?:open|read)(?: |(?=\\)))){2}\\)\\)\\)$",
+        "^\\(allow hal_drm_widevine mediacodec(?:_[0-9_]+)? \\(fd \\(use\\)\\)\\)$"
+      ],
+      "absent_regex": [
+        "^\\(allow hal_drm_widevine (?!hal_drm_widevine_exec \\(file \\(|vendor_mediadrm_vendor_data_file \\((?:dir|file) \\(|vendor_smcinvoke_device(?:_[0-9_]+)? \\(chr_file \\((?:(?:ioctl|open|read|write)(?: |(?=\\)))){4}\\)\\)\\)$|vendor_qce_device \\(chr_file \\((?:(?:ioctl|open|read|write)(?: |(?=\\)))){4}\\)\\)\\)$|vendor_dmabuf_qseecom_heap_device \\(chr_file \\((?:(?:ioctl|open|read)(?: |(?=\\)))){3}\\)\\)\\)$|vendor_membuf_dev \\(chr_file \\((?:(?:ioctl|open|read)(?: |(?=\\)))){3}\\)\\)\\)$|vendor_vm_cp_bitstream_device \\(chr_file \\((?:(?:open|read)(?: |(?=\\)))){2}\\)\\)\\)$|mediacodec(?:_[0-9_]+)? \\(fd \\(use\\)\\)\\)$|vendor_notify-topology_socket \\(sock_file \\(write\\)\\)\\)$|tee(?:_[0-9_]+)? \\(unix_stream_socket \\(connectto\\)\\)\\)$)",
+        "^\\(allowx hal_drm_widevine (?!vendor_smcinvoke_device(?:_[0-9_]+)? \\(ioctl chr_file \\(|(?:vendor_qce_device|vendor_dmabuf_qseecom_heap_device|vendor_membuf_dev) \\(ioctl chr_file \\()",
+        "^\\(typetransition \\S+ \\S+ process hal_drm_widevine\\)",
+        "^\\(typeattributeset (?!(?:domain|halserverdomain|hal_drm|hal_drm_server) )\\S+ \\((?:[^()\\n]* )?hal_drm_widevine(?: [^()\\n]*)?\\)\\)$"
+      ]
+    },
+    {
       "id": "qseecom-heap-users",
-      "why": "Only the four domains that talk to trusted apps may open the QSEECom heap, from which the buffers they share with a trusted app come. The Widevine service (hal_drm_widevine_sw) is not among them.",
+      "why": "Only the five domains that talk to trusted apps may use the QSEECom heap, from which the buffers they share with a trusted app come. The hardware-backed Widevine service is one of them and may only open and read it and allocate from it. The software one is not.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7257,17 +7561,34 @@
       ],
       "target": "vendor_dmabuf_qseecom_heap_device",
       "cls": "chr_file",
-      "perm": "open",
       "allowed": [
         "hal_fingerprint_default",
         "tee",
         "vendor_hal_gatekeeper_qti",
         "vendor_hal_keymint_qti"
-      ]
+      ],
+      "perms": [
+        "open",
+        "read",
+        "write",
+        "ioctl",
+        "map",
+        "append",
+        "lock"
+      ],
+      "permission_exceptions": {
+        "hal_drm_widevine": {
+          "chr_file": [
+            "open",
+            "read",
+            "ioctl"
+          ]
+        }
+      }
     },
     {
       "id": "crypto-engine-node-users",
-      "why": "No domain may open the crypto engine node (/dev/qce): its one client, the TEE-backed Widevine library, is not installed.",
+      "why": "Only the hardware-backed Widevine service may open, read, write and send commands to the crypto engine node (/dev/qce), which maps a video buffer for the engine. It has no other permission on it, and nobody else has any.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7282,12 +7603,128 @@
       ],
       "target": "vendor_qce_device",
       "cls": "chr_file",
-      "perm": "open",
-      "allowed": []
+      "allowed": [],
+      "perms": [
+        "open",
+        "read",
+        "write",
+        "ioctl",
+        "map",
+        "append",
+        "lock"
+      ],
+      "permission_exceptions": {
+        "hal_drm_widevine": {
+          "chr_file": [
+            "open",
+            "read",
+            "write",
+            "ioctl"
+          ]
+        }
+      }
+    },
+    {
+      "id": "crypto-engine-node-ioctl-limit",
+      "why": "The hardware-backed Widevine service may send only two commands to the crypto engine node: map a buffer (0x870a) and unmap it (0x870b). No rule on a type or attribute may widen that.",
+      "type": "sepolicy_xperms",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_qce_device",
+      "cls": "chr_file",
+      "sources": [
+        "hal_drm_widevine"
+      ],
+      "allowed": [
+        "0x870a",
+        "0x870b"
+      ]
+    },
+    {
+      "id": "membuf-node-ioctl-limit",
+      "why": "The hardware-backed Widevine service may send only two commands to the memory-buffer driver: ask whether a buffer is exclusive to this side (0x4d02) and lend it (0x4d03, also the number for taking it back). Allocating memory of another domain, fetching a buffer from one and sharing one stay closed. No rule on a type or attribute may widen that.",
+      "type": "sepolicy_xperms",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_membuf_dev",
+      "cls": "chr_file",
+      "sources": [
+        "hal_drm_widevine"
+      ],
+      "allowed": [
+        "0x4d02",
+        "0x4d03"
+      ]
+    },
+    {
+      "id": "qseecom-heap-ioctl-limit",
+      "why": "The hardware-backed Widevine service may only allocate from the QSEECom heap (0x4800). No rule on a type or attribute may widen that.",
+      "type": "sepolicy_xperms",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "vendor_dmabuf_qseecom_heap_device",
+      "cls": "chr_file",
+      "sources": [
+        "hal_drm_widevine"
+      ],
+      "allowed": [
+        "0x4800"
+      ]
+    },
+    {
+      "id": "buffer-lending-library",
+      "why": "libvmmem is built with the kernel's linux/mem-buf.h. Without it every call is a stub that fails, and no protected picture plays.",
+      "type": "binary_count",
+      "file": "VENDOR/lib64/libvmmem.so",
+      "patterns": [
+        {
+          "text": "/dev/membuf\u0000",
+          "min": 1
+        },
+        {
+          "text": "IsExclusiveOwnerDmabuf() NOT SUPPORTED.",
+          "count": 0
+        },
+        {
+          "text": "LendDmabufIoctl() NOT SUPPORTED.",
+          "count": 0
+        },
+        {
+          "text": "ReclaimDmabufIoctl() NOT SUPPORTED.",
+          "count": 0
+        }
+      ]
     },
     {
       "id": "membuf-node-users",
-      "why": "Only the graphics allocator and the composer may open the memory-buffer driver's node (/dev/membuf), through which a buffer is lent to another memory domain. The codec service, which has no secure decoder, and the Widevine service are not among them.",
+      "why": "Only two domains may open the memory-buffer driver's node (/dev/membuf), through which a buffer is lent to another memory domain: the hardware-backed Widevine service, which may send commands (membuf-node-ioctl-limit), and the composer, which opens it at its start and may send none. The graphics allocator has no access.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7302,15 +7739,35 @@
       ],
       "target": "vendor_membuf_dev",
       "cls": "chr_file",
-      "perm": "open",
-      "allowed": [
-        "hal_graphics_allocator_default",
-        "hal_graphics_composer_default"
-      ]
+      "allowed": [],
+      "perms": [
+        "open",
+        "read",
+        "write",
+        "ioctl",
+        "map",
+        "append",
+        "lock"
+      ],
+      "permission_exceptions": {
+        "hal_drm_widevine": {
+          "chr_file": [
+            "open",
+            "read",
+            "ioctl"
+          ]
+        },
+        "hal_graphics_composer_default": {
+          "chr_file": [
+            "open",
+            "read"
+          ]
+        }
+      }
     },
     {
       "id": "qseecomd-socket-users",
-      "why": "No domain may write to qseecomd's socket (/dev/socket/notify-topology): its one client, the TEE-backed Widevine library, is not installed.",
+      "why": "Only the hardware-backed Widevine service may write to qseecomd's socket (/dev/socket/notify-topology), over which the TEE-backed Widevine library announces itself.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7326,7 +7783,9 @@
       "target": "vendor_notify-topology_socket",
       "cls": "sock_file",
       "perm": "write",
-      "allowed": []
+      "allowed": [
+        "hal_drm_widevine"
+      ]
     },
     {
       "id": "privapp-permissions-allowlisted",

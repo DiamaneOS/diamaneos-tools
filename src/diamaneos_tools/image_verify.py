@@ -3184,6 +3184,13 @@ GENERIC = [
      'Only init starts, stops or changes rkpnames by name: its two services have a label of their own in every form '
      'init takes, in one file. The build refuses any other domain that may set it.',
      lambda v: check_control_label(v, 'vendor.rkpnames_', 'ctl_rkpnames_prop')),
+    ('widevine-control',
+     'Only init starts, stops or changes the hardware-backed Widevine service by name: it has a label of its own in '
+     'every form init takes, in one file. The build refuses any other domain that may set it.',
+     lambda v: check_control_label(v, 'vendor.drm-widevine-hal-l1', 'ctl_widevine_l1_prop')),
+    ('widevine-hardware-start', 'The hardware-backed Widevine service is defined and started in one init file, which '
+     'widevine-service-groups and widevine-service-starts judge.',
+     lambda v: named_in_one_file(v, 'VENDOR/etc/init/init.fp6.drm.rc', b'drm-widevine-hal-l1')),
     ('tee-storage-release-start', 'No init file but its own names tee_storage_release, so nothing starts it before a '
      'shutdown. tee-storage-release-service judges that file.',
      lambda v: named_in_one_file(v, 'VENDOR/etc/init/tee_storage_release.rc', b'vendor.tee_storage_release')),

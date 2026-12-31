@@ -145,14 +145,26 @@ libraries are listed in the generated provenance.
 ## Special cases
 
 **Widevine.** The one stock APEX is the Widevine DRM HAL (`STOCK_APEXES` in `vendor_product.py`),
-installed whole with its own signatures. It runs with its built-in software protection only, in its
-own `hal_drm_widevine_sw` domain.
+installed whole with its own signatures. By default it runs with its built-in software protection, in
+the `hal_drm_widevine_sw` domain, which has no access to the TEE.
 
-The hardware-backed path, its TEE libraries and its provisioning tools are not selected. The
-`apex_payload` and Widevine rules of `config/fp6-image-checks.json` check the package, its service
-definition and its SELinux access.
+With the choice "Protected video only" it runs with Fairphone's hardware-backed library instead
+(Widevine L1), in the `hal_drm_widevine` domain:
 
-**Video codecs.** The stock codec list and Codec2 target specification are installed as two pinned
+- The stock library is installed as `liboemcry_fp.so`, with its own name changed to match
+  (`SONAME_REWRITES` in `vendor_product.py`).
+- The service opens `liboemcrypto.so`, a small device library in front of it. That one starts
+  Widevine's trusted app once and keeps it, because every start writes to the phone's secure storage.
+- It needs the kernel's `qcedev_smmu` driver, which maps the video buffers for the crypto engine
+  ([FP6-KERNEL.md](FP6-KERNEL.md)).
+- Init starts it only after the codec service has said that the secure decoders are there. If it
+  exits, the software protection takes over until the next restart.
+
+The stock provisioning tools and the Wi-Fi display HDCP service are not selected. The `apex_payload`
+and Widevine rules of `config/fp6-image-checks.json` check the package, both service definitions,
+their SELinux access and the commands each device node takes.
+
+**Video codecs.** The stock codec list and Codec2 target specification are installed as three pinned
 derivations, and the device picks one at each boot from the user's hardware video decoding choice:
 
 | Choice | Codecs |
@@ -160,8 +172,9 @@ derivations, and the device picks one at each boot from the user's hardware vide
 | Never (the default) | The five hardware encoders, no decoder |
 | All video | The encoders and the three clear decoders |
 | Selected apps | As all video, and the codec service checks each caller |
+| Protected video only | The encoders and the three secure decoders, no clear one |
 
-No list has a secure or a low-latency decoder. The `media-hw-decode-*` image checks cover the states
+No list has a low-latency decoder. The `media-hw-decode-*` image checks cover the states
 and who may set them.
 
 **Vendor patch level.** `VENDOR_SECURITY_PATCH` in the generated `BoardConfigVendor.mk` is the value

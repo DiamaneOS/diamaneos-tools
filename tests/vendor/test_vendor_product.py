@@ -744,9 +744,10 @@ class NativeProductTests(unittest.TestCase):
             self.assertIn('vendor/fairphone/FP6/files/vendor/etc/' + path + ':$(TARGET_COPY_OUT_VENDOR)/etc/' + path, make)
         for name in ['media_codecs_volcano_qv0.xml', 'init.qti.media', 'c2audio']:
             self.assertNotIn(name, make)
-        # The hardware-decoding variant (device media/media.mk) is installed
-        # next to the encoder-only one.
-        for path in ['media_codecs_volcano_v1_hwdec.xml', 'media_volcano_v1_hwdec/video_system_specs.json']:
+        # The two hardware-decoding variants (device media/media.mk) are
+        # installed next to the encoder-only one.
+        for path in ['media_codecs_volcano_v1_hwdec.xml', 'media_volcano_v1_hwdec/video_system_specs.json',
+                     'media_codecs_volcano_v1_secdec.xml', 'media_volcano_v1_secdec/video_system_specs.json']:
             self.assertIn('vendor/fairphone/FP6/files/vendor/etc/' + path + ':$(TARGET_COPY_OUT_VENDOR)/etc/' + path, make)
         self.assertIn('vendor/firmware/vpu20_2v.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/vpu20_2v.mbn', make)
         owners = {r['path']: r['component_id'] for r in self.recipe['files']}
@@ -770,30 +771,35 @@ class NativeProductTests(unittest.TestCase):
                             for name in vendor_product.MEDIA_ENCODERS))
         self.assertFalse([n for n in vendor_product.MEDIA_ENCODERS if 'secure' in n or 'decoder' in n])
 
-    def test_media_hardware_decoding_variant_binds_the_selected_stock_configs(self):
-        # Hardware video decoding for all video: a second pinned pair from the
-        # same stock rows, with the three non-secure decoders and nothing else.
+    def test_media_hardware_decoding_variants_bind_the_selected_stock_configs(self):
+        # Two more pinned pairs from the same stock rows: with the three clear
+        # decoders (all video), and with the three secure ones (protected video).
         rows = {r['path']: r for r in self.recipe['files']}
         self.assertEqual(set(vendor_product.MEDIA_HWDEC_COPIES),
                          {'vendor/etc/media_codecs_volcano_v1_hwdec.xml',
-                          'vendor/etc/media_volcano_v1_hwdec/video_system_specs.json'})
+                          'vendor/etc/media_volcano_v1_hwdec/video_system_specs.json',
+                          'vendor/etc/media_codecs_volcano_v1_secdec.xml',
+                          'vendor/etc/media_volcano_v1_secdec/video_system_specs.json'})
+        self.assertEqual(4, len({rule['sha256'] for rule in vendor_product.MEDIA_HWDEC_COPIES.values()}))
         for path, rule in vendor_product.MEDIA_HWDEC_COPIES.items():
             self.assertNotIn(path, rows)
             self.assertIn(rule['from'], vendor_product.MEDIA_CONFIG_REWRITES)
             self.assertEqual(rule['source_sha256'], rows[rule['from']]['sha256'])
             self.assertEqual(rule['source_sha256'], vendor_product.MEDIA_CONFIG_REWRITES[rule['from']]['source_sha256'])
             self.assertNotEqual(rule['sha256'], vendor_product.MEDIA_CONFIG_REWRITES[rule['from']]['sha256'])
-            self.assertEqual(rule['from'].replace('_volcano_v1', '_volcano_v1_hwdec'), path)
+            secure = '_secdec' in path
+            self.assertEqual(rule['from'].replace('_volcano_v1', '_volcano_v1_secdec' if secure else '_volcano_v1_hwdec'), path)
+            self.assertEqual(vendor_product.MEDIA_SECURE_DECODERS if secure else vendor_product.MEDIA_HW_DECODERS,
+                             vendor_product.media_variant_decoders(path))
             with self.assertRaises(VendorError): vendor_product.media_hwdec_config(path, b'unreviewed')
         self.assertEqual(('c2.qti.avc.decoder', 'c2.qti.hevc.decoder', 'c2.qti.vp9.decoder'),
                          vendor_product.MEDIA_HW_DECODERS)
-        self.assertFalse([n for n in vendor_product.MEDIA_HW_DECODERS if 'secure' in n or 'low_latency' in n])
+        self.assertEqual(tuple(n + '.secure' for n in vendor_product.MEDIA_HW_DECODERS), vendor_product.MEDIA_SECURE_DECODERS)
         # Every derived file is copied into the vendor image.
         make = self.render()['device-vendor.mk'].decode()
         for path in vendor_product.MEDIA_HWDEC_COPIES:
             self.assertIn('PRODUCT_COPY_FILES += vendor/fairphone/FP6/files/' + path + ':$(TARGET_COPY_OUT_VENDOR)/'
                           + path.removeprefix('vendor/') + '\n', make)
-        self.assertNotIn('secdec', make)
 
     def test_media_codec_list_with_hardware_decoders_keeps_only_the_allowed_ones(self):
         def codec(name, kind, extra=''):
@@ -810,7 +816,8 @@ class NativeProductTests(unittest.TestCase):
                  '    <Decoders>\n        <!-- C2 decoders -->\n' + decoders + '    </Decoders>\n'
                  '    <Encoders>\n' + encoders + '    </Encoders>\n'
                  '    <Include href="media_codecs_google_c2.xml" />\n</MediaCodecs>\n').encode()
-        derived = vendor_product.media_decoder_codec_list(stock)
+        clear, secure = vendor_product.MEDIA_HW_DECODERS, vendor_product.MEDIA_SECURE_DECODERS
+        derived = vendor_product.media_decoder_codec_list(stock, clear)
         self.assertNotIn(b'secure', derived)
         self.assertNotIn(b'low_latency', derived)
         for name in vendor_product.MEDIA_HW_DECODERS + vendor_product.MEDIA_ENCODERS:
@@ -820,17 +827,38 @@ class NativeProductTests(unittest.TestCase):
         # A missing allowed decoder, an unknown one left in Encoders, a second
         # section or a clear decoder that requires secure playback is refused.
         with self.assertRaises(VendorError):
-            vendor_product.media_decoder_codec_list(stock.replace(b'c2.qti.vp9.decoder"', b'c2.qti.vp8.decoder"'))
+            vendor_product.media_decoder_codec_list(stock.replace(b'c2.qti.vp9.decoder"', b'c2.qti.vp8.decoder"'), clear)
         with self.assertRaises(VendorError):
             vendor_product.media_decoder_codec_list(stock.replace(
-                b'    <Encoders>\n', b'    <Encoders>\n' + codec('c2.qti.av1.decoder.secure', 'video/av01').encode()))
+                b'    <Encoders>\n', b'    <Encoders>\n' + codec('c2.qti.av1.decoder.secure', 'video/av01').encode()), clear)
         with self.assertRaises(VendorError):
-            vendor_product.media_decoder_codec_list(stock.replace(b'    <Decoders>', b'    <Decoderz>'))
+            vendor_product.media_decoder_codec_list(stock.replace(b'    <Decoders>', b'    <Decoderz>'), clear)
         marked = stock.replace(codec('c2.qti.avc.decoder', 'video/avc').encode(), codec(
             'c2.qti.avc.decoder', 'video/avc', '            <Feature name="secure-playback" required="true" />\n').encode())
         self.assertNotEqual(stock, marked)
         with self.assertRaises(VendorError):
-            vendor_product.media_decoder_codec_list(marked)
+            vendor_product.media_decoder_codec_list(marked, clear)
+        # The secure decoders instead: only those three, each of which requires
+        # secure playback.
+        derived = vendor_product.media_decoder_codec_list(stock, secure)
+        self.assertEqual(3, derived.count(b'<Feature name="secure-playback" required="true" />'))
+        self.assertNotIn(b'low_latency', derived)
+        for name in secure + vendor_product.MEDIA_ENCODERS:
+            self.assertIn(b'"' + name.encode() + b'"', derived)
+        for name in clear:
+            self.assertNotIn(b'"' + name.encode() + b'"', derived)
+        block = codec('c2.qti.hevc.decoder.secure', 'video/avc',
+                      '            <Feature name="secure-playback" required="true" />\n').encode()
+        self.assertEqual(1, stock.count(block))
+        for case, changed in [
+                ('one that ordinary video may use', block.replace(b' required="true"', b'')),
+                ('one without the mark', block.replace(b'            <Feature name="secure-playback" required="true" />\n', b'')),
+                ('one missing', b'')]:
+            with self.subTest(case=case), self.assertRaises(VendorError):
+                vendor_product.media_decoder_codec_list(stock.replace(block, changed), secure)
+        for decoders in (clear + secure, clear[:2], ()):
+            with self.subTest(decoders=decoders), self.assertRaisesRegex(VendorError, 'unreviewed hardware decoder'):
+                vendor_product.media_decoder_codec_list(stock, decoders)
 
     def test_media_target_spec_with_hardware_decoders(self):
         stock = (b'// Qualcomm\n{\n    "Video": {\n'
@@ -841,8 +869,13 @@ class NativeProductTests(unittest.TestCase):
         self.assertEqual({'decoders': list(vendor_product.MEDIA_HW_DECODERS),
                           'encoders': list(vendor_product.MEDIA_ENCODERS)}, available)
         self.assertEqual([], optional)
-        # Only the reviewed clear decoders, all three.
-        for decoders in (('c2.qti.avc.decoder.secure',), vendor_product.MEDIA_HW_DECODERS[:2]):
+        secure = vendor_product.media_encoders_only_target_spec(stock, vendor_product.MEDIA_SECURE_DECODERS)
+        self.assertEqual(({'decoders': list(vendor_product.MEDIA_SECURE_DECODERS),
+                           'encoders': list(vendor_product.MEDIA_ENCODERS)}, []),
+                         vendor_product.media_target_spec_codecs(secure))
+        # Only the three reviewed clear decoders or the three secure ones, never both.
+        for decoders in (('c2.qti.avc.decoder.secure',), vendor_product.MEDIA_HW_DECODERS[:2],
+                         vendor_product.MEDIA_HW_DECODERS + vendor_product.MEDIA_SECURE_DECODERS):
             with self.subTest(decoders=decoders), self.assertRaises(VendorError):
                 vendor_product.media_encoders_only_target_spec(stock, decoders)
 
@@ -1487,15 +1520,169 @@ class NativeProductTests(unittest.TestCase):
         apex = vendor_product.STOCK_APEXES[self.WIDEVINE_APEX]
         self.assertEqual((row['sha256'], row['bytes'], row['metadata']),
                          (apex['sha256'], apex['bytes'], apex['metadata']))
-        # Nothing of the hardware-backed path is selected or configured.
+        # The provisioning tools stay out, and the vendor tree configures nothing: the linker
+        # configuration entry and the build properties belong to the device tree.
         paths = {r['path'] for r in self.recipe['files']} | {r['path'] for r in self.selection['files']}
-        for other in ['vendor/lib64/liboemcrypto.so', 'vendor/lib64/libcpion.so', 'vendor/lib64/libtrustedapploader.so',
-                      'vendor/etc/linker.config.pb', 'vendor/bin/StoreKeybox', 'vendor/bin/KmInstallKeybox',
+        for other in ['vendor/etc/linker.config.pb', 'vendor/bin/StoreKeybox', 'vendor/bin/KmInstallKeybox',
                       'vendor/bin/hdcp1prov', 'vendor/bin/hdcp2p2prov', 'vendor/bin/wfdhdcphalservice']:
             self.assertNotIn(other, paths)
-        for marker in ['oemcrypto', 'libcpion', 'libtrustedapploader', 'linker.config', 'LINKER_CONFIG',
-                       'drm.service.enabled']:
+        for marker in ['linker.config', 'LINKER_CONFIG', 'vendor.wv.oemcrypto', 'drm.service.enabled']:
             self.assertNotIn(marker, bp + make)
+
+    # The three libraries of stock 17.48: hash, size, selected libraries they link, and every DT_NEEDED name.
+    WIDEVINE_LIBRARIES = {
+        'vendor/lib64/liboemcry_fp.so': (
+            '4efa85060a88764473981f84db3fd5d814f470cc750f4e058a7ec170f8939947', 246736,
+            ['vendor/lib64/libQSEEComAPI.so', 'vendor/lib64/libcpion.so', 'vendor/lib64/libminkdescriptor.so',
+             'vendor/lib64/libtrustedapploader.so', 'vendor/lib64/vendor.qti.hardware.display.config-V7-ndk.so'],
+            ['libutils.so', 'liblog.so', 'libQSEEComAPI.so', 'libcpion.so', 'libminkdescriptor.so', 'libcutils.so',
+             'libtrustedapploader.so', 'vendor.qti.hardware.display.config-V7-ndk.so', 'libpower.so', 'libcrypto.so',
+             'libbinder_ndk.so', 'libc++.so', 'libc.so', 'libm.so', 'libdl.so']),
+        'vendor/lib64/libcpion.so': (
+            '593f1a94afdd5543577a0a1dc68a46ec748d431ba8e3f2ba70e300ebded5f999', 31992,
+            ['vendor/lib64/libvmmem.so'],
+            ['liblog.so', 'libdmabufheap.so', 'libvmmem.so', 'libc++.so', 'libc.so', 'libm.so', 'libdl.so']),
+        'vendor/lib64/libtrustedapploader.so': (
+            'ecc9e3ace811ecae5843ea91ec9f74c08b74601cd22be2a07ec4d155c8f21aa2', 62224,
+            ['vendor/lib64/libminkdescriptor.so', 'vendor/lib64/libminksocket_vendor.so', 'vendor/lib64/libqcbor.so'],
+            ['liblog.so', 'libminkdescriptor.so', 'libminksocket_vendor.so', 'libqcbor.so', 'libc++.so', 'libc.so',
+             'libm.so', 'libdl.so']),
+    }
+    # Installed under another name: liboemcrypto.so is the device's library in front of it.
+    OEMCRYPTO = 'vendor/lib64/liboemcry_fp.so'
+
+    def test_widevine_hardware_backed_library_is_selected_with_what_it_links(self):
+        rows = {r['path']: r for r in self.recipe['files']}
+        elfs = {r['path']: r for r in self.selection['files']}
+        apex = rows[self.WIDEVINE_APEX]
+        # Each edge has the form every other consumer of that library uses.
+        forms = {e['needed']: {k: v for k, v in e.items() if k != 'consumer'}
+                 for e in self.selection['edges'] if e['consumer'] not in self.WIDEVINE_LIBRARIES}
+        for path, (sha256, size, dependencies, needed) in self.WIDEVINE_LIBRARIES.items():
+            with self.subTest(path=path):
+                row = rows[path]
+                # The exact stock file, in the Widevine family, with its stock owner, mode and label.
+                source = path if path != self.OEMCRYPTO else 'vendor/lib64/liboemcrypto.so'
+                self.assertEqual((source, sha256, size, apex['component_id'], apex['inventory_ref'], dependencies),
+                                 (row['input'], row['sha256'], row['bytes'], row['component_id'],
+                                  row['inventory_ref'], row['dependencies']))
+                self.assertNotIn('runtime_dependencies', row)
+                self.assertEqual({'uid': 0, 'gid': 0, 'mode': 0o644, 'selinux': 'u:object_r:vendor_file:s0',
+                                  'capabilities_hex': ''}, row['metadata'])
+                self.assertEqual({'path': path, 'sha256': sha256, 'bytes': size}, elfs[path])
+                # One edge for every library the file names, and no other.
+                edges = [e for e in self.selection['edges'] if e['consumer'] == path]
+                self.assertEqual(sorted(needed), [e['needed'] for e in edges])
+                self.assertEqual(dependencies, sorted(e['provider'] for e in edges if e['kind'] == 'selected-stock'))
+                for edge in edges:
+                    if edge.get('provider') not in self.WIDEVINE_LIBRARIES:
+                        self.assertEqual(forms[edge['needed']], {k: v for k, v in edge.items() if k != 'consumer'})
+        # No stock file links it (the device's liboemcrypto does), so it is a root.
+        self.assertNotIn('vendor/lib64/liboemcrypto.so', {**rows, **elfs})
+        self.assertIn(self.OEMCRYPTO, self.selection['roots'])
+        self.assertFalse([e for e in self.selection['edges'] if e.get('provider') == self.OEMCRYPTO])
+        for path in ('vendor/lib64/libcpion.so', 'vendor/lib64/libtrustedapploader.so'):
+            self.assertNotIn(path, self.selection['roots'])
+            self.assertEqual([self.OEMCRYPTO],
+                             [e['consumer'] for e in self.selection['edges'] if e.get('provider') == path])
+        self.assertLessEqual(set(self.WIDEVINE_LIBRARIES), vendor_product.reachable(self.selection))
+
+    def test_widevine_libraries_are_rendered_as_vendor_libraries(self):
+        rendered = self.render()
+        bp, make = rendered['Android.bp'].decode(), rendered['device-vendor.mk'].decode()
+        modules = json.loads(rendered['modules.json'])
+        packages = make.split('PRODUCT_PACKAGES += ')[1].split('\n')[0].split()
+        expected = {
+            'liboemcry_fp': ['fp6_stock_vendor_lib64_libQSEEComAPI', 'fp6_stock_vendor_lib64_libcpion',
+                             'fp6_stock_vendor_lib64_libminkdescriptor', 'fp6_stock_vendor_lib64_libtrustedapploader',
+                             'libbinder_ndk', 'libc', 'libc++', 'libcrypto', 'libcutils', 'libdl', 'liblog', 'libm',
+                             'libpower', 'libutils', 'vendor.qti.hardware.display.config-V7-ndk'],
+            # The source-built libvmmem replaces the stock one it was linked against.
+            'libcpion': ['libc', 'libc++', 'libdl', 'libdmabufheap', 'liblog', 'libm', 'libvmmem'],
+            'libtrustedapploader': ['fp6_stock_vendor_lib64_libminkdescriptor',
+                                    'fp6_stock_vendor_lib64_libminksocket_vendor', 'fp6_stock_vendor_lib64_libqcbor',
+                                    'libc', 'libc++', 'libdl', 'liblog', 'libm'],
+        }
+        for stem, shared in expected.items():
+            # The device library links the stock Widevine library by its own name.
+            name = stem if stem == 'liboemcry_fp' else 'fp6_stock_vendor_lib64_' + stem
+            with self.subTest(stem=stem):
+                self.assertIn('cc_prebuilt_library_shared {\n'
+                              '    name: "' + name + '",\n'
+                              '    vendor: true,\n'
+                              '    compile_multilib: "64",\n'
+                              '    srcs: ["files/vendor/lib64/' + stem + '.so"],\n'
+                              '    stem: "' + stem + '",\n'
+                              '    strip: { none: true, },\n'
+                              '    shared_libs: ' + json.dumps(shared) + ',\n'
+                              '    system_shared_libs: [],\n'
+                              '}\n', bp)
+                self.assertIn(name, modules)
+                self.assertIn(name, packages)
+                # Its module installs it in /vendor/lib64. It is never copied.
+                self.assertNotIn('lib64/' + stem + '.so:', make)
+
+    def test_widevine_library_is_installed_only_as_a_root_with_its_whole_closure(self):
+        # Without the root nothing reaches the three libraries: they would stay uninstalled.
+        self.selection['roots'].remove(self.OEMCRYPTO)
+        self.assertFalse(set(self.WIDEVINE_LIBRARIES) & vendor_product.reachable(self.selection))
+        rendered = self.render()
+        for marker in (b'liboemcry', b'libcpion', b'libtrustedapploader'):
+            self.assertNotIn(marker, rendered['Android.bp'] + rendered['device-vendor.mk'])
+        self.assertIn(b'name: "com.google.android.widevine"', rendered['Android.bp'])
+
+    def test_widevine_library_name_rewrite(self):
+        rows = {r['path']: r for r in self.recipe['files']}
+        self.assertEqual({self.OEMCRYPTO}, set(vendor_product.SONAME_REWRITES))
+        rule = vendor_product.SONAME_REWRITES[self.OEMCRYPTO]
+        self.assertEqual(('liboemcrypto.so', 'liboemcry_fp.so', rows[self.OEMCRYPTO]['sha256']),
+                         (rule['from'], rule['to'], rule['source_sha256']))
+        self.assertEqual(self.OEMCRYPTO, 'vendor/lib64/' + rule['to'])
+        with self.assertRaisesRegex(VendorError, 'input differs from reviewed blob'):
+            vendor_product.soname_rewrite(self.OEMCRYPTO, b'unreviewed')
+
+        def library(dynstr=b'\0libc.so\0_oecc01\0liboemcrypto.so\0', entries=((1, 1), (14, 17)), symbol=9):
+            import struct
+            dynamic = b''.join(struct.pack('<qQ', *e) for e in (*entries, (0, 0)))
+            return self.elf_image(dynstr, dynamic, bytes(24) + struct.pack('<IBBHQQ', symbol, 0x12, 0, 1, 0, 0))
+        digest = lambda data: hashlib.sha256(data).hexdigest()
+        stock = library()
+        expected = stock.replace(b'\0liboemcrypto.so\0', b'\0liboemcry_fp.so\0')
+        with mock.patch.dict(vendor_product.SONAME_REWRITES,
+                             {self.OEMCRYPTO: dict(rule, source_sha256=digest(stock), sha256=digest(expected))}):
+            self.assertEqual(expected, vendor_product.soname_rewrite(self.OEMCRYPTO, stock))
+        with mock.patch.dict(vendor_product.SONAME_REWRITES, {self.OEMCRYPTO: dict(rule, source_sha256=digest(stock))}):
+            with self.assertRaisesRegex(VendorError, 'differs from reviewed result'):
+                vendor_product.soname_rewrite(self.OEMCRYPTO, stock)
+        self.assertEqual(3, sum(a != b for a, b in zip(stock, expected)))
+        rename = lambda data: vendor_product.rewrite_dynamic_name(data, vendor_product.SONAME, rule['from'], rule['to'])
+        # Only the library's own name: a dependency of that name is not one, and shared bytes are refused.
+        for case, data, message in [
+                ('a dependency of that name', library(entries=((1, 1), (1, 17))), 'not present exactly once'),
+                ('no name', library(entries=((1, 1),)), 'not present exactly once'),
+                ('renamed already', expected, 'not present exactly once'),
+                ('a symbol that shares its bytes', library(symbol=20), 'shared with another reference'),
+                ('a dependency on the same string', library(entries=((1, 17), (14, 17))), 'shared with another reference')]:
+            with self.subTest(case=case), self.assertRaisesRegex(VendorError, message):
+                rename(data)
+
+    def test_widevine_library_with_a_missing_or_changed_dependency_is_rejected(self):
+        for path in ('vendor/lib64/libcpion.so', 'vendor/lib64/libtrustedapploader.so'):
+            recipe, unlinked, unlisted = (copy.deepcopy(d) for d in (self.recipe, self.selection, self.selection))
+            recipe['files'] = [r for r in recipe['files'] if r['path'] != path]
+            unlinked['edges'] = [e for e in unlinked['edges']
+                                 if not (e['consumer'] == self.OEMCRYPTO and e.get('provider') == path)]
+            unlisted['files'] = [r for r in unlisted['files'] if r['path'] != path]
+            for case, inputs, error in [('no recipe row', (recipe, self.selection), 'identity differs'),
+                                        ('no edge', (self.recipe, unlinked), 'incomplete selected ELF dependency edges'),
+                                        ('no ELF row', (self.recipe, unlisted), 'undeclared ELF')]:
+                with self.subTest(path=path, case=case), self.assertRaisesRegex(VendorError, error):
+                    vendor_product.render(*inputs, 'synthetic_notice_kind')
+        for path in self.WIDEVINE_LIBRARIES:
+            selection = copy.deepcopy(self.selection)
+            next(r for r in selection['files'] if r['path'] == path)['sha256'] = '0' * 64
+            with self.subTest(changed=path), self.assertRaisesRegex(VendorError, 'identity differs'):
+                vendor_product.render(self.recipe, selection, 'synthetic_notice_kind')
 
     def test_unreviewed_or_changed_stock_apex_rejected(self):
         row = next(r for r in self.recipe['files'] if r['path'] == self.WIDEVINE_APEX)

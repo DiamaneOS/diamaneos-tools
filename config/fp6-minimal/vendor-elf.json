@@ -1221,6 +1221,11 @@
       "bytes": 24176
     },
     {
+      "path": "vendor/lib64/libcpion.so",
+      "sha256": "593f1a94afdd5543577a0a1dc68a46ec748d431ba8e3f2ba70e300ebded5f999",
+      "bytes": 31992
+    },
+    {
       "path": "vendor/lib64/libdiag.so",
       "sha256": "dc27eb6a5336450055dde5e55088fff212065e334c60761015198448d9bcd762",
       "bytes": 330736
@@ -1524,6 +1529,11 @@
       "path": "vendor/lib64/libnicm_utils.so",
       "sha256": "33482c572c944edaaa499097d7079f7383017a00b48d612b6716fd7dac646b2e",
       "bytes": 263544
+    },
+    {
+      "path": "vendor/lib64/liboemcry_fp.so",
+      "sha256": "4efa85060a88764473981f84db3fd5d814f470cc750f4e058a7ec170f8939947",
+      "bytes": 246736
     },
     {
       "path": "vendor/lib64/libopencv.so",
@@ -2059,6 +2069,11 @@
       "path": "vendor/lib64/libtinyxml2_1.so",
       "sha256": "26eb6bb8f3532a357a4864d85c9e250d2f709f03d509f9f9c34c870f5f36d725",
       "bytes": 115720
+    },
+    {
+      "path": "vendor/lib64/libtrustedapploader.so",
+      "sha256": "ecc9e3ace811ecae5843ea91ec9f74c08b74601cd22be2a07ec4d155c8f21aa2",
+      "bytes": 62224
     },
     {
       "path": "vendor/lib64/libubwcp.so",
@@ -27916,6 +27931,60 @@
       "provider": "vendor/lib64/libxml.so"
     },
     {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libc++.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libc.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libdl.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libdmabufheap.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "liblog.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libm.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libcpion.so",
+      "needed": "libvmmem.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libvmmem.so"
+    },
+    {
       "consumer": "vendor/lib64/libdiag.so",
       "needed": "libc++.so",
       "kind": "platform-or-vndk34",
@@ -33248,6 +33317,116 @@
       "export_lists": [
         "/etc/vndkcore.libraries.34.txt"
       ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libQSEEComAPI.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libQSEEComAPI.so"
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libbinder_ndk.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libc++.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libc.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libcpion.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libcpion.so"
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libcrypto.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndkcore.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libcutils.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libdl.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "liblog.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libm.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libminkdescriptor.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libminkdescriptor.so"
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libpower.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndkcore.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libtrustedapploader.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libtrustedapploader.so"
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "libutils.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/liboemcry_fp.so",
+      "needed": "vendor.qti.hardware.display.config-V7-ndk.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/vendor.qti.hardware.display.config-V7-ndk.so"
     },
     {
       "consumer": "vendor/lib64/libopencv.so",
@@ -40710,6 +40889,64 @@
       "export_lists": [
         "/etc/llndk.libraries.34.txt"
       ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libc++.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/vndksp.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libc.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libdl.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "liblog.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libm.so",
+      "kind": "platform-or-vndk34",
+      "export_lists": [
+        "/etc/llndk.libraries.34.txt"
+      ]
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libminkdescriptor.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libminkdescriptor.so"
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libminksocket_vendor.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libminksocket_vendor.so"
+    },
+    {
+      "consumer": "vendor/lib64/libtrustedapploader.so",
+      "needed": "libqcbor.so",
+      "kind": "selected-stock",
+      "provider": "vendor/lib64/libqcbor.so"
     },
     {
       "consumer": "vendor/lib64/libubwcp.so",
@@ -48291,7 +48528,8 @@
     "vendor/bin/hw/cameraalgoservice",
     "vendor/lib64/libtctcameraalgo.so",
     "vendor/lib64/libTclImage_ImageEngine.so",
-    "vendor/lib64/libc++_shared.so"
+    "vendor/lib64/libc++_shared.so",
+    "vendor/lib64/liboemcry_fp.so"
   ],
   "firmware_inputs": [
     {

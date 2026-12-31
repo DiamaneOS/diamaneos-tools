@@ -461,6 +461,8 @@ carries the digest of the set's `SHA256SUMS`. Every set gets these checks:
 | `rkp-names` | `rkpnames` stores the names the build attests, and only on firmware whose KeyMint, TrustZone and bootloader were checked. The firmware the set carries is one of them. |
 | `rkp-names-start` | `rkpnames` starts only when Settings asks, for a check or for the one write. |
 | `rkp-names-control` | Only `init` starts or stops `rkpnames` by name. |
+| `widevine-control` | Only `init` starts or stops the hardware-backed Widevine service by name. |
+| `widevine-hardware-start` | One init file defines and starts the hardware-backed Widevine service. |
 | `tee-storage-release-start` | Only its own init file names `tee_storage_release`, which removes the read-only mounts at a shutdown. |
 | `selinux-enforcing` | No permissive domain beyond what the variant allows. |
 | `bootconfig` | The required bootconfig is there, and nothing overrides SELinux. |

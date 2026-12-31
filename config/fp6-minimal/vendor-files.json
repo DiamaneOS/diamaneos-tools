@@ -16356,12 +16356,84 @@
       "notices": [
         "9d5605141e826ec7c2bdf436496e9979607e301e0a794d82943464518f252d91"
       ],
-      "purpose": "Stock Widevine DRM HAL package, unchanged and with its own signatures: the service, its init file, its VINTF fragment and its own libcrypto. Installed as a prebuilt APEX and run with its built-in software protection only. The TEE-backed liboemcrypto.so is not selected.",
+      "purpose": "Stock Widevine DRM HAL package, unchanged and with its own signatures: the service, its init file, its VINTF fragment and its own libcrypto. Installed as a prebuilt APEX. For protected video it loads the device library liboemcrypto.so from /vendor/lib64, which stands in front of the stock TEE-backed one.",
       "metadata": {
         "uid": 0,
         "gid": 0,
         "mode": 420,
         "selinux": "u:object_r:vendor_apex_file:s0",
+        "capabilities_hex": ""
+      }
+    },
+    {
+      "input": "vendor/lib64/liboemcrypto.so",
+      "path": "vendor/lib64/liboemcry_fp.so",
+      "sha256": "4efa85060a88764473981f84db3fd5d814f470cc750f4e058a7ec170f8939947",
+      "bytes": 246736,
+      "component_id": "graphics-display-media",
+      "inventory_ref": "userspace_hal_families:widevine-drm",
+      "dependencies": [
+        "vendor/lib64/libQSEEComAPI.so",
+        "vendor/lib64/libcpion.so",
+        "vendor/lib64/libminkdescriptor.so",
+        "vendor/lib64/libtrustedapploader.so",
+        "vendor/lib64/vendor.qti.hardware.display.config-V7-ndk.so"
+      ],
+      "notices": [
+        "9d5605141e826ec7c2bdf436496e9979607e301e0a794d82943464518f252d91"
+      ],
+      "purpose": "Stock TEE-backed Widevine library (OEMCrypto), installed as liboemcry_fp.so with its own name (SONAME) changed to match. The Widevine package loads the device library liboemcrypto.so with dlopen from /vendor/lib64, which the vendor linker configuration offers to it, and that one links this library.",
+      "metadata": {
+        "uid": 0,
+        "gid": 0,
+        "mode": 420,
+        "selinux": "u:object_r:vendor_file:s0",
+        "capabilities_hex": ""
+      }
+    },
+    {
+      "input": "vendor/lib64/libcpion.so",
+      "path": "vendor/lib64/libcpion.so",
+      "sha256": "593f1a94afdd5543577a0a1dc68a46ec748d431ba8e3f2ba70e300ebded5f999",
+      "bytes": 31992,
+      "component_id": "graphics-display-media",
+      "inventory_ref": "userspace_hal_families:widevine-drm",
+      "dependencies": [
+        "vendor/lib64/libvmmem.so"
+      ],
+      "notices": [
+        "9d5605141e826ec7c2bdf436496e9979607e301e0a794d82943464518f252d91"
+      ],
+      "purpose": "Stock buffer library linked by the stock Widevine library: QSEECom heap allocations, lending protected buffers and the crypto engine mappings.",
+      "metadata": {
+        "uid": 0,
+        "gid": 0,
+        "mode": 420,
+        "selinux": "u:object_r:vendor_file:s0",
+        "capabilities_hex": ""
+      }
+    },
+    {
+      "input": "vendor/lib64/libtrustedapploader.so",
+      "path": "vendor/lib64/libtrustedapploader.so",
+      "sha256": "ecc9e3ace811ecae5843ea91ec9f74c08b74601cd22be2a07ec4d155c8f21aa2",
+      "bytes": 62224,
+      "component_id": "graphics-display-media",
+      "inventory_ref": "userspace_hal_families:widevine-drm",
+      "dependencies": [
+        "vendor/lib64/libminkdescriptor.so",
+        "vendor/lib64/libminksocket_vendor.so",
+        "vendor/lib64/libqcbor.so"
+      ],
+      "notices": [
+        "9d5605141e826ec7c2bdf436496e9979607e301e0a794d82943464518f252d91"
+      ],
+      "purpose": "Stock library linked by the stock Widevine library: reads the Widevine trusted app from the modem partition and loads it into the TEE.",
+      "metadata": {
+        "uid": 0,
+        "gid": 0,
+        "mode": 420,
+        "selinux": "u:object_r:vendor_file:s0",
         "capabilities_hex": ""
       }
     },

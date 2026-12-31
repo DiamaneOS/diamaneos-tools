@@ -272,10 +272,10 @@ STOCK_DATA = set(STOCK_LIBRARIES) | set(STOCK_LIBRARIES.values()) | {'product/et
 # in config/fp6-image-checks.json. Any other vendor/apex path is refused.
 STOCK_APEXES = {
  # Widevine DRM HAL (IDrmFactory/widevine) with its init file, VINTF fragment
- # and own libcrypto, run with its built-in software protection only. The
- # hardware-backed path is not selected: the TEE-backed liboemcrypto.so, which
- # stock keeps outside the package in /vendor/lib64, and the two stock
- # libraries it needs (libcpion, libtrustedapploader).
+ # and own libcrypto. The device init file (media/init.fp6.drm.rc) runs it with
+ # its built-in software protection, or with the hardware-backed library, which
+ # stock keeps outside the package in /vendor/lib64 as liboemcrypto.so. Here
+ # that name is a device library in front of it (OEMCRYPTO_LIBRARY).
  'vendor/apex/com.google.android.widevine.nonupdatable.apex': {
   'name': 'com.google.android.widevine', 'bytes': 4284416,
   'sha256': '008e4037a9176952a41fe69e78d485d317cd874632bd2c0ad12869f3cd2c879a',
@@ -306,7 +306,9 @@ def notice_license(partition):
 # services (Fairphone published only their headers), the tuning server and the
 # voice UI interface, linked by the source-built PAL, AGM and AGM HIDL service
 # (device audio/). Their own stock dependencies keep the fp6_stock_ names.
-SOURCE_LINKED_STOCK = {'libar-gsl', 'libats', 'liblx-osal', 'libvui_intf'}
+# liboemcry_fp is the stock Widevine library, linked by the device's
+# liboemcrypto (OEMCRYPTO_LIBRARY).
+SOURCE_LINKED_STOCK = {'libar-gsl', 'libats', 'liblx-osal', 'libvui_intf', 'liboemcry_fp'}
 
 
 def module(path):
@@ -606,6 +608,33 @@ STRING_REWRITES = {
 OPENCL_RUNTIME = 'vendor/lib64/fpcOpenCL.so'
 
 
+# Stock libraries installed under another name of the same length, with their
+# SONAME renamed to match (rewrite_dynamic_name); input and output bytes are
+# pinned.
+# - The hardware-backed Widevine library. The Widevine service opens
+#   liboemcrypto.so, which is a device library (media/oemcrypto) that links
+#   this one and starts the Widevine trusted app once instead of at every use.
+OEMCRYPTO_LIBRARY = 'vendor/lib64/liboemcry_fp.so'
+SONAME_REWRITES = {
+ OEMCRYPTO_LIBRARY: {
+  'from': 'liboemcrypto.so', 'to': 'liboemcry_fp.so',
+  'source_sha256': '4efa85060a88764473981f84db3fd5d814f470cc750f4e058a7ec170f8939947',
+  'sha256': '248568833323dfb541362725072dd9b004542defeeebd8a90732f00bc927748c',
+  'reason': 'Install the stock Widevine library as liboemcry_fp.so, behind the device\'s liboemcrypto.so'},
+}
+
+
+def soname_rewrite(path, original):
+    """Apply the reviewed SONAME rewrite of one stock blob; its input and result are pinned."""
+    rewrite = SONAME_REWRITES[path]
+    if hashlib.sha256(original).hexdigest() != rewrite['source_sha256']:
+        raise VendorError('name rewrite input differs from reviewed blob')
+    derived = rewrite_dynamic_name(original, SONAME, rewrite['from'], rewrite['to'])
+    if hashlib.sha256(derived).hexdigest() != rewrite['sha256']:
+        raise VendorError('name rewrite differs from reviewed result')
+    return derived
+
+
 def string_rewrite(path, original):
     """Apply the reviewed string rewrite of one stock blob; its input and result are pinned."""
     rewrite = STRING_REWRITES[path]
@@ -761,8 +790,16 @@ def redirect_import(data, old, new):
     return bytes(data)
 
 
+NEEDED, SONAME = 1, 14  # dynamic section tags
+
+
 def rewrite_needed(data, needed, replacement):
     """Rename one DT_NEEDED string in place; refuse if any other reference shares its bytes."""
+    return rewrite_dynamic_name(data, NEEDED, needed, replacement)
+
+
+def rewrite_dynamic_name(data, entry, needed, replacement):
+    """Rename the string of one NEEDED or SONAME entry in place; refuse if any other reference shares its bytes."""
     import struct
     if len(needed) != len(replacement) or data[:5] != b'\x7fELF\x02' or data[5] != 1:
         raise VendorError('unsupported dependency rewrite')
@@ -782,9 +819,9 @@ def rewrite_needed(data, needed, replacement):
     references, targets = [], []
     for offset in range(dynamic[0][4], dynamic[0][4] + dynamic[0][5], 16):
         tag, value = struct.unpack_from('<qQ', data, offset)
-        if tag in (1, 14, 15, 29):  # NEEDED, SONAME, RPATH, RUNPATH
+        if tag in (NEEDED, SONAME, 15, 29):  # and RPATH, RUNPATH
             references.append(value)
-            if tag == 1 and data[base + value:base + value + len(needed) + 1] == needed.encode() + b'\0':
+            if tag == entry and data[base + value:base + value + len(needed) + 1] == needed.encode() + b'\0':
                 targets.append(value)
     for offset in range(dynsym[0][4], dynsym[0][4] + dynsym[0][5], 24):
         references.append(struct.unpack_from('<I', data, offset)[0])
@@ -1659,10 +1696,13 @@ MEDIA_ENCODERS = ('c2.qti.avc.encoder', 'c2.qti.hevc.encoder', 'c2.qti.hevc.enco
 # Hardware video decoding for all video (a choice in Settings that is off by
 # default, device media/media.mk): a second pair of pinned derivations, the
 # _volcano_v1_hwdec variant, which the device selects at boot only when the
-# user chose it. It adds the three non-secure decoders to both files. The
-# secure (DRM) and low-latency variants stay out. The device's configuration
-# check (media/seccomp) requires exactly these lists in the codec service.
+# user chose it. It adds the three clear decoders to both files. A third pair,
+# the _volcano_v1_secdec variant, is for the choice "Protected video only" and
+# adds the three secure (DRM) decoders instead. No variant has both, and the
+# low-latency decoders stay out of all. The device's configuration check
+# (media/seccomp) requires exactly these lists in the codec service.
 MEDIA_HW_DECODERS = ('c2.qti.avc.decoder', 'c2.qti.hevc.decoder', 'c2.qti.vp9.decoder')
+MEDIA_SECURE_DECODERS = ('c2.qti.avc.decoder.secure', 'c2.qti.hevc.decoder.secure', 'c2.qti.vp9.decoder.secure')
 MEDIA_HWDEC_COPIES = {
     'vendor/etc/media_codecs_volcano_v1_hwdec.xml': {
         'from': 'vendor/etc/media_codecs_volcano_v1.xml',
@@ -1676,6 +1716,18 @@ MEDIA_HWDEC_COPIES = {
         'sha256': '2797fd3f359a33c14817544ef88ef2870b3552551f9b53112746fdfe103a253a',
         'reason': 'Target specification with hardware decoding for all video: the five hardware encoders '
                   'and the three non-secure hardware decoders'},
+    'vendor/etc/media_codecs_volcano_v1_secdec.xml': {
+        'from': 'vendor/etc/media_codecs_volcano_v1.xml',
+        'source_sha256': 'f908ff1aad55132f6838cd8e959f3f13734e3ffae25695151cdd54bbd91c5fb9',
+        'sha256': 'a5e1dc5669764628ce4de80ebab4afb475ea05cad98240043410fd0cc727c2ac',
+        'reason': 'Codec list with hardware decoding for protected video only: the hardware encoders and the '
+                  'three secure hardware decoders'},
+    'vendor/etc/media_volcano_v1_secdec/video_system_specs.json': {
+        'from': 'vendor/etc/media_volcano_v1/video_system_specs.json',
+        'source_sha256': '994abc6e26e3225e3ee64cd6b460817036624a17b78d7a3a9bcb4930e96ccc09',
+        'sha256': 'f44baabbf6745f7ebc1222bc0edf6032c93a08e63a8f389c3d97341911cddad5',
+        'reason': 'Target specification with hardware decoding for protected video only: the five hardware '
+                  'encoders and the three secure hardware decoders'},
 }
 MEDIA_CONFIG_REWRITES = {
     'vendor/etc/media_codecs_volcano_v1.xml': {
@@ -1708,8 +1760,16 @@ def media_encoders_only_codec_list(data):
     return derived
 
 
-def media_decoder_codec_list(data):
-    """Keep only the allowed hardware decoders in the codec list; every other byte stays."""
+def media_variant_decoders(path):
+    """The decoders of a hardware decoding variant (MEDIA_HWDEC_COPIES), by its path."""
+    decoders = {'hwdec': MEDIA_HW_DECODERS, 'secdec': MEDIA_SECURE_DECODERS}
+    return decoders[re.search(r'_volcano_v1_([a-z]+)[./]', path).group(1)]
+
+
+def media_decoder_codec_list(data, decoders):
+    """Keep only the given hardware decoders in the codec list; every other byte stays."""
+    if decoders not in (MEDIA_HW_DECODERS, MEDIA_SECURE_DECODERS):
+        raise VendorError('unreviewed hardware decoder')
     section = re.search(rb'\n    <Decoders>\n.*?\n    </Decoders>\n', data, flags=re.S)
     if section is None or data.count(b'<Decoders>') != 1:
         raise VendorError('codec list differs from reviewed structure')
@@ -1718,12 +1778,12 @@ def media_decoder_codec_list(data):
     kept, removed = [], []
     def keep(match):
         name = match.group(1).decode()
-        (kept if name in MEDIA_HW_DECODERS else removed).append(name)
-        return match.group(0) if name in MEDIA_HW_DECODERS else b''
-    decoders = block.sub(keep, section.group(0))
-    if sorted(kept) != sorted(MEDIA_HW_DECODERS) or not removed:
+        (kept if name in decoders else removed).append(name)
+        return match.group(0) if name in decoders else b''
+    listed = block.sub(keep, section.group(0))
+    if sorted(kept) != sorted(decoders) or not removed:
         raise VendorError('codec list differs from reviewed structure')
-    derived = data[:section.start()] + decoders + data[section.end():]
+    derived = data[:section.start()] + listed + data[section.end():]
     import xml.etree.ElementTree as ET
     try:
         root = ET.fromstring(derived)
@@ -1731,9 +1791,17 @@ def media_decoder_codec_list(data):
         raise VendorError('derived codec list is not well formed') from None
     sections = {child.tag: [codec.get('name') for codec in child.iter('MediaCodec')]
                 for child in root if child.tag in ('Decoders', 'Encoders')}
-    if (sorted(sections.get('Decoders', [])) != sorted(MEDIA_HW_DECODERS)
+    # The secure decoders are listed as requiring secure playback, so MediaCodec
+    # never picks one for ordinary video. The clear variant names nothing secure.
+    required = {codec.get('name') for codec in root.iter('MediaCodec')
+                if any(f.get('name') == 'secure-playback' and f.get('required') == 'true'
+                       for f in codec.iter('Feature'))}
+    secure = decoders == MEDIA_SECURE_DECODERS
+    if (sorted(sections.get('Decoders', [])) != sorted(decoders)
             or sorted(sections.get('Encoders', [])) != sorted(MEDIA_ENCODERS)
-            or b'secure-playback' in derived or b'.secure' in derived or b'low_latency' in derived):
+            or required != (set(decoders) if secure else set())
+            or (not secure and (b'secure-playback' in derived or b'.secure' in derived))
+            or b'low_latency' in derived):
         raise VendorError('derived codec list lists more than the allowed hardware codecs')
     return derived
 
@@ -1757,12 +1825,18 @@ def media_encoders_only_target_spec(data, decoders=()):
     if data.count(anchor) != 1 or b'"codecs-available"' in data:
         raise VendorError('target specification differs from reviewed structure')
     if decoders:
-        if set(decoders) != set(MEDIA_HW_DECODERS):
+        if set(decoders) == set(MEDIA_HW_DECODERS):
+            note = (b'\n        // DiamaneOS: hardware video decoding on. libqcodec2_v4l2codec\n'
+                    b'        // registers only the codecs listed here (and under "OptionalCodecs",\n'
+                    b'        // which stays empty): the hardware encoders and the non-secure\n'
+                    b'        // hardware decoders.\n')
+        elif set(decoders) == set(MEDIA_SECURE_DECODERS):
+            note = (b'\n        // DiamaneOS: hardware decoding for protected video only.\n'
+                    b'        // libqcodec2_v4l2codec registers only the codecs listed here (and\n'
+                    b'        // under "OptionalCodecs", which stays empty): the hardware encoders\n'
+                    b'        // and the secure hardware decoders.\n')
+        else:
             raise VendorError('unreviewed hardware decoder')
-        note = (b'\n        // DiamaneOS: hardware video decoding on. libqcodec2_v4l2codec\n'
-                b'        // registers only the codecs listed here (and under "OptionalCodecs",\n'
-                b'        // which stays empty): the hardware encoders and the non-secure\n'
-                b'        // hardware decoders.\n')
         listed = b'\n' + b',\n'.join(b'                "' + name.encode() + b'"' for name in decoders) + b'\n'
     else:
         note = (b'\n        // DiamaneOS: hardware encoders only. libqcodec2_v4l2codec registers\n'
@@ -1802,9 +1876,9 @@ def media_hwdec_config(path, data):
     if hashlib.sha256(data).hexdigest() != rule['source_sha256']:
         raise VendorError('media configuration differs from reviewed EU stock input')
     if path.endswith('.xml'):
-        derived = media_decoder_codec_list(data)
+        derived = media_decoder_codec_list(data, media_variant_decoders(path))
     else:
-        derived = media_encoders_only_target_spec(data, MEDIA_HW_DECODERS)
+        derived = media_encoders_only_target_spec(data, media_variant_decoders(path))
     if hashlib.sha256(derived).hexdigest() != rule['sha256']:
         raise VendorError('derived media configuration differs from reviewed result')
     return derived
@@ -1965,6 +2039,11 @@ def generate(recipe, selection, inputs, output, *, notice_kind, stock, firmware_
             for path, rewrite in sorted(NEEDED_REWRITES.items()):
                 blob = tree / 'files' / path
                 blob.write_bytes(needed_rewrite(path, blob.read_bytes()))
+                provenance['derived_files'].append({'path': path, 'source_sha256': rewrite['source_sha256'],
+                    'sha256': rewrite['sha256'], 'reason': rewrite['reason']})
+            for path, rewrite in sorted(SONAME_REWRITES.items()):
+                blob = tree / 'files' / path
+                blob.write_bytes(soname_rewrite(path, blob.read_bytes()))
                 provenance['derived_files'].append({'path': path, 'source_sha256': rewrite['source_sha256'],
                     'sha256': rewrite['sha256'], 'reason': rewrite['reason']})
             for path, rewrite in sorted(STRING_REWRITES.items()):
