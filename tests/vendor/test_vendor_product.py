@@ -744,10 +744,11 @@ class NativeProductTests(unittest.TestCase):
             self.assertIn('vendor/fairphone/FP6/files/vendor/etc/' + path + ':$(TARGET_COPY_OUT_VENDOR)/etc/' + path, make)
         for name in ['media_codecs_volcano_qv0.xml', 'init.qti.media', 'c2audio']:
             self.assertNotIn(name, make)
-        # The two hardware-decoding variants (device media/media.mk) are
+        # The three hardware-decoding variants (device media/media.mk) are
         # installed next to the encoder-only one.
         for path in ['media_codecs_volcano_v1_hwdec.xml', 'media_volcano_v1_hwdec/video_system_specs.json',
-                     'media_codecs_volcano_v1_secdec.xml', 'media_volcano_v1_secdec/video_system_specs.json']:
+                     'media_codecs_volcano_v1_secdec.xml', 'media_volcano_v1_secdec/video_system_specs.json',
+                     'media_codecs_volcano_v1_alldec.xml', 'media_volcano_v1_alldec/video_system_specs.json']:
             self.assertIn('vendor/fairphone/FP6/files/vendor/etc/' + path + ':$(TARGET_COPY_OUT_VENDOR)/etc/' + path, make)
         self.assertIn('vendor/firmware/vpu20_2v.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/vpu20_2v.mbn', make)
         owners = {r['path']: r['component_id'] for r in self.recipe['files']}
@@ -772,29 +773,34 @@ class NativeProductTests(unittest.TestCase):
         self.assertFalse([n for n in vendor_product.MEDIA_ENCODERS if 'secure' in n or 'decoder' in n])
 
     def test_media_hardware_decoding_variants_bind_the_selected_stock_configs(self):
-        # Two more pinned pairs from the same stock rows: with the three clear
-        # decoders (all video), and with the three secure ones (protected video).
+        # Three more pinned pairs from the same stock rows: with the three clear
+        # decoders, with the three secure ones (protected video), and with both.
         rows = {r['path']: r for r in self.recipe['files']}
         self.assertEqual(set(vendor_product.MEDIA_HWDEC_COPIES),
                          {'vendor/etc/media_codecs_volcano_v1_hwdec.xml',
                           'vendor/etc/media_volcano_v1_hwdec/video_system_specs.json',
                           'vendor/etc/media_codecs_volcano_v1_secdec.xml',
-                          'vendor/etc/media_volcano_v1_secdec/video_system_specs.json'})
-        self.assertEqual(4, len({rule['sha256'] for rule in vendor_product.MEDIA_HWDEC_COPIES.values()}))
+                          'vendor/etc/media_volcano_v1_secdec/video_system_specs.json',
+                          'vendor/etc/media_codecs_volcano_v1_alldec.xml',
+                          'vendor/etc/media_volcano_v1_alldec/video_system_specs.json'})
+        variants = {'hwdec': vendor_product.MEDIA_HW_DECODERS, 'secdec': vendor_product.MEDIA_SECURE_DECODERS,
+                    'alldec': vendor_product.MEDIA_ALL_DECODERS}
+        self.assertEqual(6, len({rule['sha256'] for rule in vendor_product.MEDIA_HWDEC_COPIES.values()}))
         for path, rule in vendor_product.MEDIA_HWDEC_COPIES.items():
             self.assertNotIn(path, rows)
             self.assertIn(rule['from'], vendor_product.MEDIA_CONFIG_REWRITES)
             self.assertEqual(rule['source_sha256'], rows[rule['from']]['sha256'])
             self.assertEqual(rule['source_sha256'], vendor_product.MEDIA_CONFIG_REWRITES[rule['from']]['source_sha256'])
             self.assertNotEqual(rule['sha256'], vendor_product.MEDIA_CONFIG_REWRITES[rule['from']]['sha256'])
-            secure = '_secdec' in path
-            self.assertEqual(rule['from'].replace('_volcano_v1', '_volcano_v1_secdec' if secure else '_volcano_v1_hwdec'), path)
-            self.assertEqual(vendor_product.MEDIA_SECURE_DECODERS if secure else vendor_product.MEDIA_HW_DECODERS,
-                             vendor_product.media_variant_decoders(path))
+            [variant] = [name for name in variants if f'_volcano_v1_{name}' in path]
+            self.assertEqual(rule['from'].replace('_volcano_v1', '_volcano_v1_' + variant), path)
+            self.assertEqual(variants[variant], vendor_product.media_variant_decoders(path))
             with self.assertRaises(VendorError): vendor_product.media_hwdec_config(path, b'unreviewed')
         self.assertEqual(('c2.qti.avc.decoder', 'c2.qti.hevc.decoder', 'c2.qti.vp9.decoder'),
                          vendor_product.MEDIA_HW_DECODERS)
         self.assertEqual(tuple(n + '.secure' for n in vendor_product.MEDIA_HW_DECODERS), vendor_product.MEDIA_SECURE_DECODERS)
+        self.assertEqual(vendor_product.MEDIA_HW_DECODERS + vendor_product.MEDIA_SECURE_DECODERS,
+                         vendor_product.MEDIA_ALL_DECODERS)
         # Every derived file is copied into the vendor image.
         make = self.render()['device-vendor.mk'].decode()
         for path in vendor_product.MEDIA_HWDEC_COPIES:
@@ -856,7 +862,17 @@ class NativeProductTests(unittest.TestCase):
                 ('one missing', b'')]:
             with self.subTest(case=case), self.assertRaises(VendorError):
                 vendor_product.media_decoder_codec_list(stock.replace(block, changed), secure)
-        for decoders in (clear + secure, clear[:2], ()):
+            with self.subTest(case=case, decoders='all'), self.assertRaises(VendorError):
+                vendor_product.media_decoder_codec_list(stock.replace(block, changed), clear + secure)
+        # Both: the six decoders, of which the three secure ones require secure playback.
+        derived = vendor_product.media_decoder_codec_list(stock, vendor_product.MEDIA_ALL_DECODERS)
+        self.assertEqual(3, derived.count(b'<Feature name="secure-playback" required="true" />'))
+        self.assertNotIn(b'low_latency', derived)
+        self.assertEqual(sorted(clear + secure + vendor_product.MEDIA_ENCODERS),
+                         sorted(name.decode() for name in re.findall(rb'<MediaCodec name="([^"]+)"', derived)))
+        with self.assertRaises(VendorError):
+            vendor_product.media_decoder_codec_list(marked, clear + secure)
+        for decoders in (secure + clear, clear + secure[:2], clear[:2], ()):
             with self.subTest(decoders=decoders), self.assertRaisesRegex(VendorError, 'unreviewed hardware decoder'):
                 vendor_product.media_decoder_codec_list(stock, decoders)
 
@@ -873,9 +889,13 @@ class NativeProductTests(unittest.TestCase):
         self.assertEqual(({'decoders': list(vendor_product.MEDIA_SECURE_DECODERS),
                            'encoders': list(vendor_product.MEDIA_ENCODERS)}, []),
                          vendor_product.media_target_spec_codecs(secure))
-        # Only the three reviewed clear decoders or the three secure ones, never both.
+        both = vendor_product.media_encoders_only_target_spec(stock, vendor_product.MEDIA_ALL_DECODERS)
+        self.assertEqual(({'decoders': list(vendor_product.MEDIA_ALL_DECODERS),
+                           'encoders': list(vendor_product.MEDIA_ENCODERS)}, []),
+                         vendor_product.media_target_spec_codecs(both))
+        # Only the three reviewed clear decoders, the three secure ones, or all six.
         for decoders in (('c2.qti.avc.decoder.secure',), vendor_product.MEDIA_HW_DECODERS[:2],
-                         vendor_product.MEDIA_HW_DECODERS + vendor_product.MEDIA_SECURE_DECODERS):
+                         vendor_product.MEDIA_HW_DECODERS + vendor_product.MEDIA_SECURE_DECODERS[:2]):
             with self.subTest(decoders=decoders), self.assertRaises(VendorError):
                 vendor_product.media_encoders_only_target_spec(stock, decoders)
 

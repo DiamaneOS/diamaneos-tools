@@ -6644,7 +6644,7 @@
     },
     {
       "id": "media-codec2-service",
-      "why": "The hardware video codec service is installed with its Codec2 libraries, device rc and manifest, configuration check, seccomp loader and policy, and the three codec configurations (encoders only, with the clear hardware decoders, and with the secure ones). The Android 14 Codec2 framework libraries are on odm.",
+      "why": "The hardware video codec service is installed with its Codec2 libraries, device rc and manifest, configuration check, seccomp loader and policy, and the four codec configurations (encoders only, with the clear hardware decoders, with the secure ones, and with both). The Android 14 Codec2 framework libraries are on odm.",
       "type": "files_present",
       "paths": [
         "VENDOR/bin/hw/vendor.qti.media.c2@1.0-service",
@@ -6669,7 +6669,9 @@
         "VENDOR/etc/media_codecs_volcano_v1_hwdec.xml",
         "VENDOR/etc/media_volcano_v1_hwdec/video_system_specs.json",
         "VENDOR/etc/media_codecs_volcano_v1_secdec.xml",
-        "VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json"
+        "VENDOR/etc/media_volcano_v1_secdec/video_system_specs.json",
+        "VENDOR/etc/media_codecs_volcano_v1_alldec.xml",
+        "VENDOR/etc/media_volcano_v1_alldec/video_system_specs.json"
       ]
     },
     {
@@ -6781,7 +6783,7 @@
     },
     {
       "id": "media-hw-decode-states",
-      "why": "The user's hardware video decoding choice applies once per boot: a stored 1 (all video), 2 (protected video only) or 3 (selected apps), otherwise 0 (never). The state selects the codec list and target specification, and only 1, 2 and 3 open the decoder node to the codec service. 2 selects the secure decoders and is the only state that does. 3 is set up exactly as 1: the codec service then checks each caller.",
+      "why": "The user's hardware video decoding choice applies once per boot. Without protected video it is 0 (never), 1 (all video) or 3 (selected apps), with protected video 2, 4 or 5 in the same order. Anything else stored counts as 0. The state selects the codec list and target specification: 1 and 3 the clear decoders, 2 the secure ones, 4 and 5 both. Only 2, 4 and 5 set the protected video property and the video stack revision Netflix looks for. Every state but 0 opens the decoder node to the codec service. 3 is set up exactly as 1, and 5 as 4: the codec service then checks each caller.",
       "type": "text",
       "files": [
         "VENDOR/etc/init/init.fp6.media.rc"
@@ -6794,22 +6796,49 @@
         "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=2\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
         "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=3\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 3\\n\\n",
         "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=3\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
+        "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=4\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 4\\n\\n",
+        "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=4\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
+        "^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=5\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 5\\n\\n",
+        "(?s)^on zygote-start && property:persist\\.diamaneos\\.hw_video_decode=5\\n.*^on zygote-start\\n    setprop ro\\.vendor\\.diamaneos\\.hw_video_decode 0\\n",
         "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=0\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1\\n(?:\\n|\\Z)",
         "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=1\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_hwdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_hwdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
-        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_secdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_secdec\\n    setprop ro\\.netflix\\.bsp_rev Q7635-39449-1\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
-        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=3\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_hwdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_hwdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)"
+        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_secdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_secdec\\n    setprop ro\\.vendor\\.diamaneos\\.hw_protected_video 1\\n    setprop ro\\.netflix\\.bsp_rev Q7635-39449-1\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
+        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=3\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_hwdec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_hwdec\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
+        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=4\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_alldec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_alldec\\n    setprop ro\\.vendor\\.diamaneos\\.hw_protected_video 1\\n    setprop ro\\.netflix\\.bsp_rev Q7635-39449-1\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)",
+        "^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=5\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_alldec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_alldec\\n    setprop ro\\.vendor\\.diamaneos\\.hw_protected_video 1\\n    setprop ro\\.netflix\\.bsp_rev Q7635-39449-1\\n    wait /dev/video32\\n    chown root mediacodec /dev/video32\\n    chmod 0660 /dev/video32\\n(?:\\n|\\Z)"
       ],
       "absent_regex": [
-        "^on (?!zygote-start && property:persist\\.diamaneos\\.hw_video_decode=[123]$|early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=[0123]$).*hw_video_decode",
-        "(?s)(^[ \\t]+setprop ro\\.vendor\\.diamaneos\\.hw_video_decode .*){5}",
-        "(?s)(^[ \\t]+setprop ro\\.media\\.xml_variant\\.codecs .*){5}",
-        "(?s)(^[ \\t]+setprop vendor\\.media\\.target_variant .*){4}",
-        "(?s)(^[ \\t]+ch(?:own|mod) [^\\n]*/dev/video32\\n.*){7}"
+        "^on (?!zygote-start && property:persist\\.diamaneos\\.hw_video_decode=[1-5]$|early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=[0-5]$).*(?:hw_video_decode|hw_protected_video)",
+        "(?:^[ \\t]+setprop[ \\t]+ro\\.vendor\\.diamaneos\\.hw_video_decode [^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+setprop[ \\t]+ro\\.vendor\\.diamaneos\\.hw_video_decode )[^\\n]*\\n)*){7}",
+        "(?:^[ \\t]+setprop[ \\t]+ro\\.media\\.xml_variant\\.codecs [^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+setprop[ \\t]+ro\\.media\\.xml_variant\\.codecs )[^\\n]*\\n)*){7}",
+        "(?:^[ \\t]+setprop[ \\t]+vendor\\.media\\.target_variant [^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+setprop[ \\t]+vendor\\.media\\.target_variant )[^\\n]*\\n)*){6}",
+        "(?:^[ \\t]+setprop[ \\t]+ro\\.vendor\\.diamaneos\\.hw_protected_video [^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+setprop[ \\t]+ro\\.vendor\\.diamaneos\\.hw_protected_video )[^\\n]*\\n)*){4}",
+        "(?:^[ \\t]+setprop[ \\t]+ro\\.netflix\\.bsp_rev [^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+setprop[ \\t]+ro\\.netflix\\.bsp_rev )[^\\n]*\\n)*){4}",
+        "(?:^[ \\t]+ch(?:own|mod) [^\\n]*/dev/video32\\b[^\\n]*(?:\\n|\\Z)(?:(?![ \\t]+ch(?:own|mod) [^\\n]*/dev/video32\\b)[^\\n]*\\n)*){11}"
+      ]
+    },
+    {
+      "id": "media-hw-protected-video-setters",
+      "why": "Only the init actions of the states with protected video (2, 4 and 5) set the protected video property, on which the hardware-backed Widevine service starts. No other action in any init file names it but in a trigger.",
+      "type": "text",
+      "files": [
+        "SYSTEM/etc/init/**",
+        "SYSTEM_EXT/etc/init/**",
+        "PRODUCT/etc/init/**",
+        "VENDOR/etc/init/**",
+        "ODM/etc/init/**"
+      ],
+      "match": "any",
+      "regex": [
+        "^    setprop ro\\.vendor\\.diamaneos\\.hw_protected_video 1$"
+      ],
+      "absent_regex": [
+        "^(?<!^on early-boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=[245]\\n    setprop ro\\.media\\.xml_variant\\.codecs _volcano_v1_(?:sec|all)dec\\n    setprop vendor\\.media\\.target_variant _volcano_v1_(?:sec|all)dec\\n)[ \\t]*(?!on[ \\t])[^#\\s][^\\n]*hw_protected_video"
       ]
     },
     {
       "id": "media-hw-decode-no-build-default",
-      "why": "No build property turns hardware video decoding on, answers for the codec service whether the secure decoders are there, or fixes the codec list variant: the rc chooses it at boot from the user's choice.",
+      "why": "No build property turns hardware video decoding or protected video on, answers for the codec service whether the secure decoders are there, or fixes the codec list variant: the rc chooses it at boot from the user's choice.",
       "type": "text",
       "files": [
         "SYSTEM/build.prop",
@@ -6821,6 +6850,7 @@
       "absent_regex": [
         "^persist\\.diamaneos\\.hw_video_decode=",
         "^ro\\.vendor\\.diamaneos\\.hw_video_decode=",
+        "^ro\\.vendor\\.diamaneos\\.hw_protected_video=",
         "^ro\\.vendor\\.diamaneos\\.secure_decoders=",
         "^diamaneos\\.hw_video_decode\\.uid\\.",
         "^ro\\.media\\.xml_variant\\.codecs="
@@ -6828,7 +6858,7 @@
     },
     {
       "id": "media-hwdec-codec-list",
-      "why": "With hardware decoding for all video, the codec list adds only the three clear Qualcomm decoders: no secure (DRM) and no low-latency variant.",
+      "why": "With hardware decoding for all video or selected apps and without protected video, the codec list adds only the three clear Qualcomm decoders: no secure (DRM) and no low-latency variant.",
       "type": "binary_count",
       "file": "VENDOR/etc/media_codecs_volcano_v1_hwdec.xml",
       "patterns": [
@@ -6872,7 +6902,7 @@
     },
     {
       "id": "media-hwdec-target-spec",
-      "why": "With hardware decoding for all video, the Codec2 target specification registers the five encoders and the three clear decoders. The optional codec list stays empty.",
+      "why": "With hardware decoding for all video or selected apps and without protected video, the Codec2 target specification registers the five encoders and the three clear decoders. The optional codec list stays empty.",
       "type": "binary_count",
       "file": "VENDOR/etc/media_volcano_v1_hwdec/video_system_specs.json",
       "patterns": [
@@ -6954,6 +6984,107 @@
         },
         {
           "text": "\"decoders\": [\n                \"c2.qti.avc.decoder.secure\",\n                \"c2.qti.hevc.decoder.secure\",\n                \"c2.qti.vp9.decoder.secure\"\n            ],",
+          "count": 1
+        },
+        {
+          "text": "\"OptionalCodecs\": [\n        ]",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.heic.encoder\"",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "media-alldec-codec-list",
+      "why": "With hardware decoding for protected video and for all video or selected apps, the codec list adds only six Qualcomm decoders: the three clear and the three secure ones. No low-latency decoder.",
+      "type": "binary_count",
+      "file": "VENDOR/etc/media_codecs_volcano_v1_alldec.xml",
+      "patterns": [
+        {
+          "text": "<Decoders>",
+          "count": 1
+        },
+        {
+          "text": "<MediaCodec ",
+          "count": 11
+        },
+        {
+          "text": "<Feature name=\"secure-playback\" required=\"true\" />",
+          "count": 3
+        },
+        {
+          "text": "secure-playback",
+          "count": 3
+        },
+        {
+          "text": "low_latency",
+          "count": 0
+        },
+        {
+          "text": ".decoder\"",
+          "count": 3
+        },
+        {
+          "text": ".decoder.secure\"",
+          "count": 3
+        },
+        {
+          "text": "\"c2.qti.avc.decoder\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.hevc.decoder\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.vp9.decoder\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.avc.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.hevc.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.vp9.decoder.secure\"",
+          "count": 1
+        },
+        {
+          "text": "\"c2.qti.avc.encoder\"",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "media-alldec-secure-playback",
+      "why": "In the codec list with clear and secure decoders, each of the three secure decoders requires secure playback, so MediaCodec never picks one for ordinary video. No clear decoder does (media-alldec-codec-list counts three marks).",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/media_codecs_volcano_v1_alldec.xml"
+      ],
+      "regex": [
+        "^        <MediaCodec name=\"c2\\.qti\\.avc\\.decoder\\.secure\" [^\\n]*>\\n(?:(?![ \\t]*</?MediaCodec\\b)[^\\n]*\\n)*?            <Feature name=\"secure-playback\" required=\"true\" />\\n",
+        "^        <MediaCodec name=\"c2\\.qti\\.hevc\\.decoder\\.secure\" [^\\n]*>\\n(?:(?![ \\t]*</?MediaCodec\\b)[^\\n]*\\n)*?            <Feature name=\"secure-playback\" required=\"true\" />\\n",
+        "^        <MediaCodec name=\"c2\\.qti\\.vp9\\.decoder\\.secure\" [^\\n]*>\\n(?:(?![ \\t]*</?MediaCodec\\b)[^\\n]*\\n)*?            <Feature name=\"secure-playback\" required=\"true\" />\\n"
+      ]
+    },
+    {
+      "id": "media-alldec-target-spec",
+      "why": "With hardware decoding for protected video and for all video or selected apps, the Codec2 target specification registers the five encoders, the three clear and the three secure decoders. The optional codec list stays empty.",
+      "type": "binary_count",
+      "file": "VENDOR/etc/media_volcano_v1_alldec/video_system_specs.json",
+      "patterns": [
+        {
+          "text": "\"codecs-available\"",
+          "count": 1
+        },
+        {
+          "text": "\"decoders\": [\n                \"c2.qti.avc.decoder\",\n                \"c2.qti.hevc.decoder\",\n                \"c2.qti.vp9.decoder\",\n                \"c2.qti.avc.decoder.secure\",\n                \"c2.qti.hevc.decoder.secure\",\n                \"c2.qti.vp9.decoder.secure\"\n            ],",
           "count": 1
         },
         {
@@ -7076,7 +7207,7 @@
     },
     {
       "id": "media-hw-decode-boot-state-writers",
-      "why": "Only init and vendor_init (media/init.fp6.media.rc, once per boot) set the hardware video decoding state the codec service checks.",
+      "why": "Only init and vendor_init (media/init.fp6.media.rc, once per boot) set the hardware video decoding state the codec service checks and the protected video property the Widevine start actions trigger on.",
       "type": "sepolicy_sources",
       "files": [
         "SYSTEM/etc/selinux/plat_sepolicy.cil",
@@ -7090,6 +7221,29 @@
         "ODM/etc/selinux/odm_sepolicy.cil"
       ],
       "target": "vendor_diamaneos_hw_video_decode_prop",
+      "cls": "property_service",
+      "perm": "set",
+      "allowed": [
+        "init",
+        "vendor_init"
+      ]
+    },
+    {
+      "id": "netflix-video-stack-revision-writers",
+      "why": "Only init and vendor_init (media/init.fp6.media.rc, with protected video) set the video stack revision Netflix looks for.",
+      "type": "sepolicy_sources",
+      "files": [
+        "SYSTEM/etc/selinux/plat_sepolicy.cil",
+        "SYSTEM/etc/selinux/mapping/*.cil",
+        "SYSTEM_EXT/etc/selinux/system_ext_sepolicy.cil",
+        "SYSTEM_EXT/etc/selinux/mapping/*.cil",
+        "PRODUCT/etc/selinux/product_sepolicy.cil",
+        "PRODUCT/etc/selinux/mapping/*.cil",
+        "VENDOR/etc/selinux/plat_pub_versioned.cil",
+        "VENDOR/etc/selinux/vendor_sepolicy.cil",
+        "ODM/etc/selinux/odm_sepolicy.cil"
+      ],
+      "target": "netflix_bsp_rev_prop",
       "cls": "property_service",
       "perm": "set",
       "allowed": [
@@ -7172,7 +7326,7 @@
     },
     {
       "id": "media-hw-decode-property-types",
-      "why": "Both hardware video decoding mode properties accept only 0 (never), 1 (all video), 2 (protected video only) and 3 (selected apps). The codec service's answer whether the secure decoders are there has its own type and accepts only 0 and 1. The per-app properties of selected apps have their own type, accept only 0 and 1, and no other property shares that type.",
+      "why": "Both hardware video decoding mode properties accept only 0 (never), 1 (all video) and 3 (selected apps), and with protected video 2, 4 and 5 in the same order. The protected video property has the state's type and accepts only 1. The codec service's answer whether the secure decoders are there has its own type and accepts only 0 and 1. The per-app properties of selected apps have their own type, accept only 0 and 1, and no other property shares that type.",
       "type": "text",
       "files": [
         "SYSTEM_EXT/etc/selinux/system_ext_property_contexts",
@@ -7180,13 +7334,28 @@
       ],
       "match": "any",
       "regex": [
-        "^persist\\.diamaneos\\.hw_video_decode\\s+u:object_r:diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3$",
-        "^ro\\.vendor\\.diamaneos\\.hw_video_decode\\s+u:object_r:vendor_diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3$",
+        "^persist\\.diamaneos\\.hw_video_decode\\s+u:object_r:diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3\\s+4\\s+5$",
+        "^ro\\.vendor\\.diamaneos\\.hw_video_decode\\s+u:object_r:vendor_diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+0\\s+1\\s+2\\s+3\\s+4\\s+5$",
+        "^ro\\.vendor\\.diamaneos\\.hw_protected_video\\s+u:object_r:vendor_diamaneos_hw_video_decode_prop:s0\\s+exact\\s+enum\\s+1$",
         "^ro\\.vendor\\.diamaneos\\.secure_decoders\\s+u:object_r:vendor_diamaneos_secure_decoders_prop:s0\\s+exact\\s+enum\\s+0\\s+1$",
         "^diamaneos\\.hw_video_decode\\.uid\\.\\s+u:object_r:diamaneos_hw_video_decode_app_prop:s0\\s+prefix\\s+enum\\s+0\\s+1$"
       ],
       "absent_regex": [
         "^(?!diamaneos\\.hw_video_decode\\.uid\\.\\s)\\S+\\s+u:object_r:diamaneos_hw_video_decode_app_prop:"
+      ]
+    },
+    {
+      "id": "netflix-video-stack-revision-type",
+      "why": "The video stack revision has a type of its own, which apps may read. With stock's shared type, apps could read eight other properties. No other property has this type.",
+      "type": "text",
+      "files": [
+        "SYSTEM_EXT/etc/selinux/system_ext_property_contexts"
+      ],
+      "regex": [
+        "^ro\\.netflix\\.bsp_rev\\s+u:object_r:netflix_bsp_rev_prop:s0\\s+exact\\s+string$"
+      ],
+      "absent_regex": [
+        "^(?!ro\\.netflix\\.bsp_rev\\s)\\S+\\s+u:object_r:netflix_bsp_rev_prop:"
       ]
     },
     {
@@ -7504,7 +7673,7 @@
     },
     {
       "id": "widevine-service-starts",
-      "why": "Which Widevine service runs. Software protection in the states 0 (never), 1 (all video) and 3 (selected apps). In state 2 (protected video only) the codec service's answer decides: the hardware-backed one only if the secure decoders are there, the software one if not. If no answer has come when the phone has booted, the answer is set to 0. The property is read-only, so it is given once, and in every other state it starts nothing. If the hardware-backed one exits, the software one takes over until the phone restarts. Nothing else starts, stops or enables either.",
+      "why": "Which Widevine service runs. Software protection in the states 0 (never), 1 (all video) and 3 (selected apps). With protected video (the states 2, 4 and 5, which set ro.vendor.diamaneos.hw_protected_video) the codec service's answer decides: the hardware-backed one only if the secure decoders are there, the software one if not. If no answer has come when the phone has booted, the answer is set to 0. The property is read-only, so it is given once, and in every other state it starts nothing. If the hardware-backed one exits, the software one takes over until the phone restarts. Nothing else starts, stops or enables either.",
       "type": "text",
       "files": [
         "VENDOR/etc/init/init.fp6.drm.rc"
@@ -7513,10 +7682,10 @@
         "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=0\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
         "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=1\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
         "^on boot && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=3\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
-        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=1 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal-l1\\n(?:\\n|\\Z)",
-        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=0 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
-        "^on property:sys\\.boot_completed=1 && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    setprop ro\\.vendor\\.diamaneos\\.secure_decoders 0\\n(?:\\n|\\Z)",
-        "^on property:init\\.svc\\.vendor\\.drm-widevine-hal-l1=stopped && property:ro\\.vendor\\.diamaneos\\.hw_video_decode=2\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)"
+        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=1 && property:ro\\.vendor\\.diamaneos\\.hw_protected_video=1\\n    start vendor\\.drm-widevine-hal-l1\\n(?:\\n|\\Z)",
+        "^on property:ro\\.vendor\\.diamaneos\\.secure_decoders=0 && property:ro\\.vendor\\.diamaneos\\.hw_protected_video=1\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)",
+        "^on property:sys\\.boot_completed=1 && property:ro\\.vendor\\.diamaneos\\.hw_protected_video=1\\n    setprop ro\\.vendor\\.diamaneos\\.secure_decoders 0\\n(?:\\n|\\Z)",
+        "^on property:init\\.svc\\.vendor\\.drm-widevine-hal-l1=stopped && property:ro\\.vendor\\.diamaneos\\.hw_protected_video=1\\n    start vendor\\.drm-widevine-hal\\n(?:\\n|\\Z)"
       ],
       "absent_regex": [
         "(?s)(^[ \\t]+start vendor\\.drm-widevine-hal\\n.*){6}",

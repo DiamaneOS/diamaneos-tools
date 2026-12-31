@@ -3407,7 +3407,7 @@ class RuleTests(unittest.TestCase):
                     + '    oneshot\n')
         starts = ['on boot && property:ro.vendor.diamaneos.hw_video_decode=%s\n    start vendor.drm-widevine-hal\n' % n
                   for n in '013']
-        state = ' && property:ro.vendor.diamaneos.hw_video_decode=2\n'
+        state = ' && property:ro.vendor.diamaneos.hw_protected_video=1\n'
         starts += ['on property:ro.vendor.diamaneos.secure_decoders=1' + state + '    start vendor.drm-widevine-hal-l1\n',
                    'on property:ro.vendor.diamaneos.secure_decoders=0' + state + '    start vendor.drm-widevine-hal\n',
                    'on property:sys.boot_completed=1' + state + '    setprop ro.vendor.diamaneos.secure_decoders 0\n',
@@ -3487,7 +3487,7 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(check(good))
         self.assertTrue(check('\n'.join(head + starts[::-1])))
         yes, no, late, gone = starts[3:]
-        state = ' && property:ro.vendor.diamaneos.hw_video_decode=2'
+        state = ' && property:ro.vendor.diamaneos.hw_protected_video=1'
         cases = [('without action %d' % i, '\n'.join(head + starts[:i] + starts[i + 1:])) for i in range(len(starts))]
         cases += [
             ('a yes starts the software one', good.replace(yes, yes.replace('-l1', ''))),
@@ -3496,6 +3496,7 @@ class RuleTests(unittest.TestCase):
             ('the late answer in every state', good.replace(late, late.replace(state, ''))),
             ('a yes counts in every state', good.replace(yes, yes.replace(state, ''))),
             ('a no counts in every state', good.replace(no, no.replace(state, ''))),
+            ('the software one takes over in every state', good.replace(gone, gone.replace(state, ''))),
             ('the hardware one starts again after an exit', good.replace(gone, gone.replace('hal\n', 'hal-l1\n'))),
             ('the software one starts next to a running one', good.replace(gone, gone.replace('stopped', 'running'))),
             ('the late answer at boot', good.replace(late, late.replace('property:sys.boot_completed=1', 'boot'))),
@@ -3504,11 +3505,22 @@ class RuleTests(unittest.TestCase):
              good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=2\n    start vendor.drm-widevine-hal-l1\n'),
             ('the software one at boot in state 2',
              good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=2\n    start vendor.drm-widevine-hal\n'),
+            ('the software one at boot in state 4',
+             good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=4\n    start vendor.drm-widevine-hal\n'),
+            ('the hardware one at boot in state 5',
+             good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=5\n    start vendor.drm-widevine-hal-l1\n'),
+            ('the hardware one on the property alone',
+             good + '\non property:ro.vendor.diamaneos.hw_protected_video=1\n    start vendor.drm-widevine-hal-l1\n'),
             ('both in one action', good.replace(yes, yes + '    start vendor.drm-widevine-hal\n')),
             ('a second answer', good.replace(late, late + '    setprop ro.vendor.diamaneos.secure_decoders 1\n')),
             ('a stop', good.replace(no, no + '    stop vendor.drm-widevine-hal-l1\n')),
             ('an enable', good + '\non boot\n    enable vendor.drm-widevine-hal-l1\n'),
             ('one more action', good + '\non boot\n    write /dev/null 1\n')]
+        # Each of the four actions needs the property and not one state, or the other two would be left out.
+        for i, action in enumerate(starts[3:]):
+            for other in ('hw_protected_video=0', 'hw_video_decode=2', 'hw_video_decode=4', 'hw_video_decode=5'):
+                cases.append(('action %d on %s' % (i, other),
+                              good.replace(action, action.replace('hw_protected_video=1', other))))
         for case, text in cases:
             with self.subTest(case=case):
                 self.assertNotEqual(good, text)
@@ -3795,99 +3807,195 @@ class RuleTests(unittest.TestCase):
 
     MEDIA_RC = 'VENDOR/etc/init/init.fp6.media.rc'
 
+    # The six states: the codec list and target specification of each, and whether it has protected video.
+    MEDIA_STATES = {'0': ('_volcano_v1', False), '1': ('_volcano_v1_hwdec', False), '2': ('_volcano_v1_secdec', True),
+                    '3': ('_volcano_v1_hwdec', False), '4': ('_volcano_v1_alldec', True), '5': ('_volcano_v1_alldec', True)}
+    MEDIA_NODE = '    wait /dev/video32\n    chown root mediacodec /dev/video32\n    chmod 0660 /dev/video32\n'
+    MEDIA_PROTECTED = '    setprop ro.vendor.diamaneos.hw_protected_video 1\n'
+    MEDIA_REVISION = '    setprop ro.netflix.bsp_rev Q7635-39449-1\n'
+
+    def media_state(self, value, variant=None, protected=None):
+        """The early-boot action of a state, or a wrong one with another list or without its protected video."""
+        variant = variant or self.MEDIA_STATES[value][0]
+        protected = self.MEDIA_STATES[value][1] if protected is None else protected
+        return ('on early-boot && property:ro.vendor.diamaneos.hw_video_decode=%s\n'
+                '    setprop ro.media.xml_variant.codecs %s\n' % (value, variant)
+                + ('' if value == '0' else '    setprop vendor.media.target_variant %s\n' % variant)
+                + (self.MEDIA_PROTECTED + self.MEDIA_REVISION if protected else '')
+                + ('' if value == '0' else self.MEDIA_NODE))
+
+    @staticmethod
+    def media_choice(value):
+        """The zygote-start action of a stored choice."""
+        return ('on zygote-start && property:persist.diamaneos.hw_video_decode=%s\n'
+                '    setprop ro.vendor.diamaneos.hw_video_decode %s\n' % (value, value))
+
+    def media_rc(self):
+        """The parts of media/init.fp6.media.rc: service, stored choices, default and states."""
+        service = ('# The codec service; its decoders open only /dev/video32.\n'
+                   'service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service\n'
+                   '    class hal\n    user mediacodec\n    group mediacodec\n')
+        return (service, {n: self.media_choice(n) for n in '12345'},
+                'on zygote-start\n    setprop ro.vendor.diamaneos.hw_video_decode 0\n',
+                {n: self.media_state(n) for n in '012345'})
+
     def test_media_hardware_decoding_states_rule(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
         rule = rules['media-hw-decode-states']
         self.assertEqual([self.MEDIA_RC], rule['files'])
-        choice = ('on zygote-start && property:persist.diamaneos.hw_video_decode=1\n'
-                  '    setprop ro.vendor.diamaneos.hw_video_decode 1\n')
-        selected = choice.replace('decode=1', 'decode=3').replace('decode 1', 'decode 3')
-        protected = choice.replace('decode=1', 'decode=2').replace('decode 1', 'decode 2')
-        default = 'on zygote-start\n    setprop ro.vendor.diamaneos.hw_video_decode 0\n'
-        node = '    wait /dev/video32\n    chown root mediacodec /dev/video32\n    chmod 0660 /dev/video32\n'
-        state = lambda value, variant, open_node: (
-            'on early-boot && property:ro.vendor.diamaneos.hw_video_decode=%s\n'
-            '    setprop ro.media.xml_variant.codecs %s\n' % (value, variant)
-            + ('    setprop vendor.media.target_variant %s\n' % variant + node if open_node else ''))
-        never, all_video = state('0', '_volcano_v1', False), state('1', '_volcano_v1_hwdec', True)
-        selected_apps = state('3', '_volcano_v1_hwdec', True)
-        service = ('# The codec service; its decoders open only /dev/video32.\n'
-                   'service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service\n'
-                   '    class hal\n    user mediacodec\n    group mediacodec\n')
-        netflix = '    setprop ro.netflix.bsp_rev Q7635-39449-1\n'
-        secure = state('2', '_volcano_v1_secdec', True).replace(node, netflix + node)
-        parts = [service, choice, protected, selected, default, never, all_video, secure, selected_apps]
+        service, choices, default, states = self.media_rc()
+        node, protected, revision = self.MEDIA_NODE, self.MEDIA_PROTECTED, self.MEDIA_REVISION
+        variants = ('_volcano_v1', '_volcano_v1_hwdec', '_volcano_v1_secdec', '_volcano_v1_alldec')
+        parts = [service, *choices.values(), default, *states.values()]
         good = '\n'.join(parts)
         check = lambda text: subject.rule_text(rule, self.harness({self.MEDIA_RC: text.encode()}))[0]
         self.assertTrue(check(good))
-        # The order of the states is free, and so is that of the two stored choices.
-        self.assertTrue(check('\n'.join([service, choice, protected, selected, default, selected_apps, secure, all_video, never])))
-        self.assertTrue(check('\n'.join([service, selected, protected, choice, default, never, all_video, secure, selected_apps])))
+        # The order of the states is free, and so is that of the stored choices.
+        self.assertTrue(check('\n'.join([service, *choices.values(), default, *list(states.values())[::-1]])))
+        self.assertTrue(check('\n'.join([service, *list(choices.values())[::-1], default, *states.values()])))
         swap = lambda old, new: '\n'.join(new if part == old else part for part in parts)
         without = lambda old: '\n'.join(part for part in parts if part != old)
-        default_before = lambda old: '\n'.join(x for part in parts if part != default
-                                              for x in ((default, part) if part == old else (part,)))
-        for case, text in [
-                # A read-only property keeps its first value: the default must come last.
-                ('the default first', default_before(choice)),
-                ('the default before a stored 2', default_before(protected)),
-                ('the default before a stored 3', default_before(selected)),
-                ('no stored 1', without(choice)), ('no stored 2', without(protected)), ('no stored 3', without(selected)),
-                ('no default', without(default)),
-                ('default all video', swap(default, default.replace(' 0\n', ' 1\n'))),
-                ('default protected video only', swap(default, default.replace(' 0\n', ' 2\n'))),
-                ('a stored 1 sets never', swap(choice, choice.replace('decode 1\n', 'decode 0\n'))),
-                ('a stored 3 sets all video', swap(selected, selected.replace('decode 3\n', 'decode 1\n'))),
-                ('a stored 3 sets never', swap(selected, selected.replace('decode 3\n', 'decode 0\n'))),
-                ('a stored 2 sets all video', swap(protected, protected.replace('decode 2\n', 'decode 1\n'))),
-                ('a stored 2 sets never', swap(protected, protected.replace('decode 2\n', 'decode 0\n'))),
-                ('a stored 1 also sets 3', swap(choice, choice + '    setprop ro.vendor.diamaneos.hw_video_decode 3\n')),
-                # The first step sets only the state: the default action always runs.
-                ('the default action also opens the node', swap(default, default + node)),
-                ('a stored 1 also selects a codec list',
-                 swap(choice, choice + '    setprop ro.media.xml_variant.codecs _volcano_v1_hwdec\n')),
-                # Each state selects its own files, and state 0 never opens the decoder node.
-                ('never opens the node', swap(never, never + node)),
-                ('never selects the decoders', swap(never, state('0', '_volcano_v1_hwdec', False))),
-                ('never switches the target specification',
-                 swap(never, never + '    setprop vendor.media.target_variant _volcano_v1_hwdec\n')),
-                ('all video selects the secure list', swap(all_video, state('1', '_volcano_v1_secdec', True))),
-                ('all video selects no decoder', swap(all_video, state('1', '_volcano_v1', False))),
-                ('all video keeps the node closed', swap(all_video, all_video.replace(node, ''))),
-                ('all video opens the node to all', swap(all_video, all_video.replace('chmod 0660', 'chmod 0666'))),
-                ('selected apps keeps the node closed', swap(selected_apps, selected_apps.replace(node, ''))),
-                ('selected apps selects no decoder', swap(selected_apps, state('3', '_volcano_v1', False))),
-                ('selected apps opens the node to all',
-                 swap(selected_apps, selected_apps.replace('chmod 0660', 'chmod 0666'))),
-                ('protected video keeps the node closed', swap(secure, secure.replace(node, ''))),
-                ('protected video selects the clear decoders', swap(secure, state('2', '_volcano_v1_hwdec', True))),
-                ('protected video registers the clear decoders', swap(secure, secure.replace(
-                    'target_variant _volcano_v1_secdec', 'target_variant _volcano_v1_hwdec'))),
-                ('protected video opens the node to all', swap(secure, secure.replace('chmod 0660', 'chmod 0666'))),
-                ('selected apps selects the secure list', swap(selected_apps, state('3', '_volcano_v1_secdec', True))),
-                # Netflix looks for the video stack's revision before it uses L1, which only state 2 offers.
-                ('protected video without the revision', swap(secure, secure.replace(netflix, ''))),
-                ('protected video with another revision', swap(secure, secure.replace('Q7635-39449-1', 'Q8650-37577-1'))),
-                ('never sets the revision', swap(never, never + netflix)),
-                ('all video sets the revision', swap(all_video, all_video.replace(node, netflix + node))),
-                ('never selects the secure list', swap(never, state('0', '_volcano_v1_secdec', False))),
-                ('no action for state 0', without(never)), ('no action for state 1', without(all_video)),
-                ('no action for state 2', without(secure)), ('no action for state 3', without(selected_apps)),
-                ('a state 4', good + '\n' + state('4', '_volcano_v1_hwdec', True)),
-                ('a stored 4', swap(selected, selected + '\n' + selected.replace('3', '4'))),
-                # Nothing else acts on the choice or the state.
-                ('a second action for protected video only', good + '\n' + secure),
-                ('a property-only trigger', good + '\non property:persist.diamaneos.hw_video_decode=1\n' + node),
-                ('a later trigger on the state',
-                 good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=0\n' + node),
-                ('another action opens the node', good + '\non boot\n    chmod 0666 /dev/video32\n'),
-                ('another action selects a codec list',
-                 good + '\non boot\n    setprop ro.media.xml_variant.codecs _volcano_v1_hwdec\n'),
-                ('another action switches the target specification',
-                 good + '\non boot\n    setprop vendor.media.target_variant _volcano_v1_hwdec\n'),
-                ('another action sets the state', good + '\non early-init\n    setprop ro.vendor.diamaneos.hw_video_decode 1\n')]:
+        # Every other stored choice comes before the default, so only this one is out of order.
+        default_before = lambda old: '\n'.join([service, *(c for c in choices.values() if c != old), default, old,
+                                               *states.values()])
+        cases = [('no default', without(default)),
+                 ('the default action does something else as well', swap(default, default + '    write /dev/null 1\n')),
+                 # The first step sets only the state: the default action always runs.
+                 ('the default action also opens the node', swap(default, default + node)),
+                 ('the default action also sets protected video', swap(default, default + protected)),
+                 ('never opens the node', swap(states['0'], states['0'] + node)),
+                 ('never switches the target specification',
+                  swap(states['0'], states['0'] + '    setprop vendor.media.target_variant _volcano_v1_hwdec\n')),
+                 ('a stored 6', swap(choices['5'], choices['5'] + '\n' + self.media_choice('6'))),
+                 ('a stored 6 sets state 5',
+                  swap(choices['5'], choices['5'] + '\n' + self.media_choice('6').replace('decode 6', 'decode 5')))]
+        for n, choice in choices.items():
+            # A read-only property keeps its first value: the default must come last.
+            cases += [(f'the default before a stored {n}', default_before(choice)),
+                      (f'no stored {n}', without(choice)),
+                      (f'default {n}', swap(default, default.replace(' 0\n', f' {n}\n'))),
+                      (f'a stored {n} also selects a codec list',
+                       swap(choice, choice + '    setprop ro.media.xml_variant.codecs _volcano_v1_hwdec\n')),
+                      (f'a stored {n} also sets protected video', swap(choice, choice + protected))]
+            for other in '0123456':
+                if other != n:
+                    cases += [(f'a stored {n} sets {other}', swap(choice, choice.replace(f'decode {n}\n', f'decode {other}\n'))),
+                              (f'a stored {n} also sets {other}',
+                               swap(choice, choice + f'    setprop ro.vendor.diamaneos.hw_video_decode {other}\n'))]
+        for n, state in states.items():
+            variant, has_protected = self.MEDIA_STATES[n]
+            cases += [(f'no action for state {n}', without(state)),
+                      (f'a second action for state {n}', good + '\n' + state)]
+            for other in variants:
+                if other != variant:
+                    cases += [(f'state {n} selects {other}', swap(state, self.media_state(n, other))),
+                              (f'state {n} lists {other}',
+                               swap(state, state.replace(f'xml_variant.codecs {variant}\n', f'xml_variant.codecs {other}\n')))]
+                    if n != '0':
+                        cases.append((f'state {n} registers {other}', swap(
+                            state, state.replace(f'target_variant {variant}\n', f'target_variant {other}\n'))))
+            if n != '0':
+                cases += [(f'state {n} keeps the node closed', swap(state, state.replace(node, ''))),
+                          (f'state {n} opens the node to all', swap(state, state.replace('chmod 0660', 'chmod 0666')))]
+            if has_protected:
+                cases += [(f'state {n} without protected video', swap(state, state.replace(protected, ''))),
+                          (f'state {n} with protected video off',
+                           swap(state, state.replace(protected, protected.replace(' 1\n', ' 0\n')))),
+                          # Netflix looks for the video stack's revision before it uses L1.
+                          (f'state {n} without the revision', swap(state, state.replace(revision, ''))),
+                          (f'state {n} with another revision',
+                           swap(state, state.replace('Q7635-39449-1', 'Q8650-37577-1'))),
+                          (f'state {n} without both', swap(state, self.media_state(n, protected=False))),
+                          (f'state {n} sets both after the node',
+                           swap(state, state.replace(protected + revision + node, node + protected + revision)))]
+            else:
+                cases += [(f'state {n} with protected video', swap(state, state + protected)),
+                          (f'state {n} with the revision', swap(state, state + revision)),
+                          (f'state {n} with both', swap(state, self.media_state(n, protected=True)))]
+        # Nothing else acts on the choice, the state or protected video, also not in the last line of the file.
+        action = '\non boot\n    '
+        cases += [('a state 6', good + '\n' + self.media_state('6', '_volcano_v1_alldec', True)),
+                  ('a state 6 that sets nothing',
+                   good + '\non early-boot && property:ro.vendor.diamaneos.hw_video_decode=6\n    write /dev/null 1\n'),
+                  ('a property-only trigger', good + '\non property:persist.diamaneos.hw_video_decode=1\n' + node),
+                  ('a later trigger on the state',
+                   good + '\non boot && property:ro.vendor.diamaneos.hw_video_decode=0\n' + node),
+                  ('a trigger on protected video',
+                   good + '\non property:ro.vendor.diamaneos.hw_protected_video=1\n    write /dev/null 1\n'),
+                  ('another action opens the node', good + action + 'chmod 0666 /dev/video32\n')]
+        for case, command in [('sets the state', 'setprop ro.vendor.diamaneos.hw_video_decode 1'),
+                              ('selects a codec list', 'setprop ro.media.xml_variant.codecs _volcano_v1_hwdec'),
+                              ('switches the target specification', 'setprop vendor.media.target_variant _volcano_v1_hwdec'),
+                              ('sets protected video', protected.strip()), ('sets the revision', revision.strip()),
+                              ('opens the node to all', 'chmod 0666 /dev/video32')]:
+            cases += [('another action ' + case, good + action + command + '\n'),
+                      ('the last line ' + case, good + action + command),
+                      ('a first action ' + case, action + command + '\n\n' + good),
+                      ('two spaces: another action ' + case, good + action + command.replace(' ', '  ', 1) + '\n')]
+        for case, text in cases:
             with self.subTest(case=case):
                 self.assertNotEqual(good, text)
+                self.assertFalse(check(text))
+
+    def test_media_protected_video_setters_rule(self):
+        rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
+            'media-hw-protected-video-setters']
+        service, choices, default, states = self.media_rc()
+        media = '\n'.join([service, *choices.values(), default, *states.values()])
+        clearkey, software, hardware, starts = self.widevine_rc()
+        drm, other = 'VENDOR/etc/init/init.fp6.drm.rc', 'on boot\n    write /dev/null 1\n'
+        good = {self.MEDIA_RC: media, drm: '\n'.join([clearkey, software, hardware, *starts]),
+                'SYSTEM/etc/init/hw/init.rc': other, 'VENDOR/etc/init/hw/init.qcom.rc': other}
+        check = lambda files: subject.rule_text(rule, self.harness({n: t.encode() for n, t in files.items()}))[0]
+        self.assertTrue(check(good))
+        self.assertTrue(check({**good, drm: '# hw_protected_video: comments may name it.\n' + good[drm]}))
+        protected = self.MEDIA_PROTECTED
+        cases = [('nobody sets it', {**good, self.MEDIA_RC: media.replace(protected, '')}),
+                 ('the Widevine file sets it', {**good, drm: good[drm] + '\non boot\n' + protected})]
+        cases += [('set in ' + name, {**good, name: other + protected}) for name in
+                  ('SYSTEM/etc/init/hw/init.rc', 'SYSTEM_EXT/etc/init/a.rc', 'PRODUCT/etc/init/a.rc',
+                   'VENDOR/etc/init/hw/init.qcom.rc', 'VENDOR/etc/init/a.rc', 'ODM/etc/init/a.rc')]
+        cases += [(case, {**good, 'VENDOR/etc/init/a.rc': 'on boot\n' + text}) for case, text in [
+            ('set to 0', protected.replace(' 1\n', ' 0\n')), ('a tab', protected.replace(' ro.', '\tro.')),
+            ('quoted', protected.replace('ro.vendor.diamaneos.hw_protected_video', '"ro.vendor.diamaneos.hw_protected_video"')),
+            ('on a continued line', protected.replace('setprop ', 'setprop \\\n')),
+            ('through a program', '    exec - root -- /vendor/bin/setprop ro.vendor.diamaneos.hw_protected_video 1\n')]]
+        cases += [(f'state {n} sets it', {**good, self.MEDIA_RC: media.replace(states[n], self.media_state(n, protected=True))})
+                  for n in '013']
+        for case, files in cases:
+            with self.subTest(case=case):
+                self.assertNotEqual(good, files)
+                self.assertFalse(check(files))
+
+    def test_media_hardware_decoding_has_no_build_default(self):
+        rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
+            'media-hw-decode-no-build-default']
+        good = {name: b'ro.build.id=1\nvendor.media.target_variant=_volcano_v1\n' for name in (
+            'SYSTEM/build.prop', 'SYSTEM_EXT/etc/build.prop', 'PRODUCT/etc/build.prop', 'VENDOR/build.prop',
+            'ODM/etc/build.prop')}
+        check = lambda files: subject.rule_text(rule, self.harness(files))[0]
+        self.assertTrue(check(good))
+        for name in good:
+            for line in ('persist.diamaneos.hw_video_decode=4', 'ro.vendor.diamaneos.hw_video_decode=5',
+                         'ro.vendor.diamaneos.hw_protected_video=1', 'ro.vendor.diamaneos.hw_protected_video=',
+                         'ro.vendor.diamaneos.secure_decoders=1', 'diamaneos.hw_video_decode.uid.10109=1',
+                         'ro.media.xml_variant.codecs=_volcano_v1_alldec'):
+                with self.subTest(name=name, line=line):
+                    self.assertFalse(check({**good, name: good[name] + line.encode() + b'\n'}))
+
+    def test_netflix_video_stack_revision_type_rule(self):
+        rule = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}[
+            'netflix-video-stack-revision-type']
+        name, = rule['files']
+        good = b'ro.netflix.bsp_rev                         u:object_r:netflix_bsp_rev_prop:s0 exact string\n'
+        check = lambda text: subject.rule_text(rule, self.harness({name: b'# types\n' + text}))[0]
+        self.assertTrue(check(good))
+        for case, text in (
+                ('no line', b''),
+                ('the shared type', good.replace(b'netflix_bsp_rev_prop', b'vendor_exported_system_prop')),
+                ('a prefix', good.replace(b'exact', b'prefix')),
+                ('another property with the type', good + good.replace(b'ro.netflix.bsp_rev ', b'ro.netflix.bsp_rev2 '))):
+            with self.subTest(case=case):
                 self.assertFalse(check(text))
 
     def test_media_hardware_decoding_property_types_rule(self):
@@ -3896,35 +4004,49 @@ class RuleTests(unittest.TestCase):
         system_ext, vendor = rule['files']
         apps = (b'diamaneos.hw_video_decode.uid.             u:object_r:diamaneos_hw_video_decode_app_prop:s0 '
                 b'prefix enum 0 1\n')
-        choice = (b'persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3\n'
-                  + apps)
+        choice = (b'persist.diamaneos.hw_video_decode          u:object_r:diamaneos_hw_video_decode_prop:s0 '
+                  b'exact enum 0 1 2 3 4 5\n' + apps)
         answer = (b'ro.vendor.diamaneos.secure_decoders u:object_r:vendor_diamaneos_secure_decoders_prop:s0 '
                   b'exact enum 0 1\n')
-        state = (b'ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 exact enum 0 1 2 3\n'
-                 + answer)
+        protected = (b'ro.vendor.diamaneos.hw_protected_video u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 '
+                     b'exact enum 1\n')
+        state = (b'ro.vendor.diamaneos.hw_video_decode u:object_r:vendor_diamaneos_hw_video_decode_prop:s0 '
+                 b'exact enum 0 1 2 3 4 5\n' + protected + answer)
         check = lambda a, b: subject.rule_text(rule, self.harness({system_ext: b'# choice\n' + a, vendor: b'# state\n' + b}))[0]
         self.assertTrue(check(choice, state))
-        for case, a, b in [('a fifth choice', choice.replace(b'0 1 2 3', b'0 1 2 3 4'), state),
-                           ('a fifth state', choice, state.replace(b'0 1 2 3', b'0 1 2 3 4')),
-                           ('no protected video choice', choice.replace(b'0 1 2 3', b'0 1 3'), state),
-                           ('no protected video state', choice, state.replace(b'0 1 2 3', b'0 1 3')),
+        values = b'0 1 2 3 4 5'
+        cases = [('a choice 6', choice.replace(values, values + b' 6'), state),
+                 ('a state 6', choice, state.replace(values, values + b' 6'))]
+        for n in b'0', b'1', b'2', b'3', b'4', b'5':
+            fewer = b' '.join(value for value in values.split() if value != n)
+            cases += [('no choice ' + n.decode(), choice.replace(values, fewer), state),
+                      ('no state ' + n.decode(), choice, state.replace(values, fewer))]
+        for case, a, b in cases + [
+                           ('no protected video property', choice, state.replace(protected, b'')),
+                           ('the protected video property may be 0', choice,
+                            state.replace(protected, protected.replace(b'enum 1', b'enum 0 1'))),
+                           ('the protected video property as any string', choice,
+                            state.replace(protected, protected.replace(b'enum 1', b'string'))),
+                           ('the protected video property under the type of the answer', choice, state.replace(
+                               protected, protected.replace(b'hw_video_decode_prop', b'secure_decoders_prop'))),
+                           ('the protected video property as a prefix', choice,
+                            state.replace(protected, protected.replace(b'exact', b'prefix'))),
                            ('no answer', choice, state.replace(answer, b'')),
                            ('the answer under the state type', choice, state.replace(
                                b'vendor_diamaneos_secure_decoders_prop', b'vendor_diamaneos_hw_video_decode_prop')),
                            ('the answer as any string', choice, state.replace(answer, answer.replace(b'enum 0 1', b'string'))),
-                           ('no selected apps choice', choice.replace(b'0 1 2 3', b'0 1 2'), state),
-                           ('no selected apps state', choice, state.replace(b'0 1 2 3', b'0 1 2')),
                            ('no per-app properties', choice.replace(apps, b''), state),
                            ('per-app properties as any string', choice.replace(b'prefix enum 0 1', b'prefix string'), state),
                            ('per-app properties under the choice type',
                             choice.replace(b'diamaneos_hw_video_decode_app_prop', b'diamaneos_hw_video_decode_prop'), state),
                            ('another property with the per-app type', choice,
                             state + b'vendor.foo u:object_r:diamaneos_hw_video_decode_app_prop:s0 exact enum 0 1\n'),
-                           ('the choice as any string', choice.replace(b'exact enum 0 1 2 3', b'exact string'), state),
+                           ('the choice as any string', choice.replace(b'exact enum ' + values, b'exact string'), state),
                            ('the state under another type', choice, state.replace(b'vendor_diamaneos_hw_video_decode_prop',
                                                                                     b'vendor_default_prop')),
                            ('no entry for the choice', b'', state), ('no entry for the state', choice, b'')]:
             with self.subTest(case=case):
+                self.assertNotEqual((choice, state), (a, b))
                 self.assertFalse(check(a, b))
 
     def test_media_hardware_decoding_app_policy_rules(self):
@@ -4039,6 +4161,66 @@ class RuleTests(unittest.TestCase):
                 self.assertNotEqual(good, data)
                 self.assertFalse(check(data))
 
+    def test_media_alldec_codec_list_rules(self):
+        from diamaneos_tools import vendor_product
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        stock = self.stock_shaped_codec_list()
+        derive = vendor_product.media_decoder_codec_list
+        good = derive(stock, vendor_product.MEDIA_ALL_DECODERS)
+        rule, marks = rules['media-alldec-codec-list'], rules['media-alldec-secure-playback']
+        name = 'VENDOR/etc/media_codecs_volcano_v1_alldec.xml'
+        self.assertEqual(('binary_count', name), (rule['type'], rule['file']))
+        self.assertEqual(('text', [name]), (marks['type'], marks['files']))
+        self.assertIn(name, rules['media-codec2-service']['paths'])
+        check = lambda data: subject.rule_binary_count(rule, self.harness({name: data}))[0]
+        marked = lambda data: subject.rule_text(marks, self.harness({name: data}))[0]
+        self.assertTrue(check(good))
+        self.assertTrue(marked(good))
+        for other in (stock, vendor_product.media_encoders_only_codec_list(stock),
+                      derive(stock, vendor_product.MEDIA_HW_DECODERS), derive(stock, vendor_product.MEDIA_SECURE_DECODERS)):
+            self.assertFalse(check(other))
+        feature = b'            <Feature name="secure-playback" required="true" />\n'
+        more = lambda codec: good.replace(b'    </Decoders>', b'        <MediaCodec name="' + codec + b'" />\n    </Decoders>')
+        cases = [('a secure decoder open to ordinary video', good.replace(feature, b'', 1)),
+                 ('a secure decoder that only offers secure playback',
+                  good.replace(feature, feature.replace(b' required="true"', b''), 1)),
+                 ('a clear decoder that requires secure playback', good.replace(
+                     b'            <Limit name="size"', feature + b'            <Limit name="size"', 1)),
+                 ('a clear decoder that offers secure playback', good.replace(
+                     b'            <Limit name="size"',
+                     b'            <Feature name="secure-playback" />\n            <Limit name="size"', 1)),
+                 ('a clear decoder twice and another missing',
+                  good.replace(b'"c2.qti.vp9.decoder"', b'"c2.qti.avc.decoder"')),
+                 ('a secure decoder twice and another missing',
+                  good.replace(b'"c2.qti.vp9.decoder.secure"', b'"c2.qti.avc.decoder.secure"')),
+                 ('a low-latency decoder', more(b'c2.qti.avc.decoder.low_latency')),
+                 ('a low-latency decoder in place of a clear one',
+                  good.replace(b'"c2.qti.avc.decoder"', b'"c2.qti.avc.decoder.low_latency"')),
+                 ('a clear decoder more', more(b'c2.qti.av1.decoder')),
+                 ('a secure decoder more', more(b'c2.qti.av1.decoder.secure')),
+                 ('a decoder of another kind', more(b'c2.qti.avc.decoder.tunneled')),
+                 ('a decoder twice', more(b'c2.qti.avc.decoder')),
+                 ('a second decoder section', good + b'    <Decoders>\n    </Decoders>\n'),
+                 ('no encoder', good.replace(b'"c2.qti.avc.encoder"', b'"c2.qti.avc.enc"'))]
+        cases += [('without ' + codec, good.replace(b'"%s"' % codec.encode(), b'"c2.qti.none"'))
+                  for codec in vendor_product.MEDIA_ALL_DECODERS]
+        for case, data in cases:
+            with self.subTest(case=case):
+                self.assertNotEqual(good, data)
+                self.assertFalse(check(data))
+        # Three marks, one of them on a clear decoder: the counts are right, the decoder is not.
+        for codec in ('avc', 'hevc', 'vp9'):
+            head, tail = good.split(b'"c2.qti.%s.decoder.secure"' % codec.encode())
+            clear = b'<MediaCodec name="c2.qti.%s.decoder" type="video/avc" >\n' % codec.encode()
+            moved = head.replace(clear, clear + feature) + b'"c2.qti.%s.decoder.secure"' % codec.encode() + tail.replace(feature, b'', 1)
+            with self.subTest(case='the mark of the secure decoder on the clear one', codec=codec):
+                self.assertNotEqual(good, moved)
+                self.assertTrue(check(moved))
+                self.assertFalse(marked(moved))
+        with self.assertRaises(FileNotFoundError):
+            subject.rule_binary_count(rule, self.harness({'VENDOR/build.prop': b''}))
+        self.assertFalse(subject.rule_text(marks, self.harness({'VENDOR/build.prop': b''}))[0])
+
     def test_media_hwdec_target_spec_rule(self):
         from diamaneos_tools import vendor_product
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
@@ -4082,6 +4264,30 @@ class RuleTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertNotEqual(secure, data)
                 self.assertFalse(check(data))
+
+        # The pair for protected video next to other video: all six.
+        clear, both = good, vendor_product.media_encoders_only_target_spec(stock, vendor_product.MEDIA_ALL_DECODERS)
+        rule, name = rules['media-alldec-target-spec'], 'VENDOR/etc/media_volcano_v1_alldec/video_system_specs.json'
+        self.assertEqual(('binary_count', name), (rule['type'], rule['file']))
+        self.assertIn(name, rules['media-codec2-service']['paths'])
+        self.assertTrue(check(both))
+        cases = [('the stock file', stock), ('encoders only', vendor_product.media_encoders_only_target_spec(stock)),
+                 ('the clear decoders', clear), ('the secure decoders', secure),
+                 ('a decoder more', both.replace(b'"c2.qti.vp9.decoder.secure"\n',
+                                                 b'"c2.qti.vp9.decoder.secure",\n                "c2.qti.av1.decoder"\n')),
+                 ('a second codec list', both.replace(b'"codecs-available"', b'"codecs-available": {}, "codecs-available"')),
+                 ('no encoders', both.replace(b'"c2.qti.heic.encoder"', b'"c2.qti.heic.enc"')),
+                 ('an optional codec', both.replace(b'"OptionalCodecs": [\n        ]',
+                                                    b'"OptionalCodecs": [\n            "c2.qti.dv.decoder"\n        ]'))]
+        cases += [('without ' + codec, both.replace(b'"%s"' % codec.encode(), b'"c2.qti.none"'))
+                  for codec in vendor_product.MEDIA_ALL_DECODERS]
+        for case, data in cases:
+            with self.subTest(case=case):
+                self.assertNotEqual(both, data)
+                self.assertFalse(check(data))
+        for other in ('media-hwdec-target-spec', 'media-secdec-target-spec'):
+            rule = rules[other]
+            self.assertFalse(subject.rule_binary_count(rule, self.harness({rule['file']: both}))[0])
 
     def test_media_secure_buffer_node_rules(self):
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}

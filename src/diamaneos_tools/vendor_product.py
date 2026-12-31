@@ -1696,13 +1696,15 @@ MEDIA_ENCODERS = ('c2.qti.avc.encoder', 'c2.qti.hevc.encoder', 'c2.qti.hevc.enco
 # Hardware video decoding for all video (a choice in Settings that is off by
 # default, device media/media.mk): a second pair of pinned derivations, the
 # _volcano_v1_hwdec variant, which the device selects at boot only when the
-# user chose it. It adds the three clear decoders to both files. A third pair,
-# the _volcano_v1_secdec variant, is for the choice "Protected video only" and
-# adds the three secure (DRM) decoders instead. No variant has both, and the
+# user chose it. It adds the three clear decoders to both files. The
+# _volcano_v1_secdec variant is for the switch "Protected video" on its own and
+# adds the three secure (DRM) decoders instead. The _volcano_v1_alldec variant
+# has both, for "Protected video" next to all video or selected apps. The
 # low-latency decoders stay out of all. The device's configuration check
 # (media/seccomp) requires exactly these lists in the codec service.
 MEDIA_HW_DECODERS = ('c2.qti.avc.decoder', 'c2.qti.hevc.decoder', 'c2.qti.vp9.decoder')
 MEDIA_SECURE_DECODERS = ('c2.qti.avc.decoder.secure', 'c2.qti.hevc.decoder.secure', 'c2.qti.vp9.decoder.secure')
+MEDIA_ALL_DECODERS = MEDIA_HW_DECODERS + MEDIA_SECURE_DECODERS
 MEDIA_HWDEC_COPIES = {
     'vendor/etc/media_codecs_volcano_v1_hwdec.xml': {
         'from': 'vendor/etc/media_codecs_volcano_v1.xml',
@@ -1728,6 +1730,18 @@ MEDIA_HWDEC_COPIES = {
         'sha256': 'f44baabbf6745f7ebc1222bc0edf6032c93a08e63a8f389c3d97341911cddad5',
         'reason': 'Target specification with hardware decoding for protected video only: the five hardware '
                   'encoders and the three secure hardware decoders'},
+    'vendor/etc/media_codecs_volcano_v1_alldec.xml': {
+        'from': 'vendor/etc/media_codecs_volcano_v1.xml',
+        'source_sha256': 'f908ff1aad55132f6838cd8e959f3f13734e3ffae25695151cdd54bbd91c5fb9',
+        'sha256': 'a2f2bc02723281b325814f6ad95c64ccec41d8e1b30f5f9e74642c22620fd4a0',
+        'reason': 'Codec list with hardware decoding for protected and other video: the hardware encoders and '
+                  'the three secure and three non-secure hardware decoders'},
+    'vendor/etc/media_volcano_v1_alldec/video_system_specs.json': {
+        'from': 'vendor/etc/media_volcano_v1/video_system_specs.json',
+        'source_sha256': '994abc6e26e3225e3ee64cd6b460817036624a17b78d7a3a9bcb4930e96ccc09',
+        'sha256': '5410b4dd783282834d17549650e5b5c89cd49f6649bf3dffae2777386f13a8c7',
+        'reason': 'Target specification with hardware decoding for protected and other video: the five hardware '
+                  'encoders and the three secure and three non-secure hardware decoders'},
 }
 MEDIA_CONFIG_REWRITES = {
     'vendor/etc/media_codecs_volcano_v1.xml': {
@@ -1762,13 +1776,13 @@ def media_encoders_only_codec_list(data):
 
 def media_variant_decoders(path):
     """The decoders of a hardware decoding variant (MEDIA_HWDEC_COPIES), by its path."""
-    decoders = {'hwdec': MEDIA_HW_DECODERS, 'secdec': MEDIA_SECURE_DECODERS}
+    decoders = {'hwdec': MEDIA_HW_DECODERS, 'secdec': MEDIA_SECURE_DECODERS, 'alldec': MEDIA_ALL_DECODERS}
     return decoders[re.search(r'_volcano_v1_([a-z]+)[./]', path).group(1)]
 
 
 def media_decoder_codec_list(data, decoders):
     """Keep only the given hardware decoders in the codec list; every other byte stays."""
-    if decoders not in (MEDIA_HW_DECODERS, MEDIA_SECURE_DECODERS):
+    if decoders not in (MEDIA_HW_DECODERS, MEDIA_SECURE_DECODERS, MEDIA_ALL_DECODERS):
         raise VendorError('unreviewed hardware decoder')
     section = re.search(rb'\n    <Decoders>\n.*?\n    </Decoders>\n', data, flags=re.S)
     if section is None or data.count(b'<Decoders>') != 1:
@@ -1796,10 +1810,10 @@ def media_decoder_codec_list(data, decoders):
     required = {codec.get('name') for codec in root.iter('MediaCodec')
                 if any(f.get('name') == 'secure-playback' and f.get('required') == 'true'
                        for f in codec.iter('Feature'))}
-    secure = decoders == MEDIA_SECURE_DECODERS
+    secure = set(decoders) & set(MEDIA_SECURE_DECODERS)
     if (sorted(sections.get('Decoders', [])) != sorted(decoders)
             or sorted(sections.get('Encoders', [])) != sorted(MEDIA_ENCODERS)
-            or required != (set(decoders) if secure else set())
+            or required != secure
             or (not secure and (b'secure-playback' in derived or b'.secure' in derived))
             or b'low_latency' in derived):
         raise VendorError('derived codec list lists more than the allowed hardware codecs')
@@ -1835,6 +1849,11 @@ def media_encoders_only_target_spec(data, decoders=()):
                     b'        // libqcodec2_v4l2codec registers only the codecs listed here (and\n'
                     b'        // under "OptionalCodecs", which stays empty): the hardware encoders\n'
                     b'        // and the secure hardware decoders.\n')
+        elif set(decoders) == set(MEDIA_ALL_DECODERS):
+            note = (b'\n        // DiamaneOS: hardware decoding for protected and other video.\n'
+                    b'        // libqcodec2_v4l2codec registers only the codecs listed here (and\n'
+                    b'        // under "OptionalCodecs", which stays empty): the hardware encoders\n'
+                    b'        // and the non-secure and secure hardware decoders.\n')
         else:
             raise VendorError('unreviewed hardware decoder')
         listed = b'\n' + b',\n'.join(b'                "' + name.encode() + b'"' for name in decoders) + b'\n'

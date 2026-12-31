@@ -101,7 +101,7 @@
       "load_path": "generated vendor tree: Fairphone's stock Widevine APEX, unchanged and with its own signatures, installed as a prebuilt APEX with its service, init file and VINTF fragment inside",
       "rebuilt_from_source": false,
       "provenance_profile": "exact-stock-non-source",
-      "note": "Selected so apps and browsers that play Widevine-protected media find the DRM HAL, at its built-in software level or, for protected video only, with the stock TEE-backed library and the two libraries it needs. The keybox and HDCP provisioning tools and the Wi-Fi display HDCP service stay out."
+      "note": "Selected so apps and browsers that play Widevine-protected media find the DRM HAL, at its built-in software level or, with the switch \"Protected video\" on, with the stock TEE-backed library and the two libraries it needs. The keybox and HDCP provisioning tools and the Wi-Fi display HDCP service stay out."
     },
     {
       "id": "power-thermal-backends",

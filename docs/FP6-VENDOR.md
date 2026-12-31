@@ -148,7 +148,7 @@ libraries are listed in the generated provenance.
 installed whole with its own signatures. By default it runs with its built-in software protection, in
 the `hal_drm_widevine_sw` domain, which has no access to the TEE.
 
-With the choice "Protected video only" it runs with Fairphone's hardware-backed library instead
+With the switch "Protected video" on it runs with Fairphone's hardware-backed library instead
 (Widevine L1), in the `hal_drm_widevine` domain:
 
 - The stock library is installed as `liboemcry_fp.so`, with its own name changed to match
@@ -164,7 +164,7 @@ The stock provisioning tools and the Wi-Fi display HDCP service are not selected
 and Widevine rules of `config/fp6-image-checks.json` check the package, both service definitions,
 their SELinux access and the commands each device node takes.
 
-**Video codecs.** The stock codec list and Codec2 target specification are installed as three pinned
+**Video codecs.** The stock codec list and Codec2 target specification are installed as four pinned
 derivations, and the device picks one at each boot from the user's hardware video decoding choice:
 
 | Choice | Codecs |
@@ -172,10 +172,10 @@ derivations, and the device picks one at each boot from the user's hardware vide
 | Never (the default) | The five hardware encoders, no decoder |
 | All video | The encoders and the three clear decoders |
 | Selected apps | As all video, and the codec service checks each caller |
-| Protected video only | The encoders and the three secure decoders, no clear one |
+| Protected video | The three secure decoders on top of any of these |
 
 No list has a low-latency decoder. The `media-hw-decode-*` image checks cover the states
-and who may set them.
+and who may set them, and the `media-hwdec-*`, `media-secdec-*` and `media-alldec-*` checks the lists.
 
 **Vendor patch level.** `VENDOR_SECURITY_PATCH` in the generated `BoardConfigVendor.mk` is the value
 the stock `vendor/build.prop` sets. That file is pinned under `build_properties` and read, never
