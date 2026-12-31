@@ -1706,6 +1706,75 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(ok(cil + b'(allow hal_power_default hal_camera_default (process (setsched)))\n'))
         self.assertFalse(ok(cil.replace(b'(typeattributeset hal_power_client (hal_camera_default))\n', b'')))
 
+    def test_system_feature_rules(self):
+        rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
+        folder = 'VENDOR/etc/permissions/'
+
+        def entry(name, version=None, tag='feature'):
+            number = f' version="{version}"' if version is not None else ''
+            return f'<permissions><{tag} name="{name}"{number} /></permissions>'.encode()
+
+        def check(rule_id, members):
+            rule = rules[rule_id]
+            return subject.RULES[rule['type']](rule, self.harness(members))
+        level = 'android.software.vulkan.deqp.level'
+        good = {folder + 'verified_boot.xml': entry('android.software.verified_boot'),
+                folder + 'midi.xml': entry('android.software.midi'),
+                folder + 'gles.xml': entry('android.software.opengles.deqp.level', 132580097),
+                folder + 'vulkan.xml': entry(level, 132580097)}
+        self.assertEqual((True, ''), check('software-features', good))
+        for change, problem in [
+                ({folder + 'verified_boot.xml': None}, 'android.software.verified_boot is not declared'),
+                ({folder + 'midi.xml': None}, 'android.software.midi is not declared'),
+                ({folder + 'gles.xml': None}, 'android.software.opengles.deqp.level is not declared'),
+                # A comment or a feature with a longer name declares nothing.
+                ({folder + 'midi.xml': b'<permissions><!-- android.software.midi --></permissions>'},
+                 'android.software.midi is not declared'),
+                ({folder + 'midi.xml': entry('android.software.midi.other')}, 'android.software.midi is not declared'),
+                ({folder + 'vulkan.xml': entry(level)}, level + ' has version 0 in ' + folder + 'vulkan.xml (want 132580097)'),
+                ({folder + 'vulkan.xml': entry(level, 132383489)}, level + ' has version 132383489 in ' + folder + 'vulkan.xml'),
+                # A second entry in any file SystemConfig reads, also one for a single SKU.
+                ({'PRODUCT/etc/sysconfig/vulkan.xml': entry(level, 132645633)},
+                 level + ' has version 132645633 in PRODUCT/etc/sysconfig/vulkan.xml'),
+                ({folder + 'sku_volcano/vulkan.xml': entry(level, 132645633)}, level + ' has version 132645633'),
+                ({folder + 'midi.xml': None, folder + 'sku_other/midi.xml': entry('android.software.midi')},
+                 'android.software.midi is not declared'),
+                ({'SYSTEM/etc/sysconfig/midi.xml': entry('android.software.midi', tag='unavailable-feature')},
+                 'android.software.midi is taken away in SYSTEM/etc/sysconfig/midi.xml'),
+                ({'ODM/etc/sysconfig/midi.xml': entry('android.software.midi', tag='unavailable-feature-conditional')},
+                 'android.software.midi is taken away in ODM/etc/sysconfig/midi.xml')]:
+            with self.subTest(change=sorted(change)):
+                ok, detail = check('software-features', {k: d for k, d in {**good, **change}.items() if d is not None})
+                self.assertFalse(ok)
+                self.assertIn(problem, detail)
+        again = {'ODM/etc/permissions/vulkan.xml': entry(level, 132580097)}
+        self.assertEqual((True, ''), check('software-features', {**good, **again}))
+        # Other subfolders and files without the .xml ending are not read.
+        for path in (folder + 'sku/midi.xml', folder + 'midi.xml.bak'):
+            moved = {**good, path: entry('android.software.midi')}
+            del moved[folder + 'midi.xml']
+            self.assertEqual((False, 'android.software.midi is not declared'), check('software-features', moved))
+
+        self.assertEqual((True, ''), check('unsupported-features', good))
+        for name in ('android.hardware.wifi.rtt', 'android.software.sip', 'android.software.sip.voip',
+                     'android.software.device_id_attestation', 'android.hardware.sensor.dynamic.head_tracker',
+                     'android.hardware.nfc.uicc', 'android.hardware.audio.low_latency', 'android.hardware.audio.pro'):
+            for path in ('VENDOR/etc/permissions/a.xml', 'PRODUCT/etc/sysconfig/a.xml', 'SYSTEM_EXT/etc/permissions/a.xml',
+                         'VENDOR/etc/permissions/sku_volcano/a.xml'):
+                self.assertEqual((False, f'{name} is declared in {path}'),
+                                 check('unsupported-features', {**good, path: entry(name)}))
+
+        keystore = 'android.hardware.hardware_keystore'
+        self.assertEqual((True, ''), check('keystore-version-feature', {folder + 'k.xml': entry(keystore, 300)}))
+        self.assertFalse(check('keystore-version-feature', {folder + 'k.xml': entry(keystore, 500)})[0])
+        manifest = rules['keystore-version-keymint']['files'][0]
+        hal = ('<hal format="aidl">\n<name>android.hardware.security.keymint</name>\n<version>%s</version>\n'
+               '<fqname>%s/default</fqname>\n</hal>\n')
+        remote = hal % (3, 'IRemotelyProvisionedComponent')
+        self.assertTrue(check('keystore-version-keymint', {manifest: (hal % (3, 'IKeyMintDevice') + remote).encode()})[0])
+        self.assertFalse(check('keystore-version-keymint', {manifest: (hal % (4, 'IKeyMintDevice') + remote).encode()})[0])
+        self.assertFalse(check('keystore-version-keymint', {})[0])
+
     def test_camera_apk_feature_rule(self):
         from diamaneos_tools import vendor_product
         rules = {r['id']: r for r in json.loads((ROOT / 'config/fp6-image-checks.json').read_text())['rules']}
@@ -1750,12 +1819,14 @@ class RuleTests(unittest.TestCase):
                 ({'PRODUCT/etc/permissions/camera.xml': generated}, name + ' in PRODUCT/etc/permissions/camera.xml'),
                 # The right name, but not in the file the vendor step writes.
                 ({rule['file']: None, 'SYSTEM_EXT/etc/permissions/camera.xml': generated}, 'want exactly ' + name),
+                ({'VENDOR/etc/permissions/sku_volcano/camera.xml': generated},
+                 name + ' in VENDOR/etc/permissions/sku_volcano/camera.xml'),
                 ({'SYSTEM/etc/sysconfig/camera.xml': entry % b'unavailable-feature'}, 'unavailable ' + name)]:
             with self.subTest(change=sorted(change)):
                 ok, detail = check({k: v for k, v in {**good, **change}.items() if v is not None})
                 self.assertFalse(ok)
                 self.assertIn(problem, detail)
-        # Files outside the folders SystemConfig reads, and their subfolders, declare nothing.
+        # Files outside the folders SystemConfig reads, and other subfolders, declare nothing.
         self.assertEqual(passed, check({**good, 'VENDOR/etc/permissions/old/camera.xml': other,
                                         'VENDOR/etc/camera/camera.xml': other}))
         # The pinned APK is the one of the build's stock release, or the check cannot tell.

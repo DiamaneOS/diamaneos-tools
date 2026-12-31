@@ -997,6 +997,60 @@
       ]
     },
     {
+      "id": "software-features",
+      "why": "Apps and app stores ask for these features, and the build supports them: verified boot, MIDI, and the graphics test level (2023-03-01) Fairphone declares for the same Adreno driver files.",
+      "type": "system_features",
+      "declared": {
+        "android.software.verified_boot": 0,
+        "android.software.midi": 0,
+        "android.software.opengles.deqp.level": 132580097,
+        "android.software.vulkan.deqp.level": 132580097
+      }
+    },
+    {
+      "id": "midi-support",
+      "why": "The MIDI feature stands for the native MIDI library and the app that connects Bluetooth MIDI devices.",
+      "type": "files_present",
+      "paths": [
+        "SYSTEM/lib64/libamidi.so",
+        "SYSTEM/app/BluetoothMidiService/BluetoothMidiService.apk"
+      ]
+    },
+    {
+      "id": "keystore-version-feature",
+      "why": "Apps read the KeyMint version from this feature to know which keys the phone supports. AOSP's default file names a newer version than the phone's KeyMint 3.",
+      "type": "system_features",
+      "declared": {
+        "android.hardware.hardware_keystore": 300
+      }
+    },
+    {
+      "id": "keystore-version-keymint",
+      "why": "The phone's KeyMint is version 3, the version the keystore feature declares.",
+      "type": "text",
+      "files": [
+        "VENDOR/etc/vintf/manifest/android.hardware.security.keymint-service-qti.xml"
+      ],
+      "regex": [
+        "<name>android\\.hardware\\.security\\.keymint</name>\\s*<version>3</version>\\s*<fqname>IKeyMintDevice/default</fqname>"
+      ]
+    },
+    {
+      "id": "unsupported-features",
+      "why": "Not declared, because the build does not do or has not shown what they promise: Wi-Fi RTT needs Qualcomm's location service, the platform has no SIP service, the sensors HAL serves no head tracker, and device ID attestation, SIM card emulation and the audio latencies are not tested.",
+      "type": "system_features",
+      "absent": [
+        "android.hardware.wifi.rtt",
+        "android.software.sip",
+        "android.software.sip.voip",
+        "android.software.device_id_attestation",
+        "android.hardware.sensor.dynamic.head_tracker",
+        "android.hardware.nfc.uicc",
+        "android.hardware.audio.low_latency",
+        "android.hardware.audio.pro"
+      ]
+    },
+    {
       "id": "telephony-features",
       "why": "prebuilt_etc installs the telephony feature files under their module names.",
       "type": "files_present",

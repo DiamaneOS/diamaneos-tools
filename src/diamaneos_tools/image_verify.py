@@ -1390,6 +1390,43 @@ def rule_component_override(rule, v):
     return not problems, '; '.join(problems)
 
 
+def feature_entries(v, text=''):
+    """(tag, name, version, file) of every feature entry and every entry that takes a feature away,
+    in the files SystemConfig reads from the partitions: the top level of etc/sysconfig and
+    etc/permissions, and their sku_ folders, whatever the SKU. Only files that contain the text are
+    parsed. SystemConfig also reads these folders in APEXes, which this does not."""
+    for partition in ALLOWLIST_PARTITIONS:
+        folder = re.compile(partition + r'/etc/(sysconfig|permissions)/(sku_[^/]*/)?[^/]+\.xml')
+        for path in v.tf.names:
+            if not folder.fullmatch(path) or v.tf.is_symlink(path):
+                continue
+            data = v.tf.read(path)
+            if text.encode() not in data:
+                continue
+            for entry in ET.fromstring(data).iter():
+                if entry.tag in ('feature', 'unavailable-feature', 'unavailable-feature-conditional'):
+                    yield entry.tag, entry.get('name') or '', int(entry.get('version') or 0), path
+
+
+def rule_system_features(rule, v):
+    """The image declares each feature in 'declared' for every SKU, each time with exactly that
+    version (0 is no version), and takes it away nowhere. It declares none in 'absent'."""
+    declared, removed = {}, {}
+    for tag, name, version, path in feature_entries(v):
+        (declared if tag == 'feature' else removed).setdefault(name, []).append((path, version))
+    problems = []
+    for name, want in rule.get('declared', {}).items():
+        entries = declared.get(name, [])
+        if not any('/sku_' not in path for path, _ in entries):
+            problems.append(name + ' is not declared')
+        problems += [f'{name} has version {version} in {path} (want {want})'
+                     for path, version in entries if version != want]
+        problems += [f'{name} is taken away in {path}' for path, _ in removed.get(name, [])]
+    for name in rule.get('absent', []):
+        problems += [f'{name} is declared in {path}' for path, _ in declared.get(name, [])]
+    return not problems, '; '.join(problems)
+
+
 def rule_catalog_app_feature(rule, v):
     """The image declares exactly the system features whose names start with the rule's prefix
     that the tools pin, all in the rule's file: the prefix and the start of the SHA-256 of the
@@ -1397,9 +1434,7 @@ def rule_catalog_app_feature(rule, v):
     APK its row lists under also_offered.
 
     A catalog version of that app lists the feature of its own APK, so it never reaches a build
-    whose stock files belong to another APK. SystemConfig reads features from the top level of
-    etc/sysconfig and etc/permissions of each partition. An unavailable-feature entry counts too,
-    since it takes the feature away again."""
+    whose stock files belong to another APK. An entry that takes the feature away counts too."""
     from . import vendor_product
     recipe = json.loads(VENDOR_FILES.read_bytes())
     build = v.record.get('stock_build')
@@ -1410,20 +1445,8 @@ def rule_catalog_app_feature(rule, v):
         return False, 'the selected-file recipe does not pin ' + rule['app']
     feature = features[0]
     want = sorted((name, rule['file']) for name in features)
-    found = []
-    for partition in ALLOWLIST_PARTITIONS:
-        for sub in ('etc/sysconfig/', 'etc/permissions/'):
-            folder = f'{partition}/{sub}'
-            for name in v.tf.names:
-                if not name.startswith(folder) or '/' in name[len(folder):] or v.tf.is_symlink(name):
-                    continue
-                data = v.tf.read(name)
-                if rule['prefix'].encode() not in data:
-                    continue
-                for entry in ET.fromstring(data).iter():
-                    declared = entry.get('name') or ''
-                    if entry.tag in ('feature', 'unavailable-feature') and declared.startswith(rule['prefix']):
-                        found.append((declared if entry.tag == 'feature' else 'unavailable ' + declared, name))
+    found = [(name if tag == 'feature' else 'unavailable ' + name, path)
+             for tag, name, _, path in feature_entries(v, rule['prefix']) if name.startswith(rule['prefix'])]
     if sorted(found) != want:
         listed = ', '.join(f'{declared} in {name}' for declared, name in sorted(found)) or 'no such feature'
         return False, f'declares {listed} (want exactly {", ".join(features)} in {rule["file"]}, for the app of {build})'
@@ -2199,6 +2222,7 @@ RULES = {'files_present': rule_files_present, 'files_absent': rule_files_absent,
          'apk': rule_apk, 'elf_exports': rule_elf_exports,
          'binary_count': rule_binary_count, 'devicetree': rule_devicetree,
          'component_override': rule_component_override, 'catalog_app_feature': rule_catalog_app_feature,
+         'system_features': rule_system_features,
          'zip_contains': rule_zip_contains,
          'dex_url_hosts': rule_dex_url_hosts,
          'file_metadata': rule_file_metadata, 'apex_payload': rule_apex_payload,
