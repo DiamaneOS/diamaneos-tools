@@ -621,7 +621,7 @@
       "slug": "platform_packages_apps_SetupWizard2",
       "path": "packages/apps/SetupWizard2",
       "branch": "android17-qpr2",
-      "follow_note": "GrapheneOS Setup Wizard with a step opening the shared download-server setting. Follow the revision selected by the GrapheneOS release manifest.",
+      "follow_note": "GrapheneOS Setup Wizard with a step opening the shared download-server setting and one that offers attestation key provisioning. Follow the revision selected by the GrapheneOS release manifest.",
       "reviewed": "2026122600",
       "upstream": {
         "url": "https://github.com/GrapheneOS/platform_packages_apps_SetupWizard2",
