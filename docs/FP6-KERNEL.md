@@ -221,8 +221,8 @@ its `scripts/build-fp6.sh`, the pinned Clang as preprocessor and the common tree
   stay next to the FP6 ones, so the entry numbers never move.
 - `forbidden_properties` may not appear in the tree or in any overlay for its SoC. The one exemption is
   an emulator board overlay that no FP6 board matches.
-- `disabled_nodes` must stay disabled, found by compatible: the EUD debugger, the clock debug driver,
-  the FM radio and the crypto engine. An enabled node without its driver keeps its suppliers from
+- `disabled_nodes` must stay disabled, found by compatible: the EUD debugger, the clock debug driver
+  and the FM radio. An enabled node without its driver keeps its suppliers from
   sync_state, which keeps the SoC out of deep sleep.
 
 The disabled-node check covers the tree and every overlay the bootloader can apply to its SoC. It
@@ -236,7 +236,7 @@ tree's device tree differs where 6.18 drivers need it:
 | `nvmem-modem-cpucp` | The 6.18 nvmem core rejects the stock bit ranges, the modem takes its memory region at another index, and the CPUCP driver looks its regions up by name. |
 | `explicit-cells` | Parents without `#address-cells` or `#size-cells` get the values that were implied, so parsing stays the same without warnings. |
 | `static-ramoops` | 6.18 no longer places ramoops dynamically, so the region is fixed at `0x9fe000000` (4 MiB). |
-| `crypto-engine-off` | 6.18 has no qcedev driver, so the crypto engine node is disabled, and the interconnects reach sync_state. |
+| `crypto-engine-faults` | An SMMU fault of the crypto engine is reported and does not stop the kernel. Its node binds to `qcedev_smmu`, which only maps Widevine's buffers for it. |
 | `sdhc-supplies`, `sdhc-voltages` | The SD card driver takes its supplies as `vmmc` and `vqmmc`, held to 2.96 V. |
 | `usb-ipa-path` | The USB to IPA path names the `cnoc_main` interconnect provider. |
 

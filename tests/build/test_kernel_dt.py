@@ -133,14 +133,16 @@ class DisabledNodeTests(unittest.TestCase):
             with self.subTest(size=len(bad)):
                 self.assertRaises(dt.DeviceTreeError, dt.overlays, bad)
 
-    def test_the_shipped_rules_name_the_nodes_the_deep_sleep_work_found_and_the_crypto_engine(self):
+    def test_the_shipped_rules_name_the_nodes_the_deep_sleep_work_found(self):
         plan = kernel.validate_dt_plan(json.loads((ROOT / 'config/fp6-kernel-dt.json').read_text()))
-        self.assertEqual(['qcom,msm-eud', 'qcom,volcano-debugcc', 'rtc6226', 'qcom,qcedev'], [r['compatible'] for r in plan['disabled_nodes']])
-        # The disabled crypto engine node is what keeps the last rule satisfied.
-        engine = {'compatible': b'qcom,qcedev\0'}
-        before = blob({'/': {'qcom,msm-id': self.VOLCANO}, '/soc': {}, '/soc/qcedev@1de0000': engine})
-        after = blob({'/': {'qcom,msm-id': self.VOLCANO}, '/soc': {}, '/soc/qcedev@1de0000': {**engine, 'status': b'disabled\0'}})
-        self.assertEqual(['/soc/qcedev@1de0000 in the device tree'], dt.check_disabled_nodes(before, [], plan['disabled_nodes']))
+        self.assertEqual(['qcom,msm-eud', 'qcom,volcano-debugcc', 'rtc6226'], [r['compatible'] for r in plan['disabled_nodes']])
+        radio = {'compatible': b'rtc6226\0'}
+        before = blob({'/': {'qcom,msm-id': self.VOLCANO}, '/soc': {}, '/soc/radio@64': radio})
+        after = blob({'/': {'qcom,msm-id': self.VOLCANO}, '/soc': {}, '/soc/radio@64': {**radio, 'status': b'disabled\0'}})
+        self.assertEqual(['/soc/radio@64 in the device tree'], dt.check_disabled_nodes(before, [], plan['disabled_nodes']))
+        # The crypto engine has a driver, so its node may be on.
+        engine = blob({'/': {'qcom,msm-id': self.VOLCANO}, '/soc': {}, '/soc/qcedev@1de0000': {'compatible': b'qcom,qcedev\0'}})
+        self.assertEqual([], dt.check_disabled_nodes(engine, [], plan['disabled_nodes']))
         self.assertEqual([], dt.check_disabled_nodes(after, [], plan['disabled_nodes']))
         for rows in ([], [{'compatible': 'x'}], [{'compatible': 'a b', 'reason': 'r'}], [{'compatible': 'a', 'reason': 'r'}] * 2):
             with self.subTest(rows=rows):

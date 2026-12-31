@@ -1552,7 +1552,7 @@
         "release_field": "release"
       },
       "reviewed": "LA.VENDOR.14.3.0.r1-23800-lanai.QSSI16.0",
-      "review_note": "2026-12-16: the pin to 23800, 7 commits in qseecom, tz_log, qcedev, the SMMU proxy for TVMs and the HDCP test driver. kernel_qcom-6.18 ports only smcinvoke and the headers. Nothing to take."
+      "review_note": "2026-12-16: the pin to 23800, 7 commits in qseecom, tz_log, qcedev, the SMMU proxy for TVMs and the HDCP test driver. kernel_qcom-6.18 ports only smcinvoke, the crypto engine's buffer mapping (qcedev_smmu.c, rewritten) and the headers. Nothing to take."
     },
     {
       "id": "kernel-touch",
