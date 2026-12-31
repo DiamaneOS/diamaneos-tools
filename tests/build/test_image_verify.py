@@ -3739,7 +3739,8 @@ class RuleTests(unittest.TestCase):
         service = ('# The codec service; its decoders open only /dev/video32.\n'
                    'service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service\n'
                    '    class hal\n    user mediacodec\n    group mediacodec\n')
-        secure = state('2', '_volcano_v1_secdec', True)
+        netflix = '    setprop ro.netflix.bsp_rev Q7635-39449-1\n'
+        secure = state('2', '_volcano_v1_secdec', True).replace(node, netflix + node)
         parts = [service, choice, protected, selected, default, never, all_video, secure, selected_apps]
         good = '\n'.join(parts)
         check = lambda text: subject.rule_text(rule, self.harness({self.MEDIA_RC: text.encode()}))[0]
@@ -3789,6 +3790,11 @@ class RuleTests(unittest.TestCase):
                     'target_variant _volcano_v1_secdec', 'target_variant _volcano_v1_hwdec'))),
                 ('protected video opens the node to all', swap(secure, secure.replace('chmod 0660', 'chmod 0666'))),
                 ('selected apps selects the secure list', swap(selected_apps, state('3', '_volcano_v1_secdec', True))),
+                # Netflix looks for the video stack's revision before it uses L1, which only state 2 offers.
+                ('protected video without the revision', swap(secure, secure.replace(netflix, ''))),
+                ('protected video with another revision', swap(secure, secure.replace('Q7635-39449-1', 'Q8650-37577-1'))),
+                ('never sets the revision', swap(never, never + netflix)),
+                ('all video sets the revision', swap(all_video, all_video.replace(node, netflix + node))),
                 ('never selects the secure list', swap(never, state('0', '_volcano_v1_secdec', False))),
                 ('no action for state 0', without(never)), ('no action for state 1', without(all_video)),
                 ('no action for state 2', without(secure)), ('no action for state 3', without(selected_apps)),
