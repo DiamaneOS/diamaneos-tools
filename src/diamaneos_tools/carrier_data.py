@@ -74,7 +74,10 @@ def let_carriers_decide(data):
 
     Returns the XML and the names dropped. Blocks with a filter stay as they are.
     """
-    root, dropped = ET.fromstring(data), set()
+    try:
+        root, dropped = ET.fromstring(data), set()
+    except ET.ParseError as error:
+        raise VendorError('malformed stock carrier resource') from error
     for block in root.iter('carrier_config'):
         if block.attrib:
             continue
@@ -174,7 +177,7 @@ def extract(apk, aapt2):
             decoded = output[name]
             output[name], dropped = let_carriers_decide(decoded)
             if dropped:
-                repairs[name] = {'source_sha256': hashlib.sha256(decoded).hexdigest(),
+                repairs[name] = {'decoded_sha256': hashlib.sha256(decoded).hexdigest(),
                                  'dropped_for_every_carrier': dropped,
                                  'reason': "Let the carrier's own file decide"}
         total += len(output[name])

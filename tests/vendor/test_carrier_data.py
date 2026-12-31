@@ -85,7 +85,7 @@ class CarrierDataTests(unittest.TestCase):
         self.assertEqual(set(provenance['repairs']), {'vendor.xml'})
         repair = provenance['repairs']['vendor.xml']
         self.assertEqual(repair['dropped_for_every_carrier'], ['carrier_supports_ss_over_ut_bool'])
-        self.assertEqual(repair['source_sha256'], hashlib.sha256(files['vendor_no_sim.xml']).hexdigest())
+        self.assertEqual(repair['decoded_sha256'], hashlib.sha256(files['vendor_no_sim.xml']).hexdigest())
         self.assertEqual(provenance['files']['vendor.xml']['sha256'],
                          hashlib.sha256(files['vendor.xml']).hexdigest())
 
@@ -93,6 +93,11 @@ class CarrierDataTests(unittest.TestCase):
         files, provenance = self.extract({'assets/carrier_config_mccmnc_001001.xml': b'<carrier_config/>'})
         self.assertEqual(files['vendor.xml'], carrier_data.decode_xml_dump(self.DUMP))
         self.assertEqual(provenance['repairs'], {})
+
+    def test_vendor_defaults_with_a_control_character_are_refused(self):
+        with patch.object(self, 'DUMP', self.DUMP.replace('carrier_wfc', r'carrier\u0001wfc')):
+            with self.assertRaisesRegex(VendorError, 'malformed stock carrier resource'):
+                self.extract({'assets/carrier_config_mccmnc_001001.xml': b'<carrier_config/>'})
 
     def test_duplicate_carrier_identity_rejected(self):
         with self.assertRaises(VendorError):
