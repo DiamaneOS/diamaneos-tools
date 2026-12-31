@@ -6,7 +6,7 @@ The documents of the DiamaneOS build tools, by what you want to do.
 | --- | --- | --- |
 | [BUILDING.md](BUILDING.md) | Anyone building DiamaneOS | The short path from source to a flashed phone |
 | [BUILD.md](BUILD.md) | Builders who need more | Each build step, its checks and records, official and release builds, flashing, troubleshooting |
-| [SIGNING.md](SIGNING.md) | Anyone signing builds | Signing with your own keys, factory images, publication checks, the attestation release list |
+| [SIGNING.md](SIGNING.md) | Anyone signing builds | Signing with your own keys, factory images, publication checks |
 | [TESTING.md](TESTING.md) | People changing the tools | The test suite and the font, string, overlay and patch checks |
 | [SOURCES.md](SOURCES.md) | Maintainers of the source | The manifest, the patch series and upstream tracking |
 | [OVERLAYS.md](OVERLAYS.md) | People changing overlays | The resource overlay check |

@@ -3073,11 +3073,12 @@
     },
     {
       "id": "auditor",
-      "why": "The preinstalled Auditor is DiamaneOS's build (de.diamaneos.auditor), not GrapheneOS's app.attestation.auditor, and is not platform-signed.",
+      "why": "The preinstalled Auditor is DiamaneOS's build (de.diamaneos.auditor), not GrapheneOS's app.attestation.auditor, and is not platform-signed. It is 9302 or later: older ones pair DiamaneOS phones only against the signed release list, which has no new releases any more.",
       "type": "apk",
       "path": "PRODUCT/app/Auditor/Auditor.apk",
       "manifest_regex": [
-        "^\\s*A: package=\"de\\.diamaneos\\.auditor\""
+        "^\\s*A: package=\"de\\.diamaneos\\.auditor\"",
+        "^\\s*A: \\S+:versionCode\\(0x0101021b\\)=(930[2-9]|93[1-9]\\d|9[4-9]\\d\\d|\\d{5,})$"
       ],
       "not_signed_like": "SYSTEM/framework/framework-res.apk"
     },

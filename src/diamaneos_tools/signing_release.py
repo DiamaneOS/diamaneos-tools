@@ -2,10 +2,9 @@
 
 config/release-keys.json pins the public half of each release key: certificates by the
 SHA-256 of their DER form, the AVB key as avb_pkmd.bin and as its public key DER, the
-attestation release-list signer as its public key DER, the factory signer as its
-allowed_signers line, and the factory keys before it, which signed earlier releases, as theirs.
-A release run compares every key it uses or
-finds with these pins and names each one that differs.
+factory signer as its allowed_signers line, and the factory keys before it, which signed
+earlier releases, as theirs. A release run compares every key it uses or finds with these
+pins and names each one that differs.
 """
 from __future__ import annotations
 
@@ -30,12 +29,12 @@ MAX_MEMBER = 256 * 1024 ** 2
 def pins() -> dict:
     value = load_json(PINS)
     fields(value, {'schema_version', 'certificates', 'avb_pkmd_sha256', 'avb_public_key_sha256',
-                   'release_list_signer_sha256', 'factory_signer', 'previous_factory_signers', 'apps', 'catalog'})
+                   'factory_signer', 'previous_factory_signers', 'apps', 'catalog'})
     require(value['schema_version'] == 1 and isinstance(value['certificates'], dict)
             and set(value['certificates']) == CERT_ROLES and isinstance(value['apps'], dict) and value['apps']
             and all(isinstance(d, str) and SHA256.fullmatch(d) for d in
                     [*value['certificates'].values(), value['avb_pkmd_sha256'], value['avb_public_key_sha256'],
-                     value['release_list_signer_sha256'], *value['apps'].values()])
+                     *value['apps'].values()])
             and isinstance(value['previous_factory_signers'], list)
             and all(isinstance(line, str) and len(line.split()) == 3
                     for line in [value['factory_signer'], *value['previous_factory_signers']])
@@ -95,11 +94,6 @@ def factory_problems(allowed_lines, earlier_lines, identity) -> list:
     normal = lambda lines: [' '.join(line.split()) for line in lines]
     return ([] if normal(allowed_lines) == [signer] and normal(earlier_lines) == [signer, *value['previous_factory_signers']]
             and identity == signer.split()[0] else ['factory'])
-
-
-def list_signer_problems(public_key_der: bytes) -> list:
-    """The attestation release list's signer, by its public key DER."""
-    return [] if hashlib.sha256(public_key_der).hexdigest() == pins()['release_list_signer_sha256'] else ['release list signer']
 
 
 def key_dir_problems(key_dir) -> list:

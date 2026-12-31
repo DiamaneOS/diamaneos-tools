@@ -18,7 +18,6 @@ public keys you supply separately. A signed artifact never chooses the key it is
 3. `signing factory` assembles the factory ZIP from the signed target-files.
 4. `images check` runs the image checks on the signed set.
 5. `signing verify` checks every published signature again, independently.
-6. `attestation-releases` adds the release's attestation values to the signed release list.
 
 The plan records which key signs each package. `command`, `factory` and `verify` derive those keys
 again from the unsigned target-files, the signing policy and the release script, and refuse a plan
@@ -44,7 +43,7 @@ A set made without `--release` is never a DiamaneOS release.
 - the certificates of the App Store, Auditor and Camera in the signing policy, and those in the key
   directory
 - the OTA certificates in `otacerts.zip` of system and recovery, after signing
-- the catalog key the App Store carries, and the attestation release-list signer
+- the catalog key the App Store carries
 
 ## Your own keys
 
@@ -325,63 +324,9 @@ An applied image must equal the original bytes, plus only the zero padding to up
 4096-byte blocks. Any other difference is fatal, and the report names the partition, sizes, hashes and
 first differing offset, never image bytes.
 
-On success the result records `artifact_signatures_verified: true`, the public identities, the
-artifact hashes and the attestation release values. Release and own-key modes refuse the AOSP public
-test keys even when they are given as expected keys.
-
-## Attestation release list
-
-A verifier without a manufacturer-rooted attestation chain accepts a phone at first pairing only if its
-attested values match a published release exactly. The release list carries these values per device.
-
-- `signing verify` reads them from the verified vbmeta images and records them as
-  `attestation_release`. `verifiedBootHash` is the vbmeta digest (`avbtool calculate_vbmeta_digest`),
-  and `verifiedBootKey` the SHA-256 of `avb_pkmd.bin`.
-- `config/fp6-attestation.json` names the AVB property behind the OS version and each patch level, and
-  holds the KeyMint and attestation versions the secure area firmware reports.
-
-**Format.** The list is a JSON envelope with `format`, `version`, a base64 `payload` and
-`signatures`. Each signature is a DER ECDSA P-256 signature with SHA-256 over the exact payload
-bytes.
-
-Its `keyId` is the SHA-256 of the signer's public key. The payload holds `sequence`, the UTC
-`issued` time and, per device, its `id`, `verifiedBootKey` and `releases`, with hashes in upper-case
-hex.
-
-**Commands.**
-
-- `prepare` verifies the previous list, keeps its releases, adds the new one and raises the sequence
-  by one. `--withdraw` removes a listed build. A listed build or boot hash, or another boot key for a
-  listed device, is refused.
-- With `--previous`, `prepare`, `attach` and `verify` refuse a list that does not raise the sequence
-  or is issued before the previous list.
-- A production list takes only a release signing result, signed in the `diamaneos-signing-result`
-  namespace by the pinned release factory key, and its signer must be the pinned release-list key.
-- `--signer detached` writes the payload for the offline signer. `attach` adds the returned
-  signature and writes the list only after checking it. `verify --release` checks a list.
-- `--signer test --test` signs with a local P-256 test key and takes only qualification results or
-  `entry` output. `entry` reads the values from an image directory after checking its AVB chain.
-
-```sh
-tools/diamaneos/bin/diamaneos attestation-releases prepare --previous "$LISTS/releases.json" \
-  --signing-result "$RESULT" --signing-result-signature "$RESULT.sig" --keys "$TRUST/inventory.json" \
-  --signer detached --public-key "$TRUST/release-list.pub.pem" --output "$LISTS/payload.json"
-tools/diamaneos/bin/diamaneos attestation-releases attach --release --previous "$LISTS/releases.json" \
-  --payload "$LISTS/payload.json" --signature "$LISTS/payload.json.sig" \
-  --public-key "$TRUST/release-list.pub.pem" --output "$LISTS/releases-next.json"
-tools/diamaneos/bin/diamaneos attestation-releases verify --release --list "$LISTS/releases-next.json" \
-  --public-key "$TRUST/release-list.pub.pem" --previous "$LISTS/releases.json"
-```
-
-A test list from images signed with a test AVB key:
-
-```sh
-tools/diamaneos/bin/diamaneos attestation-releases entry --images "$IMAGES" --build "$BUILD_NUMBER" \
-  --avb-public-key "$TEST_KEYS/avb.pub.pem" --avbtool "$OTATOOLS/bin/avbtool" \
-  --output "$SCRATCH/entry.json"
-tools/diamaneos/bin/diamaneos attestation-releases prepare --first --entry "$SCRATCH/entry.json" \
-  --signer test --test --test-key "$TEST_KEYS/release-list.pem" --output "$SCRATCH/releases.json"
-```
+On success the result records `artifact_signatures_verified: true`, the public identities and the
+artifact hashes. Release and own-key modes refuse the AOSP public test keys even when they are given
+as expected keys.
 
 ## Signing policy and trust inputs
 
@@ -397,7 +342,6 @@ roles and the presigned packages. Unknown roles and unreviewed presigned package
 | Release record | the same key, namespace `diamaneos-release-record` |
 | Build verification report | the same key, namespace `diamaneos-build-verification` |
 | Previous signing result | the same key or the Ed25519 key before it, namespace `diamaneos-signing-result` |
-| Attestation release list | ECDSA P-256 key, SHA-256 |
 
 **The public inventory** (schema version 2) maps every certificate role to an external certificate,
 names the AVB public key, and gives the factory signer's SSH identity and two `allowed_signers`

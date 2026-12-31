@@ -127,4 +127,4 @@ FUZZ_PYTHON="$WORK/venv/bin/python" nice -n 19 tests/fuzz/run.sh replay "$WORK/r
   findings, log and throwaway test keys stay in DIR.
 - `run.sh merge DIR` writes `DIR/regress.tar.gz` from the archive and the corpora in `DIR/<target>`,
   minimised. It takes only the public test keys.
-- The ssh and attestation targets need `ssh-keygen` and `openssl` in `/usr/bin`.
+- The ssh target needs `ssh-keygen` in `/usr/bin`.

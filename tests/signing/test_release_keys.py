@@ -122,6 +122,13 @@ class ReleaseKeyTests(unittest.TestCase):
         self.assertEqual([], release.factory_problems(signers[:1], signers, 'diamaneos'))
         self.assertEqual([], release.policy_problems(self.policy))
 
+    def test_pins_with_another_key_are_refused(self):
+        # A pin that nothing compares, such as the signer of the former attestation list, would promise a check.
+        value = dict(release.pins(), release_list_signer_sha256='0' * 64)
+        with mock.patch.object(release, 'load_json', return_value=value), \
+                self.assertRaisesRegex(inputs.SigningError, 'Unsupported signing fields'):
+            release.pins()
+
     def test_pinned_factory_key_is_p521_after_the_ed25519_key(self):
         current, previous = self.pins['factory_signer'], self.pins['previous_factory_signers']
         self.assertEqual(current.split()[:2], ['diamaneos', 'ecdsa-sha2-nistp521'])

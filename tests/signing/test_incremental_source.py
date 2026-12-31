@@ -98,6 +98,15 @@ class PreviousReleases(unittest.TestCase):
         _,artifacts=plans.previous_releases([self.result(300,shared),self.result(200,shared)],self.CURRENT,'release')
         self.assertEqual(shared,artifacts)
 
+    def test_results_with_the_attestation_values_of_earlier_tools(self):
+        # Releases up to 2026121300 have this field in their signed result.
+        old,new=self.result(200,attestation_release={'device':'FP6','release':{'build':'2026121300'}}),self.result(300)
+        results,artifacts=plans.previous_releases([new,old],self.CURRENT,'release')
+        self.assertEqual([new,old],results)
+        self.assertEqual({'target-200.zip','target-300.zip'},set(artifacts))
+        self.assertEqual([{'project':'build/make','previous':'200','current':'400'}],
+                         si.changed_projects({'build/make':'400'},old,mode='release'))
+
     def test_each_result_is_checked(self):
         cases=[('at most 3',[self.result(t) for t in (100,200,300,350)]),
                ('did not verify',[self.result(300),self.result(200,status='FAIL')]),
