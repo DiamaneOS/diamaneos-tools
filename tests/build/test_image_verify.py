@@ -1764,6 +1764,10 @@ class RuleTests(unittest.TestCase):
                 self.assertEqual((False, f'{name} is declared in {path}'),
                                  check('unsupported-features', {**good, path: entry(name)}))
 
+        for rule_id, name in (('sim-secure-element-feature', 'android.hardware.se.omapi.uicc'),):
+            self.assertEqual((True, ''), check(rule_id, {**good, folder + 'a.xml': entry(name)}))
+            self.assertEqual((False, name + ' is not declared'), check(rule_id, good))
+
         keystore = 'android.hardware.hardware_keystore'
         self.assertEqual((True, ''), check('keystore-version-feature', {folder + 'k.xml': entry(keystore, 300)}))
         self.assertFalse(check('keystore-version-feature', {folder + 'k.xml': entry(keystore, 500)})[0])

@@ -3877,6 +3877,14 @@
       ]
     },
     {
+      "id": "sim-secure-element-feature",
+      "why": "The feature tells apps that the SIM's secure element can be reached through OMAPI.",
+      "type": "system_features",
+      "declared": {
+        "android.hardware.se.omapi.uicc": 0
+      }
+    },
+    {
       "id": "no-perf2-declared",
       "why": "Nothing declares, labels or starts the perf2 service.",
       "type": "text",
