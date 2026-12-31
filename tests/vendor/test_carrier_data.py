@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 import zipfile
 
 from diamaneos_tools import carrier_data
@@ -48,6 +49,50 @@ class CarrierDataTests(unittest.TestCase):
         self.assertEqual(provenance['files']['carrier_config_mccmnc_001001.xml']['member'],
                          'assets/carrier_config_mccmnc_001001.xml')
         self.assertEqual(provenance['unused_legacy_members'], ['assets/carrier_config_001001.xml'])
+
+    # Two blocks without a filter around one with a filter, as the stock file could have them.
+    EVERY_CARRIER = '''E: carrier_config_list (line=1)
+  E: carrier_config (line=2)
+    E: boolean (line=3)
+      A: name="world_phone_bool" (Raw: "world_phone_bool")
+      A: value=true
+    E: boolean (line=4)
+      A: name="carrier_supports_ss_over_ut_bool" (Raw: "carrier_supports_ss_over_ut_bool")
+      A: value=false
+  E: carrier_config (line=5)
+    A: cid=1958
+    E: boolean (line=6)
+      A: name="carrier_supports_ss_over_ut_bool" (Raw: "carrier_supports_ss_over_ut_bool")
+      A: value=false
+  E: carrier_config (line=7)
+    E: boolean (line=8)
+      A: name="carrier_supports_ss_over_ut_bool" (Raw: "carrier_supports_ss_over_ut_bool")
+      A: value=true
+'''
+
+    def test_vendor_defaults_leave_call_settings_to_the_carrier(self):
+        own = b'<carrier_config><boolean name="carrier_supports_ss_over_ut_bool" value="true"/></carrier_config>'
+        with patch.object(self, 'DUMP', self.EVERY_CARRIER):
+            files, provenance = self.extract({'assets/carrier_config_carrierid_2018_A.xml': own})
+        blocks = [(dict(block.attrib), {item.get('name'): item.get('value') for item in block})
+                  for block in ET.fromstring(files['vendor.xml']).iter('carrier_config')]
+        self.assertEqual(blocks, [({}, {'world_phone_bool': 'true'}),
+                                  ({'cid': '1958'}, {'carrier_supports_ss_over_ut_bool': 'false'}),
+                                  ({}, {})])
+        # The carrier's own file and the no-SIM defaults keep their content.
+        self.assertEqual(files['carrier_config_carrierid_2018_device.xml'], own)
+        self.assertEqual(files['vendor_no_sim.xml'], carrier_data.decode_xml_dump(self.EVERY_CARRIER))
+        self.assertEqual(set(provenance['repairs']), {'vendor.xml'})
+        repair = provenance['repairs']['vendor.xml']
+        self.assertEqual(repair['dropped_for_every_carrier'], ['carrier_supports_ss_over_ut_bool'])
+        self.assertEqual(repair['source_sha256'], hashlib.sha256(files['vendor_no_sim.xml']).hexdigest())
+        self.assertEqual(provenance['files']['vendor.xml']['sha256'],
+                         hashlib.sha256(files['vendor.xml']).hexdigest())
+
+    def test_vendor_defaults_without_those_values_stay_byte_for_byte(self):
+        files, provenance = self.extract({'assets/carrier_config_mccmnc_001001.xml': b'<carrier_config/>'})
+        self.assertEqual(files['vendor.xml'], carrier_data.decode_xml_dump(self.DUMP))
+        self.assertEqual(provenance['repairs'], {})
 
     def test_duplicate_carrier_identity_rejected(self):
         with self.assertRaises(VendorError):

@@ -22,6 +22,7 @@ The extractor:
 - gives carrier-ID files a fixed name, with the original name kept in the provenance
 - skips old file names the stock service does not load
 - repairs one known file, the malformed empty no-SIM XML, recorded by its exact hash
+- drops one value from the vendor defaults, see Corrections
 - refuses unsupported syntax, duplicate identities, external XML declarations and oversized files
 
 The APK hash, the extractor, the `aapt2` program and the output hashes bind the result. The complete
@@ -29,8 +30,17 @@ stock APN list is installed as data, with its IMS and emergency entries, MVNO fi
 rather than merged.
 
 **Corrections.** The stock `vendor.xml` also carries an unfiltered block that applies to every
-carrier. The FP6 overlay of CarrierConfig's own `res/xml/vendor.xml` is read after it and is the
-place for explicit corrections.
+carrier. It is read after the carrier's own file.
+
+The extractor drops `carrier_supports_ss_over_ut_bool` from that block, and the provenance records it:
+
+- The block turned the value off for carriers whose own file turns it on.
+- Call forwarding, call waiting and caller ID settings then needed a 2G or 3G network, which carriers
+  like Jio do not have.
+- Now the carrier's own file decides. Carriers that do not set the value keep Android's default, off.
+
+The FP6 overlay of CarrierConfig's own `res/xml/vendor.xml` is read after the stock block. It is the
+place for values that DiamaneOS sets itself.
 
 It turns off `world_phone_bool`, a Qualcomm default for CDMA world phones that would make Settings
 show Qualcomm's network mode list instead of Android's, which carries GrapheneOS's LTE-only and

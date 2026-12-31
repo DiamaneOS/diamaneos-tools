@@ -18,6 +18,14 @@ _NAME = re.compile(r'carrier_config_(carrierid_[0-9]+_.+|(?:mccmnc_)?[0-9]{5,6}|
 # FP6.QREL.16.100.0 and 16.111.0 contain the same empty no-SIM asset with an unclosed root.
 # Repair only those exact bytes, leaving every other malformed input an error.
 NO_SIM_REPAIR_SHA256 = 'fb9407aad050f2e8d250582788108a9574e9e8199096542628688cb447565047'
+# The stock vendor.xml is read after the carrier's own file, and its block
+# without a filter applies to every carrier. It turns these values off for
+# carriers whose own file, in the stock data and in Android's, turns them on.
+# Without them in that block the carrier's own file decides, and Android's
+# default (off) stays for carriers that do not set them.
+# carrier_supports_ss_over_ut_bool: call forwarding, call waiting and caller ID
+# settings over IMS. Without it they need a 2G or 3G network.
+CARRIER_DECIDES = ('carrier_supports_ss_over_ut_bool',)
 
 
 def decode_xml_dump(text):
@@ -61,6 +69,25 @@ def decode_xml_dump(text):
     return ET.tostring(root, encoding='utf-8', xml_declaration=True) + b'\n'
 
 
+def let_carriers_decide(data):
+    """Drop CARRIER_DECIDES from the blocks that apply to every carrier.
+
+    Returns the XML and the names dropped. Blocks with a filter stay as they are.
+    """
+    root, dropped = ET.fromstring(data), set()
+    for block in root.iter('carrier_config'):
+        if block.attrib:
+            continue
+        for item in list(block):
+            if item.get('name') in CARRIER_DECIDES:
+                block.remove(item)
+                dropped.add(item.get('name'))
+    if not dropped:
+        return data, []
+    ET.indent(root, space='    ')
+    return ET.tostring(root, encoding='utf-8', xml_declaration=True) + b'\n', sorted(dropped)
+
+
 def extract(apk, aapt2):
     """Return a bounded, deterministic set of XML files and their provenance.
 
@@ -68,6 +95,7 @@ def extract(apk, aapt2):
     step. Keep asset bytes and filter order. The stock service uses the same
     carrier-ID and mccmnc prefixes as Android; obsolete numeric-only assets
     are not used by either service and must not be renamed into active data.
+    Only the values in CARRIER_DECIDES leave the vendor defaults.
     """
     if aapt2 is None:
         raise VendorError('stock carrier data requires the aapt2 executable')
@@ -142,6 +170,13 @@ def extract(apk, aapt2):
         if result.returncode or len(result.stdout) > MAX_TOTAL_BYTES:
             raise VendorError('unable to decode stock carrier resource')
         output[name] = decode_xml_dump(result.stdout.decode('utf-8'))
+        if name == 'vendor.xml':
+            decoded = output[name]
+            output[name], dropped = let_carriers_decide(decoded)
+            if dropped:
+                repairs[name] = {'source_sha256': hashlib.sha256(decoded).hexdigest(),
+                                 'dropped_for_every_carrier': dropped,
+                                 'reason': "Let the carrier's own file decide"}
         total += len(output[name])
         if len(output[name]) > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
             raise VendorError('decoded carrier data exceeds size limit')
