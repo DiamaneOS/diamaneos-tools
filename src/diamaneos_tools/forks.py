@@ -15,9 +15,10 @@ first, used for repeated conflicts, and saved back with any new ones. The fork b
 Adopt a candidate only after it builds and passes review.
 coverage: read a repo manifest and report every project on the DiamaneOS remote
 that is neither a watched fork, a source pinned to it by manifest path, nor an
-own project. With --org, also report watched forks and own projects missing
-from the GitHub organisation, and organisation forks the registry does not
-watch.
+own project, and every GrapheneOS project such a repository replaces whose own
+changes no entry follows. With --org, also report watched forks and own projects
+missing from the GitHub organisation, and organisation forks the registry does
+not watch.
 """
 import argparse
 import datetime
@@ -35,6 +36,7 @@ CONFIG = ROOT / 'config/forks.json'
 UPSTREAM_REF = 'refs/diamaneos/upstream'
 KINDS = {'branch', 'tag', 'commit'}
 RELEASE_REF = '@release'
+UPSTREAM_REMOTES = 'grapheneos'  # and every remote whose name starts with it, such as grapheneos-gitlab
 NAME = re.compile(r'^[A-Za-z0-9._-]+$')
 REF = re.compile(r'^[A-Za-z0-9._/-]+$')
 
@@ -564,9 +566,14 @@ def check(root, forks, sources, lister=remote_refs):
 
 def read_manifest(path):
     """Projects of a repo manifest after its includes, removals and extensions, with their remotes."""
+    return load_manifest(path)[0]
+
+
+def load_manifest(path):
+    """A repo manifest's resulting projects, every project it declares (removed ones too), and its remotes' URLs."""
     import xml.etree.ElementTree as ET
     top = Path(path)
-    projects, state = [], {'default': None}
+    projects, declared, remotes, state = [], [], {}, {'default': None}
 
     def read(file, depth):
         if depth > 10:
@@ -581,9 +588,13 @@ def read_manifest(path):
                 read(top.parent / node.get('name', ''), depth + 1)
             elif node.tag == 'default' and node.get('remote'):
                 state['default'] = node.get('remote')
+            elif node.tag == 'remote':
+                remotes[node.get('name')] = node.get('fetch') or ''
             elif node.tag == 'project':
-                projects.append({'name': node.get('name'), 'path': node.get('path') or node.get('name'),
-                                 'remote': node.get('remote')})
+                project = {'name': node.get('name'), 'path': node.get('path') or node.get('name'),
+                           'remote': node.get('remote')}
+                projects.append(project)
+                declared.append(dict(project))
             elif node.tag == 'remove-project':
                 projects[:] = [p for p in projects if not (
                     node.get('name') and p['name'] == node.get('name') and node.get('path') in (None, p['path'])
@@ -595,9 +606,42 @@ def read_manifest(path):
                         project['path'] = node.get('dest-path') or project['path']
 
     read(top, 0)
-    for project in projects:
+    for project in projects + declared:
         project['remote'] = project['remote'] or state['default']
-    return projects
+    return projects, declared, remotes
+
+
+def repository_url(url):
+    return url.rstrip('/').removesuffix('.git')
+
+
+def replaced_upstreams(projects, upstream):
+    """GrapheneOS's projects at the paths where `projects` has one from any other remote.
+
+    Matched by path: GrapheneOS's fork of an AOSP project has a new name, which the manifest's
+    remove-project line does not know yet.
+    """
+    _, declared, remotes = load_manifest(upstream)
+
+    def is_upstream(project):
+        return (project['remote'] or '').startswith(UPSTREAM_REMOTES)
+    theirs = [p for p in declared if is_upstream(p)]
+    if not theirs:
+        raise ForkError(f'no project of {upstream} is on a remote named {UPSTREAM_REMOTES}')
+    ours = {p['path']: p['name'] for p in projects if not is_upstream(p)}
+    return [{'name': p['name'], 'path': p['path'], 'replaced_by': ours[p['path']],
+             'url': repository_url(f"{remotes.get(p['remote'], '').rstrip('/')}/{p['name']}")}
+            for p in theirs if p['path'] in ours]
+
+
+def followed_urls(forks, sources):
+    """Entry id by upstream URL, for the entries whose check reports new commits or releases.
+
+    A fork pinned to a commit without `newer` patterns and a source checked by hand report none.
+    """
+    entries = [(f['upstream']['url'], f['id']) for f in forks if f['upstream']['kind'] == 'branch' or f.get('newer')]
+    entries += [(s['url'], s['id']) for s in sources if s['follow']['kind'] != 'manual']
+    return {repository_url(url): entry for url, entry in reversed(entries)}
 
 
 def org_repositories(org):
@@ -621,19 +665,23 @@ def org_repositories(org):
     return repositories
 
 
-def coverage(manifest, forks, sources, own, remote='diamaneos', org_repos=None):
+def coverage(manifest, forks, sources, own, remote='diamaneos', org_repos=None, upstream=None):
     """Which registry entry covers each manifest project on the remote, and what nothing covers.
 
     A project is covered by the fork whose slug is its name, by a source pinned to its manifest path,
-    or by an own project of that name. org_repos, when given, are the organisation's repositories:
-    every fork and own project must be one of them, and every live GitHub fork there must be watched.
+    or by an own project of that name. Where a project from any remote replaces one of GrapheneOS's
+    manifest (upstream, by default the default.xml next to the manifest), an entry must follow
+    GrapheneOS's repository too, as a fork's upstream or as a source of its own. org_repos, when given, are the organisation's
+    repositories: every fork and own project must be one of them, and every live GitHub fork there
+    must be watched.
     """
     slugs = {fork['slug']: fork for fork in forks}
     pinned = {source['pin']['xml_project_path']: source['id'] for source in sources
               if 'xml_project_path' in source['pin']}
     owned = {project['name'] for project in own}
     result = {'manifest': str(manifest), 'remote': remote, 'covered': [], 'uncovered': [], 'path_differs': []}
-    for project in read_manifest(manifest):
+    projects = read_manifest(manifest)
+    for project in projects:
         if project['remote'] != remote:
             continue
         name, path = project['name'], project['path']
@@ -650,6 +698,13 @@ def coverage(manifest, forks, sources, own, remote='diamaneos', org_repos=None):
             result['uncovered'].append({'name': name, 'path': path})
     if not result['covered'] and not result['uncovered']:
         raise ForkError(f'no project of the manifest is on the remote {remote}')
+    followed = followed_urls(forks, sources)
+    result.update(followed_upstreams=[], unfollowed_upstreams=[])
+    for project in replaced_upstreams(projects, upstream or Path(manifest).parent / 'default.xml'):
+        if project['url'] in followed:
+            result['followed_upstreams'].append({**project, 'id': followed[project['url']]})
+        else:
+            result['unfollowed_upstreams'].append(project)
     if org_repos is not None:
         names = {repository['name'] for repository in org_repos}
         result['not_on_org'] = sorted(n for n in [*slugs, *owned] if n not in names)
@@ -658,7 +713,7 @@ def coverage(manifest, forks, sources, own, remote='diamaneos', org_repos=None):
     return result
 
 
-COVERAGE_PROBLEMS = ('uncovered', 'path_differs', 'not_on_org', 'unwatched_org_forks')
+COVERAGE_PROBLEMS = ('uncovered', 'path_differs', 'unfollowed_upstreams', 'not_on_org', 'unwatched_org_forks')
 
 
 def main(argv=None):
@@ -677,6 +732,8 @@ def main(argv=None):
                          help='recorded conflict resolutions, DIR/<fork slug>: loaded first, saved back after')
     covering = commands.add_parser('coverage', help='find manifest projects and organisation forks the registry misses')
     covering.add_argument('--manifest', type=Path, required=True, help='repo manifest, such as diamaneos.xml')
+    covering.add_argument('--upstream-manifest', type=Path, metavar='FILE',
+                          help="GrapheneOS's manifest (default: default.xml next to the manifest)")
     covering.add_argument('--remote', default='diamaneos', help='manifest remote of the DiamaneOS repositories')
     covering.add_argument('--org', help='also compare with this GitHub organisation (needs gh and the network)')
     args = parser.parse_args(argv)
@@ -695,7 +752,7 @@ def main(argv=None):
                                             'followed-tag-missing') for r in results) else 0
         if args.command == 'coverage':
             org = org_repositories(args.org) if args.org else None
-            result = coverage(args.manifest, registry, sources, own, args.remote, org)
+            result = coverage(args.manifest, registry, sources, own, args.remote, org, args.upstream_manifest)
             print(json.dumps(result, indent=2))
             problems = [(key, item) for key in COVERAGE_PROBLEMS for item in result.get(key, [])]
             for key, item in problems:

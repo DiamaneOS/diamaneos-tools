@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- GrapheneOS 2026122600, cut to GrapheneOS's own projects and those DiamaneOS removes or replaces. -->
+<manifest>
+  <remote name="aosp" fetch="https://android.googlesource.com" />
+  <remote name="grapheneos" fetch="https://github.com/GrapheneOS/" />
+  <remote name="grapheneos-gitlab" fetch="https://gitlab.com/grapheneos/" />
+  <default remote="aosp" />
+  <project name="adevtool" path="vendor/adevtool" remote="grapheneos" />
+  <project name="branding" remote="grapheneos" />
+  <project name="device/amlogic/yukawa-kernel" />
+  <project name="device/linaro/dragonboard-kernel" />
+  <project name="device/linaro/hikey-kernel" />
+  <project name="device_common" path="device/common" remote="grapheneos" />
+  <project name="device_generic_goldfish" path="device/generic/goldfish" remote="grapheneos" />
+  <project name="device_google_akita-kernels_6.1" path="device/google/akita-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_bluejay-kernels_6.1" path="device/google/bluejay-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_caimito-kernels_6.1" path="device/google/caimito-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_comet-kernels_6.1" path="device/google/comet-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_cuttlefish" path="device/google/cuttlefish" remote="grapheneos" />
+  <project name="device_google_felix-kernels_6.1" path="device/google/felix-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_laguna-kernels_6.18" path="device/google/laguna-kernels/6.18" remote="grapheneos" />
+  <project name="device_google_lynx-kernels_6.1" path="device/google/lynx-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_pantah-kernels_6.1" path="device/google/pantah-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_pixel-kernels_6.18" path="device/google/pixel-kernels/6.18" remote="grapheneos" />
+  <project name="device_google_raviole-kernels_6.1" path="device/google/raviole-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_shusky-kernels_6.1" path="device/google/shusky-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_spacecraft-kernels_6.18" path="device/google/spacecraft-kernels/6.18" remote="grapheneos" />
+  <project name="device_google_stallion-kernels_6.1" path="device/google/stallion-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_tangorpro-kernels_6.1" path="device/google/tangorpro-kernels/6.1" remote="grapheneos" />
+  <project name="device_google_tegu-kernels_6.1" path="device/google/tegu-kernels/6.1" remote="grapheneos" />
+  <project name="hardened_malloc" path="external/hardened_malloc" remote="grapheneos" />
+  <project name="kernel/prebuilts/6.1/arm64" />
+  <project name="kernel/prebuilts/6.1/x86-64" path="kernel/prebuilts/6.1/x86_64" />
+  <project name="kernel/prebuilts/common-modules/trusty/6.6/arm64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.1/arm64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.1/x86-64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.12/arm64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.12/x86-64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.6/arm64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/6.6/x86-64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/mainline/arm64" />
+  <project name="kernel/prebuilts/common-modules/virtual-device/mainline/x86-64" />
+  <project name="kernel/prebuilts/mainline/arm64" />
+  <project name="kernel/prebuilts/mainline/x86-64" path="kernel/prebuilts/mainline/x86_64" />
+  <project name="kernel_prebuilts_6.18_arm64" path="kernel/prebuilts/6.18/arm64" remote="grapheneos" />
+  <project name="kernel_prebuilts_6.18_x86-64" path="kernel/prebuilts/6.18/x86_64" remote="grapheneos" />
+  <project name="kernel_prebuilts_common-modules_virtual-device_6.18_arm64" path="kernel/prebuilts/common-modules/virtual-device/6.18/arm64" remote="grapheneos" />
+  <project name="kernel_prebuilts_common-modules_virtual-device_6.18_x86-64" path="kernel/prebuilts/common-modules/virtual-device/6.18/x86-64" remote="grapheneos" />
+  <project name="platform/external/crosvm" path="external/crosvm" />
+  <project name="platform/packages/apps/CarrierConfig" path="packages/apps/CarrierConfig" />
+  <project name="platform/packages/apps/ImsServiceEntitlement" path="packages/apps/ImsServiceEntitlement" />
+  <project name="platform/packages/modules/IntentResolver" path="packages/modules/IntentResolver" />
+  <project name="platform_art" path="art" remote="grapheneos" />
+  <project name="platform_bionic" path="bionic" remote="grapheneos" />
+  <project name="platform_bootable_recovery" path="bootable/recovery" remote="grapheneos" />
+  <project name="platform_build" path="build/make" remote="grapheneos" />
+  <project name="platform_build_release" path="build/release" remote="grapheneos" />
+  <project name="platform_build_soong" path="build/soong" remote="grapheneos" />
+  <project name="platform_cts" path="cts" remote="grapheneos" />
+  <project name="platform_development" path="development" remote="grapheneos" />
+  <project name="platform_external_AppCompatConfig" path="external/AppCompatConfig" remote="grapheneos" />
+  <project name="platform_external_AppStore" path="external/AppStore" remote="grapheneos" />
+  <project name="platform_external_Auditor" path="external/Auditor" remote="grapheneos" />
+  <project name="platform_external_Camera" path="external/Camera" remote="grapheneos" />
+  <project name="platform_external_GmsCompatConfig" path="external/GmsCompatConfig" remote="grapheneos" />
+  <project name="platform_external_Info" path="external/Info" remote="grapheneos" />
+  <project name="platform_external_Messaging" path="external/Messaging" remote="grapheneos" />
+  <project name="platform_external_PdfViewer" path="external/PdfViewer" remote="grapheneos" />
+  <project name="platform_external_SpeechServices" path="external/SpeechServices" remote="grapheneos-gitlab" />
+  <project name="platform_external_avb" path="external/avb" remote="grapheneos" />
+  <project name="platform_external_cldr" path="external/cldr" remote="grapheneos" />
+  <project name="platform_external_conscrypt" path="external/conscrypt" remote="grapheneos" />
+  <project name="platform_external_exfatprogs" path="external/exfatprogs" remote="grapheneos" />
+  <project name="platform_external_icu" path="external/icu" remote="grapheneos" />
+  <project name="platform_external_libgav1" path="external/libgav1" remote="grapheneos" />
+  <project name="platform_external_libpng" path="external/libpng" remote="grapheneos" />
+  <project name="platform_external_protobuf" path="external/protobuf" remote="grapheneos" />
+  <project name="platform_external_rust_android-crates-io" path="external/rust/android-crates-io" remote="grapheneos" />
+  <project name="platform_external_selinux" path="external/selinux" remote="grapheneos" />
+  <project name="platform_external_talkback" path="external/talkback" remote="grapheneos" />
+  <project name="platform_external_vanadium" path="external/vanadium" remote="grapheneos-gitlab" />
+  <project name="platform_external_wpa_supplicant_8" path="external/wpa_supplicant_8" remote="grapheneos" />
+  <project name="platform_frameworks_av" path="frameworks/av" remote="grapheneos" />
+  <project name="platform_frameworks_base" path="frameworks/base" remote="grapheneos" />
+  <project name="platform_frameworks_libs_systemui" path="frameworks/libs/systemui" remote="grapheneos" />
+  <project name="platform_frameworks_native" path="frameworks/native" remote="grapheneos" />
+  <project name="platform_frameworks_opt_net_wifi" path="frameworks/opt/net/wifi" remote="grapheneos" />
+  <project name="platform_frameworks_opt_telephony" path="frameworks/opt/telephony" remote="grapheneos" />
+  <project name="platform_hardware_interfaces" path="hardware/interfaces" remote="grapheneos" />
+  <project name="platform_hardware_qcom_wlan" path="hardware/qcom/wlan" remote="grapheneos" />
+  <project name="platform_libcore" path="libcore" remote="grapheneos" />
+  <project name="platform_packages_apps_AppCompatConfig" path="packages/apps/AppCompatConfig" remote="grapheneos" />
+  <project name="platform_packages_apps_Calendar" path="packages/apps/Calendar" remote="grapheneos" />
+  <project name="platform_packages_apps_CarrierConfig2" path="packages/apps/CarrierConfig2" remote="grapheneos" />
+  <project name="platform_packages_apps_CellBroadcastReceiver" path="packages/apps/CellBroadcastReceiver" remote="grapheneos" />
+  <project name="platform_packages_apps_Contacts" path="packages/apps/Contacts" remote="grapheneos" />
+  <project name="platform_packages_apps_DeskClock" path="packages/apps/DeskClock" remote="grapheneos" />
+  <project name="platform_packages_apps_Dialer" path="packages/apps/Dialer" remote="grapheneos" />
+  <project name="platform_packages_apps_DocumentsUI" path="packages/apps/DocumentsUI" remote="grapheneos" />
+  <project name="platform_packages_apps_EmergencyInfo" path="packages/apps/EmergencyInfo" remote="grapheneos" />
+  <project name="platform_packages_apps_ExactCalculator" path="packages/apps/ExactCalculator" remote="grapheneos" />
+  <project name="platform_packages_apps_Gallery2" path="packages/apps/Gallery2" remote="grapheneos" />
+  <project name="platform_packages_apps_GmsCompat" path="packages/apps/GmsCompat" remote="grapheneos" />
+  <project name="platform_packages_apps_Launcher3" path="packages/apps/Launcher3" remote="grapheneos" />
+  <project name="platform_packages_apps_LogViewer" path="packages/apps/LogViewer" remote="grapheneos" />
+  <project name="platform_packages_apps_NetworkLocation" path="packages/apps/NetworkLocation" remote="grapheneos" />
+  <project name="platform_packages_apps_Seedvault" path="packages/apps/Seedvault" remote="grapheneos" />
+  <project name="platform_packages_apps_Settings" path="packages/apps/Settings" remote="grapheneos" />
+  <project name="platform_packages_apps_SettingsIntelligence" path="packages/apps/SettingsIntelligence" remote="grapheneos" />
+  <project name="platform_packages_apps_SetupWizard2" path="packages/apps/SetupWizard2" remote="grapheneos" />
+  <project name="platform_packages_apps_StorageManager" path="packages/apps/StorageManager" remote="grapheneos" />
+  <project name="platform_packages_apps_ThemePicker" path="packages/apps/ThemePicker" remote="grapheneos" />
+  <project name="platform_packages_apps_Updater" path="packages/apps/Updater" remote="grapheneos" />
+  <project name="platform_packages_apps_WallpaperPicker2" path="packages/apps/WallpaperPicker2" remote="grapheneos" />
+  <project name="platform_packages_inputmethods_LatinIME" path="packages/inputmethods/LatinIME" remote="grapheneos" />
+  <project name="platform_packages_modules_AdServices" path="packages/modules/AdServices" remote="grapheneos" />
+  <project name="platform_packages_modules_AppSearch" path="packages/modules/AppSearch" remote="grapheneos" />
+  <project name="platform_packages_modules_Bluetooth" path="packages/modules/Bluetooth" remote="grapheneos" />
+  <project name="platform_packages_modules_ConfigInfrastructure" path="packages/modules/ConfigInfrastructure" remote="grapheneos" />
+  <project name="platform_packages_modules_Connectivity" path="packages/modules/Connectivity" remote="grapheneos" />
+  <project name="platform_packages_modules_DnsResolver" path="packages/modules/DnsResolver" remote="grapheneos" />
+  <project name="platform_packages_modules_HealthFitness" path="packages/modules/HealthFitness" remote="grapheneos" />
+  <project name="platform_packages_modules_NetworkStack" path="packages/modules/NetworkStack" remote="grapheneos" />
+  <project name="platform_packages_modules_Nfc" path="packages/modules/Nfc" remote="grapheneos" />
+  <project name="platform_packages_modules_Permission" path="packages/modules/Permission" remote="grapheneos" />
+  <project name="platform_packages_modules_RemoteKeyProvisioning" path="packages/modules/RemoteKeyProvisioning" remote="grapheneos" />
+  <project name="platform_packages_modules_StatsD" path="packages/modules/StatsD" remote="grapheneos" />
+  <project name="platform_packages_modules_Uwb" path="packages/modules/Uwb" remote="grapheneos" />
+  <project name="platform_packages_modules_Virtualization" path="packages/modules/Virtualization" remote="grapheneos" />
+  <project name="platform_packages_modules_Wifi" path="packages/modules/Wifi" remote="grapheneos" />
+  <project name="platform_packages_modules_adb" path="packages/modules/adb" remote="grapheneos" />
+  <project name="platform_packages_providers_ContactsProvider" path="packages/providers/ContactsProvider" remote="grapheneos" />
+  <project name="platform_packages_providers_DownloadProvider" path="packages/providers/DownloadProvider" remote="grapheneos" />
+  <project name="platform_packages_providers_MediaProvider" path="packages/providers/MediaProvider" remote="grapheneos" />
+  <project name="platform_packages_providers_TelephonyProvider" path="packages/providers/TelephonyProvider" remote="grapheneos" />
+  <project name="platform_packages_services_Mms" path="packages/services/Mms" remote="grapheneos" />
+  <project name="platform_packages_services_Telecomm" path="packages/services/Telecomm" remote="grapheneos" />
+  <project name="platform_packages_services_Telephony" path="packages/services/Telephony" remote="grapheneos" />
+  <project name="platform_system_ca-certificates" path="system/ca-certificates" remote="grapheneos" />
+  <project name="platform_system_core" path="system/core" remote="grapheneos" />
+  <project name="platform_system_extras" path="system/extras" remote="grapheneos" />
+  <project name="platform_system_logging" path="system/logging" remote="grapheneos" />
+  <project name="platform_system_netd" path="system/netd" remote="grapheneos" />
+  <project name="platform_system_sepolicy" path="system/sepolicy" remote="grapheneos" />
+  <project name="platform_system_timezone" path="system/timezone" remote="grapheneos" />
+  <project name="platform_system_tools_aidl" path="system/tools/aidl" remote="grapheneos" />
+  <project name="platform_system_update_engine" path="system/update_engine" remote="grapheneos" />
+  <project name="platform_system_vold" path="system/vold" remote="grapheneos" />
+  <project name="platform_system_zygote" path="system/zygote" remote="grapheneos" />
+  <project name="platform_tools_apksig" path="tools/apksig" remote="grapheneos" />
+  <project name="platform_tools_arsclib" path="tools/arsclib" remote="grapheneos" />
+  <project name="platform_tools_metalava" path="tools/metalava" remote="grapheneos" />
+  <project name="script" remote="grapheneos" />
+  <project name="vendor_state" path="vendor/state" remote="grapheneos" />
+  <include name="diamaneos.xml" />
+</manifest>

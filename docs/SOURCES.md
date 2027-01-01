@@ -196,13 +196,26 @@ bin/diamaneos forks coverage --manifest diamaneos.xml --org DiamaneOS  # also th
 - a source pinned to the project's path through `xml_project_path`
 - an own project of that name
 
+Where a project from a remote that is not GrapheneOS's takes the place of one of GrapheneOS's own
+repositories, an entry must follow GrapheneOS's repository too, or its changes would go unseen:
+
+- The check compares paths with GrapheneOS's manifest, the `default.xml` next to the given manifest.
+- `--upstream-manifest FILE` names another, such as the one of a newer release. Use it with
+  `diamaneos.xml` only: with the full `default.xml`, GrapheneOS's new forks of untouched AOSP projects
+  would be listed too.
+- The entry is a fork with GrapheneOS's repository as its `upstream`, or a source with that `url`.
+- It must be able to report something new: a fork follows a branch or has `newer` patterns, and a
+  source is not `manual`. Whether the branch and the patterns are the right ones is not checked.
+- GrapheneOS projects removed without a replacement at their path are not checked.
+
 `--org` also lists the organisation's repositories through `gh`, signed in to an account that sees
 all of them. Every fork and own project must be there, and every GitHub fork there that is not
 archived must be a watched fork.
 
-The output is JSON. `covered` names the entry for each project. The problems are in `uncovered`,
-`path_differs`, `not_on_org` and `unwatched_org_forks`. It exits with 1 when there is a problem and
-with 2 on an error.
+The output is JSON. `covered` names the entry for each project, and `followed_upstreams` the entry for
+each replaced GrapheneOS repository. The problems are in `uncovered`, `path_differs`,
+`unfollowed_upstreams`, `not_on_org` and `unwatched_org_forks`. It exits with 1 when there is a
+problem and with 2 on an error.
 
 - Without `--org`, it needs no network, so tests and offline checks can run it.
 - Forks the manifest does not select are found only by `--org`, and only when GitHub marks them as

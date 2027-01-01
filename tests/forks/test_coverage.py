@@ -16,7 +16,8 @@ from diamaneos_tools import forks
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
 FORK = {'id': 'frameworks-base', 'slug': 'platform_frameworks_base', 'path': 'frameworks/base', 'branch': 'android17',
-        'upstream': {'url': 'https://example.invalid/upstream/platform_frameworks_base', 'ref': '1', 'kind': 'tag'}}
+        'upstream': {'url': 'https://example.invalid/upstream/platform_frameworks_base', 'ref': '1', 'kind': 'tag'},
+        'newer': {'tags': '^([0-9]+)$'}}
 SERVER = {'id': 'server', 'slug': 'server-config', 'path': 'servers/config', 'branch': 'main', 'scope': 'server',
           'upstream': {'url': 'https://example.invalid/upstream/server', 'ref': 'main', 'kind': 'branch'}}
 MIRROR = {'id': 'example-mirror', 'url': 'https://example.invalid/upstream/mirror',
@@ -24,6 +25,40 @@ MIRROR = {'id': 'example-mirror', 'url': 'https://example.invalid/upstream/mirro
           'pin': {'repository': 'manifest', 'file': 'diamaneos.xml', 'xml_project_path': 'hardware/example/mirror'}}
 OWN = [{'name': 'device_example', 'reason': 'Device configuration.'},
        {'name': 'example-tools', 'reason': 'These tools.'}]
+
+# GrapheneOS forks frameworks/base and the HAL. DiamaneOS replaces both and an AOSP project, and drops the
+# branding and the app, whose fork is registered without a path.
+UPSTREAM = """<manifest>
+  <remote name="aosp" fetch="https://aosp.example.invalid" />
+  <remote name="grapheneos" fetch="https://example.invalid/upstream/" />
+  <default remote="aosp" />
+  <project name="platform_frameworks_base" path="frameworks/base" remote="grapheneos" />
+  <project name="platform_hardware_hal" path="hardware/hal" remote="grapheneos" />
+  <project name="platform/external/vmm" path="external/vmm" />
+  <project name="branding" path="branding" remote="grapheneos" />
+  <project name="platform_external_App" path="external/App" remote="grapheneos" />
+  <include name="diamaneos.xml" />
+</manifest>"""
+OVERLAY = """<manifest>
+  <remote name="diamaneos" fetch="https://example.invalid/DiamaneOS/" />
+  <remove-project name="platform_frameworks_base" />
+  <remove-project name="platform_hardware_hal" />
+  <remove-project name="platform/external/vmm" />
+  <remove-project name="branding" />
+  <remove-project name="platform_external_App" />
+  <project name="platform_frameworks_base" path="frameworks/base" remote="diamaneos" />
+  <project name="hardware_hal" path="hardware/hal" remote="diamaneos" />
+  <project name="platform_external_vmm" path="external/vmm" remote="diamaneos" />
+</manifest>"""
+HAL = {'id': 'hal', 'slug': 'hardware_hal', 'path': 'hardware/hal', 'branch': 'android17',
+       'upstream': {'url': 'https://vendor.example.invalid/hal', 'ref': '1', 'kind': 'tag'}, 'newer': {'tags': '^([0-9]+)$'}}
+VMM = {'id': 'vmm', 'slug': 'platform_external_vmm', 'path': 'external/vmm', 'branch': 'android17',
+       'upstream': {'url': 'https://aosp.example.invalid/platform/external/vmm', 'ref': 'a' * 40, 'kind': 'commit'}}
+APP = {'id': 'app', 'slug': 'App', 'branch': 'main',
+       'upstream': {'url': 'https://example.invalid/upstream/App', 'ref': '1', 'kind': 'tag'}}
+HAL_UPSTREAM = {'id': 'grapheneos-hal', 'url': 'https://example.invalid/upstream/platform_hardware_hal.git',
+                'follow': {'kind': 'branch', 'ref': '17'},
+                'pin': {'repository': 'tools', 'file': 'config/forks.json', 'pointer': '/x'}}
 
 
 class CoverageTests(unittest.TestCase):
@@ -49,7 +84,7 @@ class CoverageTests(unittest.TestCase):
         # The fork replaces the upstream project, a removal by path drops one, the default remote fills in.
         self.assertEqual('diamaneos', projects['frameworks/base']['remote'])
         self.assertNotIn('packages/apps/Old', projects)
-        self.assertEqual('upstream', projects['external/thing']['remote'])
+        self.assertEqual('grapheneos', projects['external/thing']['remote'])
         self.assertEqual('vendor', projects['vendor/example/hal']['remote'])
         self.assertEqual(1, sum(1 for p in forks.read_manifest(FIXTURES / 'default.xml')
                                 if p['path'] == 'frameworks/base'))
@@ -86,6 +121,101 @@ class CoverageTests(unittest.TestCase):
         code, out, _ = self.run_main('--manifest', str(FIXTURES / 'diamaneos.xml'), config=self.registry(sources=[]))
         self.assertEqual(1, code)
         self.assertEqual(['hardware_example_mirror'], [p['name'] for p in json.loads(out)['uncovered']])
+
+    def replaced(self, sources=(), forks_=(FORK, HAL, VMM, APP), upstream=UPSTREAM, overlay=OVERLAY, arguments=()):
+        """Run coverage on the manifest pair, and return the exit code, the names nobody follows and stderr."""
+        root = Path(self.tmp.name)
+        (root / 'default.xml').write_text(upstream)
+        (root / 'diamaneos.xml').write_text(overlay)
+        code, out, err = self.run_main('--manifest', str(root / 'diamaneos.xml'), *arguments,
+                                       config=self.registry(forks=list(forks_), sources=list(sources)))
+        if code == 2:
+            return code, out, err
+        result = json.loads(out)
+        self.assertEqual([], result['uncovered'])
+        return code, [p['name'] for p in result['unfollowed_upstreams']], err
+
+    def test_a_replaced_grapheneos_project_must_be_followed(self):
+        # The fork follows the vendor only. Dropped projects and the replaced AOSP project are no finding.
+        code, names, err = self.replaced()
+        self.assertEqual((1, ['platform_hardware_hal']), (code, names))
+        self.assertEqual('unfollowed_upstreams: platform_hardware_hal\n', err)
+        self.assertEqual((0, [], ''), self.replaced(sources=[HAL_UPSTREAM]))
+        self.assertEqual((0, [], ''), self.replaced(forks_=[FORK, VMM, dict(
+            HAL, upstream=dict(HAL['upstream'], url='https://example.invalid/upstream/platform_hardware_hal'))]))
+        branch = dict(HAL, upstream={'url': 'https://example.invalid/upstream/platform_hardware_hal', 'ref': '17',
+                                     'kind': 'branch'})
+        del branch['newer']
+        self.assertEqual((0, [], ''), self.replaced(forks_=[FORK, VMM, branch]))
+
+    def test_a_replacement_from_any_other_remote_counts(self):
+        pinned = OVERLAY.replace('name="hardware_hal" path="hardware/hal" remote="diamaneos"',
+                                 'name="platform/hardware/hal" path="hardware/hal" remote="vendor"')
+        self.assertEqual((1, ['platform_hardware_hal']), self.replaced(overlay=pinned)[:2])
+        self.assertEqual((0, [], ''), self.replaced(overlay=pinned, sources=[HAL_UPSTREAM]))
+
+    def test_every_grapheneos_remote_counts(self):
+        second = (UPSTREAM.replace('<default ', '<remote name="grapheneos-gitlab" fetch="https://lab.example.invalid/g/" />'
+                                                '<default ')
+                  .replace('path="hardware/hal" remote="grapheneos"', 'path="hardware/hal" remote="grapheneos-gitlab"'))
+        self.assertEqual((1, ['platform_hardware_hal']), self.replaced(upstream=second, sources=[HAL_UPSTREAM])[:2])
+        self.assertEqual((0, [], ''), self.replaced(upstream=second, sources=[
+            dict(HAL_UPSTREAM, url='https://lab.example.invalid/g/platform_hardware_hal')]))
+        # One that stays GrapheneOS's own is no replacement.
+        kept = OVERLAY.replace('name="hardware_hal" path="hardware/hal" remote="diamaneos"',
+                               'name="platform_hardware_hal" path="hardware/hal" remote="grapheneos-gitlab"')
+        self.assertEqual((0, [], ''), self.replaced(upstream=second, overlay=kept))
+
+    def test_an_entry_that_reports_no_new_commits_does_not_follow(self):
+        manual = dict(HAL_UPSTREAM, follow={'kind': 'manual', 'note': 'x'})
+        self.assertEqual(['platform_hardware_hal'], self.replaced(sources=[manual])[1])
+        pinned = dict(FORK, upstream=dict(FORK['upstream'], ref='a' * 40, kind='commit'))
+        del pinned['newer']
+        self.assertEqual(['platform_frameworks_base'],
+                         self.replaced(sources=[HAL_UPSTREAM], forks_=[pinned, HAL, VMM])[1])
+
+    def test_a_new_grapheneos_fork_is_found_before_the_manifest_removes_it(self):
+        # The next release forks the AOSP project under a new name. The remove-project line still has the old one.
+        newest = Path(self.tmp.name) / 'newest.xml'
+        newest.write_text(UPSTREAM.replace('<project name="platform/external/vmm" path="external/vmm" />',
+                                           '<project name="platform_external_vmm" path="external/vmm" remote="grapheneos" />')
+                          .replace('<include name="diamaneos.xml" />', ''))
+        self.assertEqual(0, self.replaced(sources=[HAL_UPSTREAM])[0])
+        code, names, _ = self.replaced(sources=[HAL_UPSTREAM], arguments=['--upstream-manifest', str(newest)])
+        self.assertEqual((1, ['platform_external_vmm']), (code, names))
+
+    def test_an_upstream_manifest_that_cannot_answer_is_an_error(self):
+        code, out, _ = self.replaced(upstream=UPSTREAM.replace('"grapheneos"', '"renamed"'))
+        self.assertEqual(2, code)
+        self.assertIn('is on a remote named grapheneos', out)
+        code, out, _ = self.replaced(arguments=['--upstream-manifest', str(FIXTURES / 'absent.xml')])
+        self.assertEqual(2, code)
+        self.assertIn('cannot read manifest', out)
+
+    def test_release_2026122600(self):
+        # GrapheneOS's first release with its own hardware/qcom/wlan, which DiamaneOS replaces with a CodeLinaro fork.
+        forks_, sources, own = forks.load_all()
+        manifest = FIXTURES / '2026122600/diamaneos.xml'
+        result = forks.coverage(manifest, forks_, sources, own)
+        self.assertEqual([], result['unfollowed_upstreams'])
+        followed = {p['name']: p['id'] for p in result['followed_upstreams']}
+        self.assertEqual('grapheneos-wlan', followed['platform_hardware_qcom_wlan'])
+        self.assertEqual('frameworks-base', followed['platform_frameworks_base'])
+        without = [s for s in sources if s['id'] != 'grapheneos-wlan']
+        found = forks.coverage(manifest, forks_, without, own)
+        self.assertEqual(['platform_hardware_qcom_wlan'], [p['name'] for p in found['unfollowed_upstreams']])
+        # Nothing at their paths, so neither followed nor missed.
+        named = {p['name'] for key in ('followed_upstreams', 'unfollowed_upstreams') for p in found[key]}
+        self.assertFalse(named & {'branding', 'platform_external_AppStore', 'platform_external_Auditor',
+                                  'platform_external_Camera', 'device_google_akita-kernels_6.1'})
+
+    def test_a_new_commit_in_grapheneos_wlan_is_reported(self):
+        source = next(s for s in forks.load_all()[1] if s['id'] == 'grapheneos-wlan')
+        branch = 'refs/heads/' + source['follow']['ref']
+        for refs, state in (({branch: source['reviewed']}, 'current'), ({branch: 'f' * 40}, 'update-available'),
+                            ({branch: source['reviewed'], 'refs/heads/18': 'f' * 40}, 'newer-release')):
+            with self.subTest(state=state):
+                self.assertEqual(state, forks.check(ROOT, [], [source], lambda url: refs)[0]['state'])
 
     def test_other_remote_name(self):
         # Only the named remote counts. The vendor project is a plain upstream there.
