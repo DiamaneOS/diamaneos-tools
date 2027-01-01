@@ -1377,6 +1377,27 @@
       "reviewed": "a1a30f2f2e40eb234b8ad50fda3d44ca69459c4a"
     },
     {
+      "id": "grapheneos-wlan",
+      "description": "hardware/qcom/wlan: GrapheneOS's fork of AOSP's copy, which hardware_qcom_wlan replaces. That fork follows CodeLinaro, so GrapheneOS's own changes are watched here. The pin is the commit last reviewed.",
+      "url": "https://github.com/GrapheneOS/platform_hardware_qcom_wlan",
+      "follow": {
+        "kind": "branch",
+        "ref": "17-qpr2",
+        "newer_branches": "^([0-9]+(?:-qpr[0-9]+)?)$"
+      },
+      "pin": {
+        "repository": "tools",
+        "file": "config/forks.json",
+        "list": "/sources",
+        "match": {
+          "id": "grapheneos-wlan"
+        },
+        "field": "reviewed"
+      },
+      "reviewed": "312e17779a8b3b94aeb610cee5ba7d6a9985db08",
+      "review_note": "2027-01-01: 312e17779a8b adjusts the WCN8850 supplicant library in two places. hardware_qcom_wlan lacks both, and neither changes anything on the FP6 today. Not taken yet, both go into the next change to the fork. 1. GET_DRIVER_SUPPORTED_FEATURES returns the length of its reply, because the supplicant replaces the reply with OK when a command returns 0. The same code in qcwcn/wpa_supplicant_8_lib/driver_cmd_nl80211.c still returns 0. The command does not get there: the supplicant sends driver commands for Qualcomm chips to the kernel unless use_private_driver_cmd is set, and DiamaneOS does not set it. 2. The library is built with the supplicant's NAN flags (wpa_supplicant_usd_defaults), which change the layout of the driver structures both share. lib_driver_cmd_qcwcn is built without them. Three fields it reads move by 112 bytes: first_bss (the START and STOP commands), nlmode (the query for all stations) and the Wi-Fi 7 link state. The supplicant calls the library only when use_private_driver_cmd is set, so none of them is read today."
+    },
+    {
       "id": "lineage-google-pixel",
       "description": "hardware/google/pixel: LineageOS's libperfmgr for the power HAL, used unmodified through the DiamaneOS mirror hardware_google_pixel (no fork).",
       "url": "https://github.com/LineageOS/android_hardware_google_pixel",

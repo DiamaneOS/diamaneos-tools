@@ -109,6 +109,10 @@ Each names the file and field that hold its pin, so the registry never repeats a
 unmodified mirror on the DiamaneOS organisation, such as `hardware_google_pixel`, is a source pinned
 through its manifest path (`xml_project_path`).
 
+A source can also be a second upstream of a fork: LineageOS's code in the Clock and Calculator forks,
+or GrapheneOS's `hardware/qcom/wlan`, where the DiamaneOS fork follows CodeLinaro
+(`grapheneos-wlan`). That source is pinned to its own `reviewed` commit, so only a review moves it.
+
 **`own_projects`** are the DiamaneOS repositories with no upstream: device, vendor and kernel
 repositories, own apps and services, the patch series, the manifest, these tools, the installer and
 the website. Each has a one-line `reason`.
