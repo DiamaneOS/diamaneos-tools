@@ -270,8 +270,8 @@
       "newer": {
         "branches": "^lineage-([0-9]+\\.[0-9]+)$"
       },
-      "reviewed": "a8cf59b8e6afafa28d38a02efced5371fa0c5ead",
-      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take. 2026-12-03: one more, a touch-key LED device in the light HAL, which the FP6 does not build. Nothing to take. 2026-12-14: four more, a new accessories interface with a support library and a mock service, optional in the compatibility matrix. The FP6 builds none of it. Nothing to take. 2026-12-31: one more, an include in the fingerprint HAL, which the FP6 does not build. Nothing to take."
+      "reviewed": "808ffed290b70676bccbb2267a69e6bb9ea77a45",
+      "review_note": "2026-10-27: three commits after our pin, a batteryless health service bump, a log line and a configurable per-user store path in the fingerprint HAL. The FP6 builds none of them (only the power HAL comes from here), and our own fingerprint service already uses the stock FP6 path without the trailing slash. Nothing to take. 2026-11-15: one more, the legacy AIDL vibrator stops advertising CAP_ON_CALLBACK. The FP6 uses the Qualcomm vibrator service, not this one. Nothing to take. 2026-12-03: one more, a touch-key LED device in the light HAL, which the FP6 does not build. Nothing to take. 2026-12-14: four more, a new accessories interface with a support library and a mock service, optional in the compatibility matrix. The FP6 builds none of it. Nothing to take. 2026-12-31: one more, an include in the fingerprint HAL, which the FP6 does not build. Nothing to take. 2027-01-02: one more, white and amber backlights in the light HAL, which the FP6 does not build. Nothing to take."
     },
     {
       "id": "bluetooth-module",
